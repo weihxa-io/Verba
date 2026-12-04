@@ -52,8 +52,8 @@
 
 前往 [Releases](https://github.com/weihxa-io/Verba/releases/latest)，按你的芯片下载对应安装包：
 
-- **Apple 芯片（M 系列）** → `知言-<版本>-arm64.dmg`
-- **Intel 芯片** → `知言-<版本>-intel.dmg`
+- **Apple 芯片（M 系列）** → `Verba-<版本>-arm64.dmg`
+- **Intel 芯片** → `Verba-<版本>-intel.dmg`
 
 > 不确定芯片？点左上角  →「关于本机」，看"芯片"一栏：`Apple M1/M2/M3/M4…` 选 **arm64**；`Intel` 选 **intel**。
 

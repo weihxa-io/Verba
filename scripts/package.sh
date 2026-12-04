@@ -20,6 +20,8 @@ cd "$ROOT"
 SCHEME="Verba"
 PROJECT="Verba.xcodeproj"
 APP_NAME="知言"
+# 发布产物文件名用 ASCII，避免 GitHub 清洗中文附件名（App 与磁盘卷名仍为「知言」）
+ARTIFACT_NAME="Verba"
 DIST_DIR="$ROOT/dist"
 
 # 目标架构
@@ -64,12 +66,12 @@ ls -1 "$APP_PATH/Contents/Resources/Starry" 2>/dev/null || echo "(无)"
 
 echo "==> 制作 DMG"
 rm -rf "$STAGE"
-rm -f "$DIST_DIR/$APP_NAME-${VERSION}-${DMG_TAG}.dmg"
+rm -f "$DIST_DIR/$ARTIFACT_NAME-${VERSION}-${DMG_TAG}.dmg"
 mkdir -p "$STAGE" "$DIST_DIR"
 cp -R "$APP_PATH" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
-DMG="$DIST_DIR/$APP_NAME-${VERSION}-${DMG_TAG}.dmg"
+DMG="$DIST_DIR/$ARTIFACT_NAME-${VERSION}-${DMG_TAG}.dmg"
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 
 echo "==> 完成：$DMG"
