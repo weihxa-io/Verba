@@ -1,0 +1,113 @@
+import Foundation
+
+/// 内置工具：把文本保存到「知言输出」目录（同名自动加序号，不覆盖）
+struct SaveFileTool: BuiltinTool {
+    let name = "save_file"
+    let displayName = "保存到文件"
+    let defaultsKey = "tools.save_file"
+    let enabledByDefault = false
+
+    var definition: ToolDefinition {
+        ToolDefinition(
+            name: name,
+            description: """
+            把一段文本内容保存为本地文件。当用户要求"把结果写成/保存为文件""整理成文档""导出"时调用。
+            文件固定保存到用户的「知言输出」目录；可指定 filename（不含路径，可含扩展名）与 format（md/txt）。
+            内容应是你已经组织好的最终文本，而不是原始搜索结果。
+            """,
+            parameters: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "content": .object([
+                        "type": .string("string"),
+                        "description": .string("要保存的完整文本内容")
+                    ]),
+                    "filename": .object([
+                        "type": .string("string"),
+                        "description": .string("文件名（可选，不含路径），如 今日新闻.md")
+                    ]),
+                    "format": .object([
+                        "type": .string("string"),
+                        "enum": .array([.string("md"), .string("txt")]),
+                        "description": .string("文件格式，默认 md")
+                    ])
+                ]),
+                "required": .array([.string("content")])
+            ])
+        )
+    }
+
+    func execute(arguments: String,
+                 report: @MainActor @Sendable (String?) -> Void) async -> String {
+        guard let content = ToolArguments.string(arguments, "content") else {
+            return "保存失败：内容为空"
+        }
+
+        await report("正在保存到文件…")
+        let format = (ToolArguments.string(arguments, "format") ?? "md").lowercased()
+        let ext = format == "txt" ? "txt" : "md"
+
+        let result: String
+        do {
+            let directory = try Self.outputDirectory()
+            let url = try Self.uniqueFile(in: directory,
+                                          baseName: ToolArguments.string(arguments, "filename"),
+                                          ext: ext)
+            try content.write(to: url, atomically: true, encoding: .utf8)
+            VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
+            result = "已保存到：\(url.path)"
+            await ToolNotice.shared.show(message: "已保存：\(url.lastPathComponent)", folderURL: directory)
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            VerbaLog.tools.error("保存文件失败：\(message, privacy: .public)")
+            result = "保存失败：\(message)"
+        }
+        await report(nil)
+        return result
+    }
+
+    // MARK: - 路径
+
+    /// 「知言输出」目录（~/Documents/知言输出），不存在则创建
+    static func outputDirectory() throws -> URL {
+        let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        let dir = base.appendingPathComponent("知言输出", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// 在目录内生成不冲突的文件名（同名自动加序号）
+    private static func uniqueFile(in directory: URL, baseName: String?, ext: String) throws -> URL {
+        let sanitized = sanitize(baseName)
+        let base = sanitized.isEmpty ? "知言输出-\(timestamp())" : sanitized
+        var candidate = directory.appendingPathComponent("\(base).\(ext)")
+        var index = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(base) \(index).\(ext)")
+            index += 1
+        }
+        return candidate
+    }
+
+    /// 去掉路径分隔符/控制字符并限长；若已带扩展名则去掉（统一由 ext 决定）
+    private static func sanitize(_ name: String?) -> String {
+        guard let name, !name.isEmpty else { return "" }
+        var cleaned = name
+        if let dot = cleaned.lastIndex(of: "."), cleaned.distance(from: cleaned.startIndex, to: dot) > 0 {
+            cleaned = String(cleaned[..<dot])
+        }
+        let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t").union(.controlCharacters)
+        cleaned = cleaned.components(separatedBy: invalid).joined()
+        cleaned = cleaned.trimmingCharacters(in: .whitespaces)
+        if cleaned.count > 80 { cleaned = String(cleaned.prefix(80)) }
+        return cleaned
+    }
+
+    private static func timestamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return formatter.string(from: Date())
+    }
+}

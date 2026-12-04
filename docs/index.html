@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知言（Verba） · 原生 macOS 大模型对话客户端</title>
+  <meta name="description" content="知言是一款原生 macOS 大模型对话客户端，支持多服务商、联网搜索与内置工具。" />
+  <link rel="icon" href="assets/logo.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <img class="logo" src="assets/logo.png" alt="知言 Logo" />
+    <h1>知言 <span>Verba</span></h1>
+    <p class="tagline">原生 macOS 大模型对话客户端<br />调用任意 OpenAI 兼容接口，支持多服务商、联网搜索与内置工具。<br /><strong>原生 SwiftUI，轻量小巧 —— 安装包仅约 24&nbsp;MB，无需 Electron。</strong></p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">下载 arm64 · Apple 芯片</a>
+      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">下载 Intel</a>
+    </div>
+    <p class="req">macOS 13.7+ · 分架构安装包（arm64 / intel） · <a href="https://github.com/weihxa-io/Verba">查看源码</a></p>
+    <p class="hint">不确定芯片？点左上角  →「关于本机」：M1/M2/M3/M4 选 <b>arm64</b>，Intel 选 <b>intel</b>。</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>功能特性</h2>
+      <div class="grid">
+        <div class="card"><h3>流式对话</h3><p>逐块实时输出，可停止、重新生成、重新搜索并回答。</p></div>
+        <div class="card"><h3>多服务商 / 多模型</h3><p>自由添加服务商与模型，API Key 存于系统钥匙串。</p></div>
+        <div class="card"><h3>联网搜索</h3><p>内置本地搜索 starry，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口。</p></div>
+        <div class="card"><h3>内置工具</h3><p>搜索、网页抓取、计算、单位换算、时区换算、读写文件、打开链接。</p></div>
+        <div class="card"><h3>图片能力</h3><p>图片模型生成图片；粘贴图片可离线 OCR 提取文字。</p></div>
+        <div class="card"><h3>长对话压缩</h3><p>滚动摘要自动压缩较早历史，控制上下文长度。</p></div>
+        <div class="card"><h3>用量统计</h3><p>按天、按服务商、按模型查看 token 用量。</p></div>
+        <div class="card"><h3>多会话并发</h3><p>不同会话可同时生成，互不干扰。</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>界面预览</h2>
+      <p class="placeholder">点击图片可放大查看。</p>
+      <div class="shots">
+        <button class="shot" type="button" data-full="assets/screenshot-chat.png">
+          <img src="assets/screenshot-chat.png" alt="对话界面" />
+        </button>
+        <button class="shot" type="button" data-full="assets/screenshot-search.png">
+          <img src="assets/screenshot-search.png" alt="联网搜索" />
+        </button>
+        <button class="shot" type="button" data-full="assets/screenshot-settings.png">
+          <img src="assets/screenshot-settings.png" alt="设置" />
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2>安装说明</h2>
+      <ol class="steps">
+        <li>从 <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> 按芯片下载：
+          Apple 芯片选 <code>知言-x.y.z-arm64.dmg</code>，Intel 选 <code>知言-x.y.z-intel.dmg</code>。</li>
+        <li>打开 DMG，将「知言」拖入「应用程序」。</li>
+        <li>首次打开若被系统拦截（未公证），请 <strong>右键点击「知言」→ 打开</strong>，或在终端执行
+          <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>。</li>
+      </ol>
+    </section>
+
+    <section class="starry">
+      <h2>内置搜索 starry</h2>
+      <p>
+        知言内置的本地搜索运行时 <a href="https://weihxa-io.github.io/starry/">starry（繁星）</a>，
+        免配置即可联网检索。<a href="https://github.com/weihxa-io/starry">了解 starry →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 weihxa-io · MIT License · <a href="https://github.com/weihxa-io/Verba">GitHub</a></p>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <img id="lightbox-img" src="" alt="预览" />
+  </div>
+
+  <script>
+    (function () {
+      var lightbox = document.getElementById('lightbox');
+      var lightboxImg = document.getElementById('lightbox-img');
+
+      function open(src, alt) {
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || '预览';
+        lightbox.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function close() {
+        lightbox.hidden = true;
+        lightboxImg.src = '';
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.shot').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var img = btn.querySelector('img');
+          open(btn.dataset.full || img.src, img ? img.alt : '');
+        });
+      });
+
+      lightbox.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !lightbox.hidden) close();
+      });
+    })();
+  </script>
+</body>
+</html>

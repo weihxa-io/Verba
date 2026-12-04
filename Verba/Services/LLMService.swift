@@ -1,0 +1,282 @@
+import Foundation
+
+enum LLMServiceError: LocalizedError {
+    case invalidURL
+    case missingAPIKey
+    case httpStatus(Int, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            return "请求地址无效，请在设置中检查 Base URL"
+        case .missingAPIKey:
+            return "未配置 API Key，请在设置中填写并保存"
+        case .httpStatus(let code, let body):
+            let detail = body.isEmpty ? "" : "：\(body)"
+            return "服务器返回错误（HTTP \(code)）\(detail)"
+        }
+    }
+}
+
+struct LLMService {
+    /// 流式事件：文本增量、一次完整的工具调用，或服务端返回的 token 用量
+    enum StreamEvent {
+        case content(String)
+        case toolCall(ToolCall)
+        case usage(promptTokens: Int, completionTokens: Int)
+    }
+
+    /// 模型支持工具时注入的应用层规范，约束模型如何组织工具结果。
+    /// 与用户在设置中填写的 systemPrompt 拼接为同一条 system message。
+    static let toolUsageInstruction = """
+    你可以在需要时调用提供的工具来获取信息或完成计算：
+    - 工具返回的结果仅作为参考资料，你必须用自己的话组织回答，不要直接复制粘贴工具结果的标题、URL 或原始内容
+    - 引用网页信息时可以用 [1] [2] 这样的上标标注来源，但必须融入自然句子中
+    - 如果工具结果与问题无关或为空，如实告知用户，不要编造
+    - 如果结果中存在明显矛盾，指出矛盾而不是选择性引用
+    - 只在确实需要时调用工具；无关的闲聊、常识问答直接回答即可
+    - 联网搜索要克制：同一问题最多搜索 1–2 次，拿到结果后应直接作答，不要反复检索或更换措辞重复搜索；已有信息足够时不要再调用工具
+    """
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForResource = 600
+        config.waitsForConnectivity = true
+        return URLSession(configuration: config)
+    }()
+
+    private struct RequestToolCall: Encodable {
+        struct Function: Encodable {
+            let name: String
+            let arguments: String
+        }
+        let id: String
+        let type: String
+        let function: Function
+    }
+
+    private struct RequestMessage: Encodable {
+        let role: String
+        let content: String
+        // 为 nil 时由 Encodable 自动省略
+        let tool_calls: [RequestToolCall]?
+        let tool_call_id: String?
+        let name: String?
+    }
+
+    private struct ChatRequest: Encodable {
+        let model: String
+        let messages: [RequestMessage]
+        let stream: Bool
+        // 为 nil 时由 Encodable 自动省略，交给服务端默认
+        let temperature: Double?
+        let max_tokens: Int?
+        let top_p: Double?
+        let tools: [ToolDefinition]?
+        // 请求服务端在流末尾返回 usage（部分服务商不支持，会去掉后重试）
+        let stream_options: StreamOptions?
+    }
+
+    private struct StreamOptions: Encodable {
+        let include_usage: Bool
+    }
+
+    private struct StreamChunk: Decodable {
+        struct Choice: Decodable {
+            struct Delta: Decodable {
+                struct ToolCallDelta: Decodable {
+                    struct Function: Decodable {
+                        let name: String?
+                        let arguments: String?
+                    }
+                    let index: Int
+                    let id: String?
+                    let function: Function?
+                }
+                let content: String?
+                let tool_calls: [ToolCallDelta]?
+            }
+            let delta: Delta
+            let finish_reason: String?
+        }
+        struct Usage: Decodable {
+            let prompt_tokens: Int?
+            let completion_tokens: Int?
+            let total_tokens: Int?
+        }
+        let choices: [Choice]
+        let usage: Usage?
+    }
+
+    /// 发起流式对话请求，逐段产出 delta 文本或工具调用。
+    static func streamChat(baseURL: String,
+                           apiKey: String,
+                           model: String,
+                           messages: [Message],
+                           temperature: Double?,
+                           maxTokens: Int?,
+                           topP: Double?,
+                           tools: [ToolDefinition]? = nil) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    guard let url = URL(string: baseURL) else { throw LLMServiceError.invalidURL }
+                    guard !apiKey.isEmpty else { throw LLMServiceError.missingAPIKey }
+
+                    func makeRequest(includeUsage: Bool) throws -> URLRequest {
+                        var request = URLRequest(url: url)
+                        request.httpMethod = "POST"
+                        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+                        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+                        let payload = ChatRequest(
+                            model: model,
+                            messages: messages.map { requestMessage(from: $0) },
+                            stream: true,
+                            temperature: temperature,
+                            max_tokens: maxTokens,
+                            top_p: topP,
+                            tools: tools,
+                            stream_options: includeUsage ? StreamOptions(include_usage: true) : nil
+                        )
+                        request.httpBody = try JSONEncoder().encode(payload)
+                        return request
+                    }
+
+                    var (bytes, response) = try await session.bytes(for: try makeRequest(includeUsage: true))
+
+                    // 个别服务商不支持 stream_options：400 且提到该字段时去掉重试一次
+                    if let http = response as? HTTPURLResponse, http.statusCode == 400 {
+                        var body = ""
+                        for try await line in bytes.lines { body += line }
+                        if body.contains("stream_options") || body.contains("include_usage") {
+                            (bytes, response) = try await session.bytes(for: try makeRequest(includeUsage: false))
+                        } else {
+                            throw LLMServiceError.httpStatus(http.statusCode, String(body.prefix(500)))
+                        }
+                    }
+
+                    // HTTP 非 2xx：读取响应体作为错误信息
+                    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                        var body = ""
+                        for try await line in bytes.lines {
+                            body += line
+                        }
+                        throw LLMServiceError.httpStatus(http.statusCode, String(body.prefix(500)))
+                    }
+
+                    // 按 index 累积工具调用，流结束后一次性产出
+                    var toolAccumulators: [Int: (id: String, name: String, arguments: String)] = [:]
+
+                    // 逐行解析 SSE
+                    for try await line in bytes.lines {
+                        try Task.checkCancellation()
+                        guard line.hasPrefix("data:") else { continue }
+                        let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                        if data.isEmpty { continue }
+                        if data == "[DONE]" { break }
+                        guard let chunkData = data.data(using: .utf8) else { continue }
+                        guard let chunk = try? JSONDecoder().decode(StreamChunk.self, from: chunkData) else { continue }
+                        // usage 可能随空 choices 的末块到达，需在 delta 判空之前处理
+                        if let usage = chunk.usage,
+                           usage.prompt_tokens != nil || usage.completion_tokens != nil {
+                            continuation.yield(.usage(promptTokens: usage.prompt_tokens ?? 0,
+                                                      completionTokens: usage.completion_tokens ?? 0))
+                        }
+                        guard let delta = chunk.choices.first?.delta else { continue }
+                        if let content = delta.content, !content.isEmpty {
+                            continuation.yield(.content(content))
+                        }
+                        for call in delta.tool_calls ?? [] {
+                            var acc = toolAccumulators[call.index] ?? (id: "", name: "", arguments: "")
+                            if let id = call.id { acc.id = id }
+                            if let name = call.function?.name { acc.name += name }
+                            if let args = call.function?.arguments { acc.arguments += args }
+                            toolAccumulators[call.index] = acc
+                        }
+                    }
+
+                    for index in toolAccumulators.keys.sorted() {
+                        let acc = toolAccumulators[index]!
+                        continuation.yield(.toolCall(ToolCall(id: acc.id, name: acc.name, arguments: acc.arguments)))
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// 非流式对话补全：一次性返回助手文本（用于滚动摘要等内部调用）
+    static func complete(baseURL: String,
+                         apiKey: String,
+                         model: String,
+                         messages: [Message],
+                         temperature: Double? = nil,
+                         maxTokens: Int? = nil,
+                         topP: Double? = nil) async throws -> String {
+        guard let url = URL(string: baseURL) else { throw LLMServiceError.invalidURL }
+        guard !apiKey.isEmpty else { throw LLMServiceError.missingAPIKey }
+
+        struct NonStreamRequest: Encodable {
+            let model: String
+            let messages: [RequestMessage]
+            let stream: Bool
+            let temperature: Double?
+            let max_tokens: Int?
+            let top_p: Double?
+        }
+        struct NonStreamResponse: Decodable {
+            struct Choice: Decodable {
+                struct MessageContent: Decodable { let content: String? }
+                let message: MessageContent
+            }
+            let choices: [Choice]
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONEncoder().encode(NonStreamRequest(
+            model: model,
+            messages: messages.map { requestMessage(from: $0) },
+            stream: false,
+            temperature: temperature,
+            max_tokens: maxTokens,
+            top_p: topP
+        ))
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw LLMServiceError.httpStatus(0, "无效的服务器响应")
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let body = String(decoding: data, as: UTF8.self)
+            throw LLMServiceError.httpStatus(http.statusCode, String(body.prefix(500)))
+        }
+
+        let decoded: NonStreamResponse
+        do {
+            decoded = try JSONDecoder().decode(NonStreamResponse.self, from: data)
+        } catch {
+            throw LLMServiceError.httpStatus(0, "响应解析失败")
+        }
+        return decoded.choices.first?.message.content ?? ""
+    }
+
+    /// 将内部 Message 转换为请求结构，携带工具调用相关字段
+    private static func requestMessage(from message: Message) -> RequestMessage {
+        let calls = message.toolCalls?.map {
+            RequestToolCall(id: $0.id, type: "function", function: .init(name: $0.name, arguments: $0.arguments))
+        }
+        return RequestMessage(role: message.role.rawValue,
+                              content: message.content,
+                              tool_calls: calls,
+                              tool_call_id: message.toolCallID,
+                              name: message.name)
+    }
+}

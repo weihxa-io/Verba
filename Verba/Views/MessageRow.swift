@@ -1,0 +1,476 @@
+import SwiftUI
+import AppKit
+
+/// 单条消息。用户消息右对齐带气泡，助手消息左对齐无气泡 + 左侧强调竖线
+struct MessageRow: View, Equatable {
+    let message: Message
+    var isStreaming: Bool = false
+    /// 气泡最大宽度（由消息区按容器宽度计算后传入）
+    var maxBubbleWidth: CGFloat = .infinity
+    /// 是否为图片会话（助手消息展示为图片而非文本）
+    var isImage: Bool = false
+    /// 图片最大高度（由消息区按窗口高度比例计算后传入）
+    var maxImageHeight: CGFloat = .infinity
+    /// 生成该图片的提示词（用于「另存为…」默认文件名）
+    var imagePrompt: String? = nil
+    /// 图片生成失败时的重试回调
+    var onRetryImage: (() -> Void)? = nil
+    /// 删除图片回调
+    var onDeleteImage: (() -> Void)? = nil
+    /// 「重新搜索并回答」回调（仅助手消息可用，nil 表示不提供该操作）
+    var onRegenerate: (() -> Void)? = nil
+    /// 当前是否正在生成，用于禁用重新生成入口
+    var isResponding: Bool = false
+    /// 流式输出容器（仅正在输出的那一行非 nil；由子视图订阅，隔离高频更新）
+    var streamingStore: StreamingStore? = nil
+    /// 本轮开始时刻（非 nil 且处于流式时，展示实时跳动耗时）
+    var elapsedStart: Date? = nil
+
+    /// 复制反馈：复制后短暂显示对勾
+    @State private var copied = false
+    /// 整行悬停状态：用于浮现复制按钮
+    @State private var isHovering = false
+    /// 超长用户消息是否已展开
+    @State private var isExpanded = false
+
+
+    /// 用户消息超过该字符数则默认折叠
+    private static let userCollapseCharLimit = 500
+    /// 折叠时保留的预览字符数
+    private static let userPreviewLength = 300
+
+    /// 仅比较展示相关内容，忽略行为闭包；配合 .equatable() 跳过未变行的重渲染
+    static func == (lhs: MessageRow, rhs: MessageRow) -> Bool {
+        lhs.message == rhs.message
+            && lhs.isStreaming == rhs.isStreaming
+            && lhs.maxBubbleWidth == rhs.maxBubbleWidth
+            && lhs.isImage == rhs.isImage
+            && lhs.maxImageHeight == rhs.maxImageHeight
+            && lhs.imagePrompt == rhs.imagePrompt
+            && lhs.streamingStore === rhs.streamingStore
+            && lhs.elapsedStart == rhs.elapsedStart
+    }
+
+    private var isUser: Bool { message.role == .user }
+
+    /// 用户消息是否超长需要折叠
+    private var isLongUser: Bool {
+        isUser && message.content.count > Self.userCollapseCharLimit
+    }
+
+    /// 折叠时展示的预览文本
+    private var collapsedUserText: String {
+        String(message.content.prefix(Self.userPreviewLength)) + "……"
+    }
+
+    /// 是否展示本轮耗时：生成中（有起始时刻）或已完成（有记录耗时）
+    private var showsDuration: Bool {
+        !isImage && ((isStreaming && elapsedStart != nil) || message.duration != nil)
+    }
+
+    /// 是否允许对该助手消息触发重新生成：非图片、有正文、且提供回调
+    private var canRegenerate: Bool {
+        !isImage
+        && onRegenerate != nil
+        && !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 是否需要渲染到消息区。
+    /// 工具中间态（tool 消息，以及"决定调用工具但尚无正文"的助手消息）不展示，
+    /// 避免把原始搜索结果或空白气泡当成助手回答。数据层保留这些消息，仅渲染层过滤。
+    static func shouldRender(_ message: Message) -> Bool {
+        switch message.role {
+        case .tool:
+            return false
+        case .assistant:
+            let hasContent = !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            // 有正文照常显示；无正文但带 toolCalls 属于中间态，隐藏
+            return hasContent || (message.toolCalls?.isEmpty ?? true)
+        default:
+            return true
+        }
+    }
+
+    var body: some View {
+        if isUser {
+            userRow
+        } else {
+            assistantRow
+        }
+    }
+
+    // MARK: - 复制
+
+    /// 悬停时浮现的复制按钮：点击把该条消息原文写入剪贴板并短暂显示对勾
+    private var copyButton: some View {
+        Button {
+            copy()
+        } label: {
+            Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc")
+                .labelStyle(.iconOnly)
+                .font(.caption)
+        }
+        .buttonStyle(.borderless)
+        .contentShape(Rectangle())
+        .foregroundStyle(AppTheme.Colors.secondaryText)
+        .help("复制")
+    }
+
+    /// 写入剪贴板并触发短暂「已复制」反馈
+    private func copy() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(message.content, forType: .string)
+        copied = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            copied = false
+        }
+    }
+
+    // MARK: - 用户消息
+
+    private var userRow: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(isLongUser && !isExpanded ? collapsedUserText : message.content)
+                    .font(AppTheme.Typography.body)
+                    .lineSpacing(AppTheme.Typography.lineSpacing)
+                    .foregroundStyle(AppTheme.Colors.userBubbleText)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, AppTheme.Spacing.bubbleHorizontal)
+                    .padding(.vertical, AppTheme.Spacing.bubbleVertical)
+                    .background(AppTheme.Colors.userBubble)
+                    .clipShape(BubbleShape(tightCorner: .bottomTrailing))
+                    .frame(maxWidth: maxBubbleWidth, alignment: .trailing)
+
+                if isLongUser {
+                    Button(isExpanded ? "收起" : "展开") {
+                        isExpanded.toggle()
+                    }
+                    .buttonStyle(.borderless)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .contentShape(Rectangle())
+                }
+            }
+        }
+    }
+
+    // MARK: - 助手消息
+
+    private var assistantRow: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Rectangle()
+                .fill(AppTheme.Colors.assistantAccent)
+                .frame(width: 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image("Logo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 14, height: 14)
+                        Text("知言")
+                            .font(AppTheme.Typography.small)
+                        Text("·")
+                            .font(AppTheme.Typography.small)
+                        Text(message.createdAt, style: .time)
+                            .font(AppTheme.Typography.small)
+                        if showsDuration {
+                            Text("·")
+                                .font(AppTheme.Typography.small)
+                            DurationLabel(start: elapsedStart,
+                                          fixed: message.duration,
+                                          isActive: isStreaming)
+                                .font(AppTheme.Typography.small)
+                        }
+                    }
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .opacity(0.5)
+
+                    if !isImage && (isHovering || copied) {
+                        copyButton
+                    }
+                }
+
+                if isImage {
+                    MessageImageView(
+                        message: message,
+                        maxWidth: maxBubbleWidth,
+                        maxImageHeight: maxImageHeight,
+                        imagePrompt: imagePrompt,
+                        onRetry: onRetryImage,
+                        onDelete: onDeleteImage
+                    )
+                } else {
+                    content
+                }
+            }
+            // 约束助手内容宽度到可用空间，避免长文本/表格超出后被右侧裁切
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contextMenu {
+            if !isImage {
+                Button("复制") { copy() }
+            }
+            if canRegenerate {
+                Button("重新搜索并回答") {
+                    onRegenerate?()
+                }
+                .disabled(isResponding)
+            }
+        }
+        .onHover { isHovering = $0 }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if isStreaming, let store = streamingStore {
+            // 仅此子视图订阅流式容器：逐 token 只重绘该行，不触发整个消息区
+            StreamingObserverView(store: store, messageID: message.id) { blocks, tail in
+                streamingBody(blocks: blocks, tail: tail)
+            }
+        } else if message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text("…")
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+        } else {
+            // 原生 Markdown 渲染（轻量，滚动不卡顿）
+            MarkdownText(text: message.content)
+        }
+    }
+
+    /// 流式期间：已完成的块即时 Markdown 渲染（稳定块不重渲染）+ 进行中尾部纯文本 + 光标。
+    /// 每帧只处理尾部窗口与新增块，避免整段 O(N) 重排导致"越写越卡"。
+    @ViewBuilder
+    private func streamingBody(blocks: [String], tail: String) -> some View {
+        if blocks.isEmpty && tail.isEmpty {
+            TypingIndicator()
+        } else {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                    MarkdownText(text: block)
+                        .equatable()
+                }
+                HStack(alignment: .bottom, spacing: 2) {
+                    Text(tail)
+                        .font(AppTheme.Typography.body)
+                        .lineSpacing(AppTheme.Typography.lineSpacing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    StreamingCursor()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// 订阅流式输出容器并渲染内容的薄壳：隔离高频更新，使逐 token 只重绘本视图。
+private struct StreamingObserverView<Content: View>: View {
+    @ObservedObject var store: StreamingStore
+    let messageID: UUID
+    let content: ([String], String) -> Content
+
+    var body: some View {
+        if store.messageID == messageID {
+            content(store.blocks, store.tail)
+        } else {
+            content([], "")
+        }
+    }
+}
+
+/// 回答耗时标签：生成中按秒刷新并带数字滚动动画，结束后显示静态值
+private struct DurationLabel: View {
+    /// 本轮起始时刻（生成中用于实时计算）
+    let start: Date?
+    /// 已记录的固定耗时（生成结束后使用）
+    let fixed: TimeInterval?
+    /// 是否处于生成中
+    let isActive: Bool
+
+    var body: some View {
+        if isActive, let start {
+            TimelineView(.periodic(from: .now, by: AppTheme.AnimatedTokens.durationTick)) { context in
+                label(seconds: context.date.timeIntervalSince(start))
+            }
+        } else if let fixed {
+            label(seconds: fixed)
+        }
+    }
+
+    private func label(seconds: TimeInterval) -> some View {
+        let text = Self.format(seconds)
+        return HStack(spacing: 3) {
+            Text("用时")
+            Text(text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(AppTheme.AnimatedTokens.standard, value: text)
+        }
+    }
+
+    /// 统一格式：始终以秒计、保留一位小数，如 `83.4s`
+    static func format(_ seconds: TimeInterval) -> String {
+        String(format: "%.1fs", max(0, seconds))
+    }
+}
+
+/// 等待回复占位符：三点循环缩放
+struct TypingIndicator: View {
+    @State private var active = 0
+    @State private var task: Task<Void, Never>?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .fill(AppTheme.Colors.secondaryText)
+                    .frame(width: 6, height: 6)
+                    .opacity(active == index ? 1 : 0.35)
+                    .scaleEffect(active == index ? 1 : 0.75)
+                    .animation(AppTheme.AnimatedTokens.quick, value: active)
+            }
+        }
+        .frame(height: 18)
+        .onAppear { start() }
+        .onDisappear { task?.cancel() }
+    }
+
+    private func start() {
+        task = Task { @MainActor in
+            let step = AppTheme.AnimatedTokens.typingCycle / 3
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
+                active = (active + 1) % 3
+            }
+        }
+    }
+}
+
+/// 消息气泡形状：三个角为常规圆角，一个角收窄
+struct BubbleShape: Shape {
+    let tightCorner: Corner
+
+    enum Corner {
+        case bottomTrailing, bottomLeading
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let r = AppTheme.Radius.bubble
+        let t = AppTheme.Radius.bubbleTight
+
+        let topLeft = r
+        let topRight = r
+        let bottomLeft = tightCorner == .bottomLeading ? t : r
+        let bottomRight = tightCorner == .bottomTrailing ? t : r
+
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + topLeft, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - topRight, y: rect.minY))
+        path.addArc(
+            center: CGPoint(x: rect.maxX - topRight, y: rect.minY + topRight),
+            radius: topRight, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottomRight))
+        path.addArc(
+            center: CGPoint(x: rect.maxX - bottomRight, y: rect.maxY - bottomRight),
+            radius: bottomRight, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.minX + bottomLeft, y: rect.maxY))
+        path.addArc(
+            center: CGPoint(x: rect.minX + bottomLeft, y: rect.maxY - bottomLeft),
+            radius: bottomLeft, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + topLeft))
+        path.addArc(
+            center: CGPoint(x: rect.minX + topLeft, y: rect.minY + topLeft),
+            radius: topLeft, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// 流式生成光标：2x14pt 闪烁圆角矩形
+struct StreamingCursor: View {
+    @State private var on = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 1)
+            .fill(AppTheme.Colors.assistantAccent)
+            .frame(width: 2, height: 14)
+            .opacity(on ? 1 : 0.2)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) {
+                    on = true
+                }
+            }
+    }
+}
+
+/// 代码块样式：等宽字体 + 深一档背景 + 顶部语言标签与「复制」按钮 + 横向滚动
+struct CodeBlockView: View {
+    let language: String?
+    let code: String
+    var showCursor: Bool = false
+
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(language ?? "代码")
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                Spacer(minLength: 0)
+                Button {
+                    copy()
+                } label: {
+                    Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .labelStyle(.iconOnly)
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .help("复制代码")
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .bottom, spacing: 2) {
+                    Text(code)
+                        .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
+                        .foregroundStyle(.primary)
+                    if showCursor {
+                        StreamingCursor()
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Colors.codeBlockBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius)
+                .strokeBorder(AppTheme.Colors.separator, lineWidth: 1)
+        )
+    }
+
+    private func copy() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(code, forType: .string)
+        copied = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            copied = false
+        }
+    }
+}

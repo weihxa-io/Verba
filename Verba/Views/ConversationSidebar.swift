@@ -1,0 +1,228 @@
+import SwiftUI
+
+struct ConversationSidebar: View {
+    @ObservedObject var store: ConversationStore
+    @ObservedObject var listVM: ConversationListViewModel
+    @ObservedObject var chatVM: ChatViewModel
+
+    @State private var searchText = ""
+    @State private var renamingID: UUID?
+    @State private var renameText: String = ""
+    @State private var hoveredID: UUID?
+    @State private var pendingDeleteID: UUID?
+    @State private var isDeletingAll = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if store.conversations.isEmpty {
+                emptyHint
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(groups, id: \.title) { group in
+                            sectionHeader(group.title)
+                            ForEach(group.conversations) { conversation in
+                                row(conversation)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
+                }
+                deleteAllFooter
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(AppTheme.Colors.sidebarBackground.ignoresSafeArea())
+        .navigationTitle("会话")
+        .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
+        .alert("重命名会话", isPresented: renameAlertBinding) {
+            TextField("标题", text: $renameText)
+            Button("取消", role: .cancel) { renamingID = nil }
+            Button("确定") {
+                if let id = renamingID {
+                    store.rename(id: id, title: renameText)
+                }
+                renamingID = nil
+            }
+        }
+        .confirmationDialog("删除对话？", isPresented: deleteConfirmBinding, titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                if let id = pendingDeleteID {
+                    chatVM.removeGeneration(in: id)
+                    store.delete(id: id)
+                }
+                pendingDeleteID = nil
+            }
+            Button("取消", role: .cancel) { pendingDeleteID = nil }
+        } message: {
+            Text("此操作无法撤销")
+        }
+        .confirmationDialog("删除全部会话？", isPresented: $isDeletingAll, titleVisibility: .visible) {
+            Button("全部删除", role: .destructive) {
+                store.deleteAll()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("将删除全部 \(store.conversations.count) 个会话，此操作无法撤销")
+        }
+    }
+
+    /// 底部：清空全部会话按钮
+    private var deleteAllFooter: some View {
+        VStack(spacing: 0) {
+            Divider()
+            Button {
+                isDeletingAll = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11))
+                    Text("删除全部会话")
+                        .font(AppTheme.Typography.small)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .padding(.horizontal, 16)
+                .frame(height: AppTheme.Spacing.sidebarRowHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("删除全部会话")
+        }
+    }
+
+    // MARK: - 分组
+
+    private var emptyHint: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 26))
+                .foregroundStyle(.tertiary)
+            Text("暂无会话")
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private struct Group {
+        let title: String
+        let conversations: [Conversation]
+    }
+
+    private var filtered: [Conversation] {
+        guard !searchText.isEmpty else { return store.conversations }
+        return store.conversations.filter {
+            $0.title.localizedCaseInsensitiveContains(searchText)
+        }
+    }
+
+    private var groups: [Group] {
+        let calendar = Calendar.current
+        let now = Date()
+        var today: [Conversation] = []
+        var week: [Conversation] = []
+        var earlier: [Conversation] = []
+
+        for conversation in filtered {
+            if calendar.isDateInToday(conversation.updatedAt) {
+                today.append(conversation)
+            } else if let days = calendar.dateComponents([.day], from: conversation.updatedAt, to: now).day, days < 7 {
+                week.append(conversation)
+            } else {
+                earlier.append(conversation)
+            }
+        }
+
+        var result: [Group] = []
+        if !today.isEmpty { result.append(Group(title: "今天", conversations: today)) }
+        if !week.isEmpty { result.append(Group(title: "本周", conversations: week)) }
+        if !earlier.isEmpty { result.append(Group(title: "更早", conversations: earlier)) }
+        return result
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(AppTheme.Typography.small)
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+    }
+
+    // MARK: - 会话行
+
+    private func row(_ conversation: Conversation) -> some View {
+        let selected = store.selectedID == conversation.id
+        let hovered = hoveredID == conversation.id
+
+        return HStack(spacing: 6) {
+            Text(conversation.title)
+                .font(AppTheme.Typography.sessionTitle)
+                .lineLimit(1)
+                .foregroundStyle(.primary)
+
+            Spacer(minLength: 0)
+
+            if chatVM.generatingConversationIDs.contains(conversation.id) {
+                ProgressView()
+                    .controlSize(.small)
+                    .scaleEffect(0.6)
+            }
+
+            Button {
+                pendingDeleteID = conversation.id
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 11))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .frame(width: 20, height: AppTheme.Spacing.sidebarRowHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(hovered ? 1 : 0)
+            .allowsHitTesting(hovered)
+            .animation(AppTheme.AnimatedTokens.quick, value: hovered)
+            .help("删除")
+        }
+        .padding(.horizontal, 8)
+        .frame(height: AppTheme.Spacing.sidebarRowHeight)
+        .background(selected ? AppTheme.Colors.selectionFill : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sidebarRow))
+        .contentShape(Rectangle())
+        .onTapGesture { store.selectedID = conversation.id }
+        .onHover { hovering in hoveredID = hovering ? conversation.id : nil }
+        .help(timestampString(conversation.updatedAt))
+        .contextMenu {
+            Button("重命名") {
+                renamingID = conversation.id
+                renameText = conversation.title
+            }
+            Button("删除", role: .destructive) {
+                pendingDeleteID = conversation.id
+            }
+        }
+    }
+
+    private func timestampString(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: date)
+    }
+
+    private var renameAlertBinding: Binding<Bool> {
+        Binding(
+            get: { renamingID != nil },
+            set: { if !$0 { renamingID = nil } }
+        )
+    }
+
+    private var deleteConfirmBinding: Binding<Bool> {
+        Binding(
+            get: { pendingDeleteID != nil },
+            set: { if !$0 { pendingDeleteID = nil } }
+        )
+    }
+}
