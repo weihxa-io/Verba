@@ -2,6 +2,9 @@ import Foundation
 
 @MainActor
 final class ConversationStore: ObservableObject {
+    /// 全局共享实例：技能管理页等需要读取会话内容
+    static let shared = ConversationStore()
+
     @Published private(set) var conversations: [Conversation] = []
     @Published var selectedID: UUID?
 
@@ -29,6 +32,20 @@ final class ConversationStore: ObservableObject {
         guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
         conversations[index].summary = summary
         conversations[index].summaryCutoffMessageID = cutoffMessageID
+        scheduleSave()
+    }
+
+    /// 切换某会话的智能体模式（已弃用，保留兼容）
+    func setAgentMode(id: UUID, _ on: Bool) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].agentMode = on
+        scheduleSave()
+    }
+
+    /// 设置某会话使用的智能体（nil = 普通对话）
+    func setAgentID(id: UUID, _ agentID: UUID?) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].agentID = agentID
         scheduleSave()
     }
 

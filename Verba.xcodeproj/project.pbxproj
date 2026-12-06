@@ -46,6 +46,54 @@
 		ED0DE66830B997B8006A44DB /* WebContentLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE66930B997B8006A44DB /* WebContentLoader.swift */; };
 		ED0DE68030B997B8006A44DB /* BuiltinTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69030B997B8006A44DB /* BuiltinTool.swift */; };
 		ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */; };
+		ED0DE77030B997BB006A44DB /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77130B997BB006A44DB /* Skill.swift */; };
+		ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77330B997BB006A44DB /* SkillStore.swift */; };
+		ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */; };
+		ED0DE77630B997BB006A44DB /* LoadSkillTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77730B997BB006A44DB /* LoadSkillTool.swift */; };
+		ED0DE77830B997BB006A44DB /* ReadSkillResourceTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77930B997BB006A44DB /* ReadSkillResourceTool.swift */; };
+		ED0DE78D30B997BB006A44DB /* RunSkillScriptTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78E30B997BB006A44DB /* RunSkillScriptTool.swift */; };
+		ED0DE78F30B997BB006A44DB /* SkillScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79030B997BB006A44DB /* SkillScriptRunner.swift */; };
+		ED0DE77C30B997BB006A44DB /* SkillWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77D30B997BB006A44DB /* SkillWriter.swift */; };
+		ED0DE77E30B997BB006A44DB /* SkillDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77F30B997BB006A44DB /* SkillDraft.swift */; };
+		ED0DE78030B997BB006A44DB /* SkillManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78130B997BB006A44DB /* SkillManagerView.swift */; };
+		ED0DE78230B997BB006A44DB /* SkillEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78330B997BB006A44DB /* SkillEditorSheet.swift */; };
+		ED0DE78430B997BB006A44DB /* SkillGenerateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78530B997BB006A44DB /* SkillGenerateSheet.swift */; };
+		ED0DE78630B997BB006A44DB /* TodoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78730B997BB006A44DB /* TodoItem.swift */; };
+		ED0DE78830B997BB006A44DB /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78930B997BB006A44DB /* AgentTools.swift */; };
+		ED0DE79130B997BB006A44DB /* AgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79230B997BB006A44DB /* AgentConfig.swift */; };
+		ED0DE79330B997BB006A44DB /* AgentDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79430B997BB006A44DB /* AgentDraft.swift */; };
+		ED0DE79530B997BB006A44DB /* AgentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79630B997BB006A44DB /* AgentStore.swift */; };
+		ED0DE79730B997BB006A44DB /* AgentPresets.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79830B997BB006A44DB /* AgentPresets.swift */; };
+		ED0DE79930B997BB006A44DB /* AgentManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79A30B997BB006A44DB /* AgentManagerView.swift */; };
+		ED0DE79B30B997BB006A44DB /* AgentEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79C30B997BB006A44DB /* AgentEditorSheet.swift */; };
+		ED0DE79D30B997BB006A44DB /* AgentGenerateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79E30B997BB006A44DB /* AgentGenerateSheet.swift */; };
+		ED0DE79F30B997BB006A44DB /* UserMessageEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7A030B997BB006A44DB /* UserMessageEditSheet.swift */; };
+		ED0DE7A130B997BB006A44DB /* RunTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7A230B997BB006A44DB /* RunTrace.swift */; };
+		ED0DE7A330B997BB006A44DB /* TraceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7A430B997BB006A44DB /* TraceStore.swift */; };
+		ED0DE7A530B997BB006A44DB /* RunTraceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7A630B997BB006A44DB /* RunTraceView.swift */; };
+		ED0DE7A730B997BB006A44DB /* MCPServerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7A830B997BB006A44DB /* MCPServerConfig.swift */; };
+		ED0DE7A930B997BB006A44DB /* MCPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7AA30B997BB006A44DB /* MCPClient.swift */; };
+		ED0DE7D630B997BB006A44DB /* MCPHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D730B997BB006A44DB /* MCPHTTPClient.swift */; };
+		ED0DE7AB30B997BB006A44DB /* MCPManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7AC30B997BB006A44DB /* MCPManager.swift */; };
+		ED0DE7AD30B997BB006A44DB /* MCPManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7AE30B997BB006A44DB /* MCPManagerView.swift */; };
+		ED0DE7B030B997BB006A44DB /* GuardrailRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */; };
+		ED0DE7B230B997BB006A44DB /* GuardrailStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7B330B997BB006A44DB /* GuardrailStore.swift */; };
+		ED0DE7B430B997BB006A44DB /* GuardrailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7B530B997BB006A44DB /* GuardrailView.swift */; };
+		ED0DE7B730B997BB006A44DB /* Workflow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7B830B997BB006A44DB /* Workflow.swift */; };
+		ED0DE7B930B997BB006A44DB /* WorkflowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */; };
+		ED0DE7BB30B997BB006A44DB /* WorkflowRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */; };
+		ED0DE7BD30B997BB006A44DB /* WorkflowManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BE30B997BB006A44DB /* WorkflowManagerView.swift */; };
+		ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */; };
+		ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C330B997BB006A44DB /* RAGStore.swift */; };
+		ED0DE7C430B997BB006A44DB /* RAGView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C530B997BB006A44DB /* RAGView.swift */; };
+		ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */; };
+		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
+		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
+		ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */; };
+		ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */; };
+		ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */; };
+		ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */; };
+		ED0DE78A30B997BB006A44DB /* SubAgentRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78B30B997BB006A44DB /* SubAgentRunner.swift */; };
 		ED0DE68230B997B8006A44DB /* SearchWebTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69230B997B8006A44DB /* SearchWebTool.swift */; };
 		ED0DE75030B997BB006A44DB /* ToolConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE75130B997BB006A44DB /* ToolConfirmation.swift */; };
 		ED0DE75830B997BB006A44DB /* ToolNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE75930B997BB006A44DB /* ToolNotice.swift */; };
@@ -125,6 +173,98 @@
 		ED0DE66930B997B8006A44DB /* WebContentLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebContentLoader.swift; sourceTree = "<group>"; };
 		ED0DE69030B997B8006A44DB /* BuiltinTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinTool.swift; sourceTree = "<group>"; };
 		ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinToolRegistry.swift; sourceTree = "<group>"; };
+		ED0DE77130B997BB006A44DB /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
+		ED0DE77330B997BB006A44DB /* SkillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillStore.swift; sourceTree = "<group>"; };
+		ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillFrontmatter.swift; sourceTree = "<group>"; };
+		ED0DE77D30B997BB006A44DB /* SkillWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillWriter.swift; sourceTree = "<group>"; };
+		ED0DE77F30B997BB006A44DB /* SkillDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillDraft.swift; sourceTree = "<group>"; };
+		ED0DE78130B997BB006A44DB /* SkillManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillManagerView.swift; sourceTree = "<group>"; };
+		ED0DE78330B997BB006A44DB /* SkillEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillEditorSheet.swift; sourceTree = "<group>"; };
+		ED0DE78530B997BB006A44DB /* SkillGenerateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGenerateSheet.swift; sourceTree = "<group>"; };
+		ED0DE78730B997BB006A44DB /* TodoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItem.swift; sourceTree = "<group>"; };
+		ED0DE78930B997BB006A44DB /* AgentTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentTools.swift; sourceTree = "<group>"; };
+		ED0DE79230B997BB006A44DB /* AgentConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConfig.swift; sourceTree = "<group>"; };
+		ED0DE79430B997BB006A44DB /* AgentDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentDraft.swift; sourceTree = "<group>"; };
+		ED0DE79630B997BB006A44DB /* AgentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentStore.swift; sourceTree = "<group>"; };
+		ED0DE79830B997BB006A44DB /* AgentPresets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPresets.swift; sourceTree = "<group>"; };
+		ED0DE79A30B997BB006A44DB /* AgentManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentManagerView.swift; sourceTree = "<group>"; };
+		ED0DE79C30B997BB006A44DB /* AgentEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentEditorSheet.swift; sourceTree = "<group>"; };
+		ED0DE79E30B997BB006A44DB /* AgentGenerateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentGenerateSheet.swift; sourceTree = "<group>"; };
+		ED0DE7A030B997BB006A44DB /* UserMessageEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserMessageEditSheet.swift; sourceTree = "<group>"; };
+		ED0DE7A230B997BB006A44DB /* RunTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTrace.swift; sourceTree = "<group>"; };
+		ED0DE7A430B997BB006A44DB /* TraceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceStore.swift; sourceTree = "<group>"; };
+		ED0DE7A630B997BB006A44DB /* RunTraceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTraceView.swift; sourceTree = "<group>"; };
+		ED0DE7A830B997BB006A44DB /* MCPServerConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerConfig.swift; sourceTree = "<group>"; };
+		ED0DE7AA30B997BB006A44DB /* MCPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPClient.swift; sourceTree = "<group>"; };
+		ED0DE7D730B997BB006A44DB /* MCPHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPHTTPClient.swift; sourceTree = "<group>"; };
+		ED0DE7AC30B997BB006A44DB /* MCPManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPManager.swift; sourceTree = "<group>"; };
+		ED0DE7AE30B997BB006A44DB /* MCPManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPManagerView.swift; sourceTree = "<group>"; };
+		ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardrailRule.swift; sourceTree = "<group>"; };
+		ED0DE7B330B997BB006A44DB /* GuardrailStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardrailStore.swift; sourceTree = "<group>"; };
+		ED0DE7B530B997BB006A44DB /* GuardrailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardrailView.swift; sourceTree = "<group>"; };
+		ED0DE7B830B997BB006A44DB /* Workflow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workflow.swift; sourceTree = "<group>"; };
+		ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowStore.swift; sourceTree = "<group>"; };
+		ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRun.swift; sourceTree = "<group>"; };
+		ED0DE7BE30B997BB006A44DB /* WorkflowManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowManagerView.swift; sourceTree = "<group>"; };
+		ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingService.swift; sourceTree = "<group>"; };
+		ED0DE7C330B997BB006A44DB /* RAGStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGStore.swift; sourceTree = "<group>"; };
+		ED0DE7C530B997BB006A44DB /* RAGView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGView.swift; sourceTree = "<group>"; };
+		ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKnowledgeTool.swift; sourceTree = "<group>"; };
+		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
+		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
+		ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolStore.swift; sourceTree = "<group>"; };
+		ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolManagerView.swift; sourceTree = "<group>"; };
+		ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsManagerView.swift; sourceTree = "<group>"; };
+		ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagerWindow.swift; sourceTree = "<group>"; };
+		ED0DE7D330B997BB006A44DB /* CustomTools */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */,
+			);
+			path = CustomTools;
+			sourceTree = "<group>";
+		};
+		ED0DE7C630B997BB006A44DB /* RAG */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */,
+				ED0DE7C330B997BB006A44DB /* RAGStore.swift */,
+			);
+			path = RAG;
+			sourceTree = "<group>";
+		};
+		ED0DE7BF30B997BB006A44DB /* Workflow */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */,
+				ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */,
+			);
+			path = Workflow;
+			sourceTree = "<group>";
+		};
+		ED0DE7B630B997BB006A44DB /* Guardrails */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE7B330B997BB006A44DB /* GuardrailStore.swift */,
+			);
+			path = Guardrails;
+			sourceTree = "<group>";
+		};
+		ED0DE7AF30B997BB006A44DB /* MCP */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE7AA30B997BB006A44DB /* MCPClient.swift */,
+				ED0DE7D730B997BB006A44DB /* MCPHTTPClient.swift */,
+				ED0DE7AC30B997BB006A44DB /* MCPManager.swift */,
+			);
+			path = MCP;
+			sourceTree = "<group>";
+		};
+		ED0DE78B30B997BB006A44DB /* SubAgentRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubAgentRunner.swift; sourceTree = "<group>"; };
+		ED0DE77730B997BB006A44DB /* LoadSkillTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadSkillTool.swift; sourceTree = "<group>"; };
+		ED0DE77930B997BB006A44DB /* ReadSkillResourceTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadSkillResourceTool.swift; sourceTree = "<group>"; };
+		ED0DE78E30B997BB006A44DB /* RunSkillScriptTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunSkillScriptTool.swift; sourceTree = "<group>"; };
+		ED0DE79030B997BB006A44DB /* SkillScriptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillScriptRunner.swift; sourceTree = "<group>"; };
 		ED0DE69230B997B8006A44DB /* SearchWebTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchWebTool.swift; sourceTree = "<group>"; };
 		ED0DE75130B997BB006A44DB /* ToolConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolConfirmation.swift; sourceTree = "<group>"; };
 		ED0DE75930B997BB006A44DB /* ToolNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolNotice.swift; sourceTree = "<group>"; };
@@ -210,6 +350,16 @@
 				ED0DE64430B997B8006A44DB /* ToolCall.swift */,
 				ED0DE67230B997B8006A44DB /* JSONValue.swift */,
 				ED0DE67330B997B8006A44DB /* ToolDefinition.swift */,
+				ED0DE77130B997BB006A44DB /* Skill.swift */,
+				ED0DE77F30B997BB006A44DB /* SkillDraft.swift */,
+				ED0DE78730B997BB006A44DB /* TodoItem.swift */,
+				ED0DE79230B997BB006A44DB /* AgentConfig.swift */,
+				ED0DE79430B997BB006A44DB /* AgentDraft.swift */,
+				ED0DE7A230B997BB006A44DB /* RunTrace.swift */,
+				ED0DE7A830B997BB006A44DB /* MCPServerConfig.swift */,
+				ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */,
+				ED0DE7B830B997BB006A44DB /* Workflow.swift */,
+				ED0DE7CC30B997BB006A44DB /* CustomTool.swift */,
 				ED0DE6B230B997B8006A44DB /* PasteTruncationMode.swift */,
 				ED0DE6B330B997B8006A44DB /* UsageRecord.swift */,
 			);
@@ -230,11 +380,19 @@
 				ED0DE64930B997B8006A44DB /* ImageStore.swift */,
 				ED0DE76730B997BB006A44DB /* LogExporter.swift */,
 				ED0DE76B30B997BB006A44DB /* UpdateChecker.swift */,
+				ED0DE7A430B997BB006A44DB /* TraceStore.swift */,
 				ED0DE6B030B997B8006A44DB /* ImageTextRecognizer.swift */,
 				ED0DE6B130B997B8006A44DB /* FileContentLoader.swift */,
 				ED0DE6B430B997B8006A44DB /* UsageStore.swift */,
 				ED0DE6B530B997B8006A44DB /* TokenEstimator.swift */,
 				ED0DE66430B997B8006A44DB /* Search */,
+				ED0DE77A30B997BB006A44DB /* Skills */,
+				ED0DE78C30B997BB006A44DB /* Agent */,
+				ED0DE7AF30B997BB006A44DB /* MCP */,
+				ED0DE7B630B997BB006A44DB /* Guardrails */,
+				ED0DE7BF30B997BB006A44DB /* Workflow */,
+				ED0DE7C630B997BB006A44DB /* RAG */,
+				ED0DE7D330B997BB006A44DB /* CustomTools */,
 				ED0DE6A030B997B8006A44DB /* Tools */,
 			);
 			path = Services;
@@ -265,8 +423,35 @@
 				ED0DE69530B997B8006A44DB /* UnitConvertTool.swift */,
 				ED0DE69630B997B8006A44DB /* TimeZoneConvertTool.swift */,
 				ED0DE69730B997B8006A44DB /* ExchangeRateClient.swift */,
+				ED0DE77730B997BB006A44DB /* LoadSkillTool.swift */,
+				ED0DE77930B997BB006A44DB /* ReadSkillResourceTool.swift */,
+				ED0DE78E30B997BB006A44DB /* RunSkillScriptTool.swift */,
+				ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */,
+				ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */,
 			);
 			path = Tools;
+			sourceTree = "<group>";
+		};
+		ED0DE77A30B997BB006A44DB /* Skills */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE77330B997BB006A44DB /* SkillStore.swift */,
+				ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */,
+				ED0DE77D30B997BB006A44DB /* SkillWriter.swift */,
+				ED0DE79030B997BB006A44DB /* SkillScriptRunner.swift */,
+			);
+			path = Skills;
+			sourceTree = "<group>";
+		};
+		ED0DE78C30B997BB006A44DB /* Agent */ = {
+			isa = PBXGroup;
+			children = (
+				ED0DE78930B997BB006A44DB /* AgentTools.swift */,
+				ED0DE78B30B997BB006A44DB /* SubAgentRunner.swift */,
+				ED0DE79630B997BB006A44DB /* AgentStore.swift */,
+				ED0DE79830B997BB006A44DB /* AgentPresets.swift */,
+			);
+			path = Agent;
 			sourceTree = "<group>";
 		};
 		ED0DE62330B997B8006A44DB /* ViewModels */ = {
@@ -293,6 +478,21 @@
 				ED0DE72130B997BB006A44DB /* ScrollObserver.swift */,
 				ED0DE6B630B997B8006A44DB /* UsageStatsView.swift */,
 				ED0DE76D30B997BB006A44DB /* AboutView.swift */,
+				ED0DE78130B997BB006A44DB /* SkillManagerView.swift */,
+				ED0DE78330B997BB006A44DB /* SkillEditorSheet.swift */,
+				ED0DE78530B997BB006A44DB /* SkillGenerateSheet.swift */,
+				ED0DE79A30B997BB006A44DB /* AgentManagerView.swift */,
+				ED0DE79C30B997BB006A44DB /* AgentEditorSheet.swift */,
+				ED0DE79E30B997BB006A44DB /* AgentGenerateSheet.swift */,
+				ED0DE7A030B997BB006A44DB /* UserMessageEditSheet.swift */,
+				ED0DE7A630B997BB006A44DB /* RunTraceView.swift */,
+				ED0DE7AE30B997BB006A44DB /* MCPManagerView.swift */,
+				ED0DE7B530B997BB006A44DB /* GuardrailView.swift */,
+				ED0DE7BE30B997BB006A44DB /* WorkflowManagerView.swift */,
+				ED0DE7C530B997BB006A44DB /* RAGView.swift */,
+				ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */,
+				ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */,
+				ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -316,6 +516,7 @@
 				ED0DE50930B997B8006A44DB /* Frameworks */,
 				ED0DE50A30B997B8006A44DB /* Resources */,
 				ED0DE71230B997BB006A44DB /* Copy Starry */,
+				ED0DE77B30B997BB006A44DB /* Copy Skills */,
 			);
 			buildRules = (
 			);
@@ -391,6 +592,21 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\nSRC=\"$SRCROOT/Verba/Resources/Starry\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Starry\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no Starry runtime at $SRC\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\n# Copy only the starry runtime matching the target arch (universal build copies both).\ncase \" ${ARCHS:-} \" in\n  *\" arm64 \"*)\n    [ -f \"$SRC/starry-arm64\" ] && cp \"$SRC/starry-arm64\" \"$DST/\" || true\n    ;;\nesac\ncase \" ${ARCHS:-} \" in\n  *\" x86_64 \"*)\n    [ -f \"$SRC/starry-amd64\" ] && cp \"$SRC/starry-amd64\" \"$DST/\" || true\n    ;;\nesac\nif [ -z \"$(ls -A \"$DST\" 2>/dev/null)\" ]; then\n  echo \"warning: no starry runtime matched ARCHS='${ARCHS:-}'\"\nfi\nchmod +x \"$DST\"/starry-* 2>/dev/null || true\nIDENTITY=\"${EXPANDED_CODE_SIGN_IDENTITY:--}\"\n[ -n \"$EXPANDED_CODE_SIGN_IDENTITY\" ] || IDENTITY=\"-\"\nfor f in \"$DST\"/starry-*; do\n  [ -f \"$f\" ] || continue\n  /usr/bin/codesign --force --sign \"$IDENTITY\" \"$f\" >/dev/null 2>&1 || true\ndone\n";
 		};
+		ED0DE77B30B997BB006A44DB /* Copy Skills */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Skills";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"$SRCROOT/Verba/Resources/Skills\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Skills\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no Skills at $SRC\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\nrsync -a \"$SRC/\" \"$DST/\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -450,6 +666,54 @@
 				ED0DE66830B997B8006A44DB /* WebContentLoader.swift in Sources */,
 				ED0DE68030B997B8006A44DB /* BuiltinTool.swift in Sources */,
 				ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */,
+				ED0DE77030B997BB006A44DB /* Skill.swift in Sources */,
+				ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */,
+				ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */,
+				ED0DE77630B997BB006A44DB /* LoadSkillTool.swift in Sources */,
+				ED0DE77830B997BB006A44DB /* ReadSkillResourceTool.swift in Sources */,
+				ED0DE78D30B997BB006A44DB /* RunSkillScriptTool.swift in Sources */,
+				ED0DE78F30B997BB006A44DB /* SkillScriptRunner.swift in Sources */,
+				ED0DE77C30B997BB006A44DB /* SkillWriter.swift in Sources */,
+				ED0DE77E30B997BB006A44DB /* SkillDraft.swift in Sources */,
+				ED0DE78030B997BB006A44DB /* SkillManagerView.swift in Sources */,
+				ED0DE78230B997BB006A44DB /* SkillEditorSheet.swift in Sources */,
+				ED0DE78430B997BB006A44DB /* SkillGenerateSheet.swift in Sources */,
+				ED0DE78630B997BB006A44DB /* TodoItem.swift in Sources */,
+				ED0DE78830B997BB006A44DB /* AgentTools.swift in Sources */,
+				ED0DE78A30B997BB006A44DB /* SubAgentRunner.swift in Sources */,
+				ED0DE79130B997BB006A44DB /* AgentConfig.swift in Sources */,
+				ED0DE79330B997BB006A44DB /* AgentDraft.swift in Sources */,
+				ED0DE79530B997BB006A44DB /* AgentStore.swift in Sources */,
+				ED0DE79730B997BB006A44DB /* AgentPresets.swift in Sources */,
+				ED0DE79930B997BB006A44DB /* AgentManagerView.swift in Sources */,
+				ED0DE79B30B997BB006A44DB /* AgentEditorSheet.swift in Sources */,
+				ED0DE79D30B997BB006A44DB /* AgentGenerateSheet.swift in Sources */,
+				ED0DE79F30B997BB006A44DB /* UserMessageEditSheet.swift in Sources */,
+				ED0DE7A130B997BB006A44DB /* RunTrace.swift in Sources */,
+				ED0DE7A330B997BB006A44DB /* TraceStore.swift in Sources */,
+				ED0DE7A530B997BB006A44DB /* RunTraceView.swift in Sources */,
+				ED0DE7A730B997BB006A44DB /* MCPServerConfig.swift in Sources */,
+				ED0DE7A930B997BB006A44DB /* MCPClient.swift in Sources */,
+				ED0DE7D630B997BB006A44DB /* MCPHTTPClient.swift in Sources */,
+				ED0DE7AB30B997BB006A44DB /* MCPManager.swift in Sources */,
+				ED0DE7AD30B997BB006A44DB /* MCPManagerView.swift in Sources */,
+				ED0DE7B030B997BB006A44DB /* GuardrailRule.swift in Sources */,
+				ED0DE7B230B997BB006A44DB /* GuardrailStore.swift in Sources */,
+				ED0DE7B430B997BB006A44DB /* GuardrailView.swift in Sources */,
+				ED0DE7B730B997BB006A44DB /* Workflow.swift in Sources */,
+				ED0DE7B930B997BB006A44DB /* WorkflowStore.swift in Sources */,
+				ED0DE7BB30B997BB006A44DB /* WorkflowRun.swift in Sources */,
+				ED0DE7BD30B997BB006A44DB /* WorkflowManagerView.swift in Sources */,
+				ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */,
+				ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */,
+				ED0DE7C430B997BB006A44DB /* RAGView.swift in Sources */,
+				ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */,
+				ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */,
+				ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */,
+				ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */,
+				ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */,
+				ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */,
+				ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */,
 				ED0DE68230B997B8006A44DB /* SearchWebTool.swift in Sources */,
 				ED0DE75030B997BB006A44DB /* ToolConfirmation.swift in Sources */,
 				ED0DE75830B997BB006A44DB /* ToolNotice.swift in Sources */,

@@ -28,8 +28,7 @@ struct SaveFileTool: BuiltinTool {
                     ]),
                     "format": .object([
                         "type": .string("string"),
-                        "enum": .array([.string("md"), .string("txt")]),
-                        "description": .string("文件格式，默认 md")
+                        "description": .string("可选，文件扩展名（如 md/txt/json/csv/py…）。若 filename 已带扩展名，则以 filename 为准")
                     ])
                 ]),
                 "required": .array([.string("content")])
@@ -44,15 +43,14 @@ struct SaveFileTool: BuiltinTool {
         }
 
         await report("正在保存到文件…")
-        let format = (ToolArguments.string(arguments, "format") ?? "md").lowercased()
-        let ext = format == "txt" ? "txt" : "md"
+        let format = ToolArguments.string(arguments, "format")
 
         let result: String
         do {
             let directory = try Self.outputDirectory()
             let url = try Self.uniqueFile(in: directory,
                                           baseName: ToolArguments.string(arguments, "filename"),
-                                          ext: ext)
+                                          format: format)
             try content.write(to: url, atomically: true, encoding: .utf8)
             VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
             result = "已保存到：\(url.path)"
@@ -77,30 +75,52 @@ struct SaveFileTool: BuiltinTool {
         return dir
     }
 
-    /// 在目录内生成不冲突的文件名（同名自动加序号）
-    private static func uniqueFile(in directory: URL, baseName: String?, ext: String) throws -> URL {
-        let sanitized = sanitize(baseName)
-        let base = sanitized.isEmpty ? "知言输出-\(timestamp())" : sanitized
-        var candidate = directory.appendingPathComponent("\(base).\(ext)")
+    /// 在目录内生成不冲突的文件名（同名自动加序号）。
+    /// 扩展名优先级：filename 自带 > format 参数 > md。
+    private static func uniqueFile(in directory: URL, baseName: String?, format: String?) throws -> URL {
+        let cleaned = sanitize(baseName)
+        let base: String
+        let ext: String
+        if cleaned.isEmpty {
+            base = "知言输出-\(timestamp())"
+            ext = normalizedFormat(format)
+        } else {
+            let ns = cleaned as NSString
+            let pathExt = ns.pathExtension
+            if pathExt.isEmpty {
+                base = cleaned
+                ext = normalizedFormat(format)
+            } else {
+                ext = pathExt
+                base = ns.deletingPathExtension
+            }
+        }
+        let finalBase = base.isEmpty ? "知言输出-\(timestamp())" : base
+        var candidate = directory.appendingPathComponent("\(finalBase).\(ext)")
         var index = 2
         while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = directory.appendingPathComponent("\(base) \(index).\(ext)")
+            candidate = directory.appendingPathComponent("\(finalBase) \(index).\(ext)")
             index += 1
         }
         return candidate
     }
 
-    /// 去掉路径分隔符/控制字符并限长；若已带扩展名则去掉（统一由 ext 决定）
+    /// 归一化扩展名：仅保留字母数字，默认 md
+    private static func normalizedFormat(_ format: String?) -> String {
+        guard let format else { return "md" }
+        let cleaned = format.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).lowercased()
+            .filter { $0.isLetter || $0.isNumber }
+        return cleaned.isEmpty ? "md" : cleaned
+    }
+
+    /// 去掉路径分隔符/控制字符并限长；保留扩展名
     private static func sanitize(_ name: String?) -> String {
         guard let name, !name.isEmpty else { return "" }
         var cleaned = name
-        if let dot = cleaned.lastIndex(of: "."), cleaned.distance(from: cleaned.startIndex, to: dot) > 0 {
-            cleaned = String(cleaned[..<dot])
-        }
         let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t").union(.controlCharacters)
         cleaned = cleaned.components(separatedBy: invalid).joined()
         cleaned = cleaned.trimmingCharacters(in: .whitespaces)
-        if cleaned.count > 80 { cleaned = String(cleaned.prefix(80)) }
+        if cleaned.count > 100 { cleaned = String(cleaned.prefix(100)) }
         return cleaned
     }
 

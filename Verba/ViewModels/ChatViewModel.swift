@@ -76,22 +76,35 @@ final class ChatViewModel: ObservableObject {
                         generation: generation)
     }
 
-    /// 重新生成：删除该助手消息及其后所有消息，用其之前最近一条用户提问重新回答。
-    func regenerate(fromAssistant assistantID: UUID) {
+    /// 编辑某条用户消息：把编辑后的文本作为新消息追加到末尾并生成（不改动历史）
+    func editAndResend(userMessageID: UUID, newText: String) {
+        guard let conversation = store.selectedConversation,
+              store.messages(in: conversation.id).contains(where: { $0.id == userMessageID && $0.role == .user }) else { return }
+        sendDerived(text: newText, derivedFrom: userMessageID, kind: .edit)
+    }
+
+    /// 重新回答某条用户消息：把其原文作为新消息追加到末尾并生成（不改动历史）
+    func retry(fromUser userMessageID: UUID) {
+        guard let conversation = store.selectedConversation,
+              let message = store.messages(in: conversation.id)
+                .first(where: { $0.id == userMessageID && $0.role == .user }) else { return }
+        sendDerived(text: message.content, derivedFrom: userMessageID, kind: .reask)
+    }
+
+    /// 在末尾追加一条带来源标注的用户消息并生成
+    private func sendDerived(text: String, derivedFrom: UUID, kind: DerivationKind) {
         guard let conversation = store.selectedConversation else { return }
         let generation = generation(for: conversation.id)
         guard !generation.isGenerating else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
 
-        let all = store.messages(in: conversation.id)
-        guard let assistantIndex = all.firstIndex(where: { $0.id == assistantID }),
-              let userIndex = all[..<assistantIndex].lastIndex(where: { $0.role == .user }) else { return }
-        let text = all[userIndex].content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        for message in all[assistantIndex...] {
-            store.removeMessage(id: message.id, in: conversation.id)
-        }
-        store.reconcileSummary(id: conversation.id)
-        startGeneration(text: text,
+        let userMessage = Message(role: .user,
+                                  content: trimmed,
+                                  derivedFromMessageID: derivedFrom,
+                                  derivation: kind)
+        store.appendMessages([userMessage], to: conversation.id)
+        startGeneration(text: trimmed,
                         appendUserMessage: false,
                         conversationID: conversation.id,
                         generation: generation)
@@ -105,6 +118,15 @@ final class ChatViewModel: ObservableObject {
         guard !generation.isGenerating,
               let conversation = store.conversation(id: conversationID) else { return }
 
+        // 输入护栏
+        if let hit = GuardrailStore.shared.check(text, scope: .input) {
+            if hit.action == .block {
+                generation.errorMessage = "已拦截：输入触发护栏「\(hit.ruleName)」"
+                return
+            }
+            ToolNotice.shared.show(message: "输入触发护栏：\(hit.ruleName)")
+        }
+
         // 解析会话绑定的模型与服务商；失效则给出提示
         guard let model = models.model(for: conversation.modelConfigID),
               model.kind == .chat,
@@ -114,11 +136,28 @@ final class ChatViewModel: ObservableObject {
         }
         let baseURL = ModelsStore.chatEndpoint(for: provider)
 
+        // 解析会话使用的智能体（可为 nil）
+        let agent = conversation.agentID.flatMap { AgentStore.shared.agent(for: $0) }
+
         // 每题必搜：所有模型都预检索；此时从工具集移除 web_search，避免重复搜索
         let alwaysSearch = searchEnabled && SearchConfigStore.shared.triggerMode == .always
-        let toolDefs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: searchEnabled && !alwaysSearch)
-        let useTools = model.supportsTools && !toolDefs.isEmpty
+        // 基础工具集（全局 + 技能工具 + MCP）；智能体的工具收窄/规划委派/交接在工具循环里按「当前智能体」每轮计算
+        var baseDefs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: searchEnabled && !alwaysSearch)
+        if SkillStore.shared.isEnabled {
+            baseDefs.append(LoadSkillTool().definition)
+            baseDefs.append(ReadSkillResourceTool().definition)
+            if SkillStore.shared.allowScripts {
+                baseDefs.append(RunSkillScriptTool().definition)
+            }
+        }
+        baseDefs.append(contentsOf: MCPManager.shared.toolDefinitions)
+        baseDefs.append(contentsOf: CustomToolStore.shared.toolDefinitions)
+        let useTools = model.supportsTools && (!baseDefs.isEmpty || agent != nil)
         let preRetrieval = searchEnabled && (alwaysSearch || !model.supportsTools)
+
+        // 手动选中的技能一次性生效；随后清除，避免影响后续消息
+        let forcedSkillID = generation.forcedSkillID
+        generation.forcedSkillID = nil
 
         let mode: String
         if alwaysSearch {
@@ -132,9 +171,18 @@ final class ChatViewModel: ObservableObject {
         }
         VerbaLog.chat.notice("开始生成 会话=\(conversationID.uuidString, privacy: .public) 模型=\(model.modelID, privacy: .public) 模式=\(mode, privacy: .public) tools=\(model.supportsTools, privacy: .public)")
 
-        let tools: [ToolDefinition]? = useTools ? toolDefs : nil
+        let tools: [ToolDefinition]? = useTools ? baseDefs : nil
         let includeToolInstruction = useTools
         generation.errorMessage = nil
+
+        // 运行轨迹（可观测时间线）
+        let runID = TraceStore.shared.beginRun(conversationID: conversationID)
+        generation.traceRunID = runID
+        TraceStore.shared.record(runID, TraceEvent(
+            kind: .runStart,
+            title: "开始生成",
+            detail: "模型 \(model.modelID) · 模式 \(mode)" + (agent.map { " · 智能体 \($0.name)" } ?? "")
+        ))
 
         if appendUserMessage {
             let userMessage = Message(role: .user, content: text)
@@ -149,12 +197,17 @@ final class ChatViewModel: ObservableObject {
             guard let self else { return }
             // 读取 API Key 放到主线程之外：Keychain 访问在 ad-hoc 签名下可能弹窗/阻塞
             let apiKey = await self.apiKey(for: provider)
-            var extraSystemContext: String?
-            if preRetrieval {
-                extraSystemContext = await self.performPreRetrieval(query: text,
-                                                                    contextLimit: model.maxContextCharacters,
-                                                                    generation: generation)
+            var contexts: [String] = []
+            if let rag = await RAGStore.shared.context(for: text) {
+                contexts.append(rag)
             }
+            if preRetrieval {
+                let search = await self.performPreRetrieval(query: text,
+                                                            contextLimit: model.maxContextCharacters,
+                                                            generation: generation)
+                contexts.append(search)
+            }
+            let extraSystemContext: String? = contexts.isEmpty ? nil : contexts.joined(separator: "\n\n")
             await self.runToolLoop(conversationID: conversationID,
                                    baseURL: baseURL,
                                    apiKey: apiKey,
@@ -163,12 +216,34 @@ final class ChatViewModel: ObservableObject {
                                    tools: tools,
                                    includeToolInstruction: includeToolInstruction,
                                    extraSystemContext: extraSystemContext,
+                                   forcedSkillID: forcedSkillID,
+                                   initialAgent: agent,
                                    generation: generation)
             let elapsed = Date().timeIntervalSince(start)
             VerbaLog.chat.notice("生成结束 会话=\(conversationID.uuidString, privacy: .public) 耗时=\(String(format: "%.1f", elapsed), privacy: .public)s 取消=\(Task.isCancelled, privacy: .public)")
             if let last = self.store.messages(in: conversationID).last(where: { $0.role == .assistant }) {
-                self.store.updateMessage(id: last.id, in: conversationID) { $0.duration = elapsed }
+                self.store.updateMessage(id: last.id, in: conversationID) {
+                    $0.duration = elapsed
+                    $0.traceRunID = runID
+                }
+                // 输出护栏
+                if let hit = GuardrailStore.shared.check(last.content, scope: .output) {
+                    TraceStore.shared.record(runID, TraceEvent(
+                        kind: .guardrail, title: "输出触发护栏", detail: hit.ruleName,
+                        status: hit.action == .block ? .failed : .done))
+                    if hit.action == .warn {
+                        ToolNotice.shared.show(message: "输出触发护栏：\(hit.ruleName)")
+                    }
+                }
             }
+            TraceStore.shared.record(runID, TraceEvent(
+                kind: .runEnd,
+                title: Task.isCancelled ? "已取消" : "完成",
+                detail: "总耗时 \(String(format: "%.1f", elapsed))s",
+                status: Task.isCancelled ? .failed : .done,
+                durationMs: Int(elapsed * 1000)
+            ))
+            TraceStore.shared.finish(runID)
             generation.isGenerating = false
             generation.turnStart = nil
             generation.toolStatus = nil
@@ -237,14 +312,30 @@ final class ChatViewModel: ObservableObject {
                              tools: [ToolDefinition]?,
                              includeToolInstruction: Bool,
                              extraSystemContext: String? = nil,
+                             forcedSkillID: String? = nil,
+                             initialAgent: AgentConfig? = nil,
                              generation: ConversationGeneration) async {
         let maxLoops = BuiltinToolRegistry.maxLoops
         let budget = ToolBudget()
+        let forcedSkill = forcedSkillID.flatMap { SkillStore.shared.skill(id: $0) }
+        // 工具收窄范围：强制技能或已载入技能的 tools: 声明（只收不授）
+        var activeScope: Set<String>? = forcedSkill?.declaredTools.map(Set.init)
+        // 运行期「当前智能体」（可被 handoff 交接改变）
+        let agentState = AgentRunState(initialAgent)
         await ConversationSummarizer.shared.ensureSummary(store: store,
                                                           conversationID: conversationID,
                                                           model: model)
-        for _ in 0..<maxLoops {
+        for round in 0..<maxLoops {
             if Task.isCancelled { return }
+
+            let currentAgent = agentState.agent
+            let agentToolScope: Set<String>? = currentAgent?.toolIDs.map(Set.init)
+            let planning = currentAgent?.planning ?? false
+            let delegation = currentAgent?.delegation ?? false
+            let skillCatalog = includeToolInstruction
+                ? SkillStore.shared.catalogText(restrictTo: currentAgent?.skillIDs.map(Set.init))
+                : nil
+            let handoffCatalog = Self.handoffCatalog(currentAgent)
 
             let conversation = store.conversation(id: conversationID)
             let cutoff = conversation?.summaryCutoffMessageID
@@ -255,7 +346,13 @@ final class ChatViewModel: ObservableObject {
                                        summary: summary,
                                        model: model,
                                        includeToolInstruction: includeToolInstruction,
-                                       extraSystemContext: extraSystemContext)
+                                       extraSystemContext: extraSystemContext,
+                                       skillCatalog: skillCatalog,
+                                       forcedSkill: forcedSkill,
+                                       includeAgent: planning || delegation,
+                                       agentSystemPrompt: currentAgent?.systemPrompt,
+                                       overrideModelPrompt: currentAgent?.overrideModelPrompt ?? false,
+                                       handoffCatalog: handoffCatalog)
 
             let placeholder = Message(role: .assistant, content: "", status: .generating)
             store.appendMessages([placeholder], to: conversationID)
@@ -305,6 +402,24 @@ final class ChatViewModel: ObservableObject {
                                              estimated: true)
                 }
             }
+            var roundDefs = tools ?? []
+            if let agentToolScope {
+                let infra: Set<String> = [LoadSkillTool().name, ReadSkillResourceTool().name]
+                roundDefs = roundDefs.filter { agentToolScope.contains($0.function.name) || infra.contains($0.function.name) }
+            }
+            if planning { roundDefs.append(AgentTools.todoWriteDefinition) }
+            if delegation {
+                roundDefs.append(AgentTools.delegateDefinition)
+                if AgentStore.shared.allAgents.count > 1 { roundDefs.append(AgentTools.handoffDefinition) }
+            }
+            let roundTools = (tools == nil) ? nil : Self.scopedTools(roundDefs, scope: activeScope)
+            let roundStart = Date()
+            TraceStore.shared.record(generation.traceRunID, TraceEvent(
+                kind: .modelRequest,
+                title: "第 \(round + 1) 轮请求",
+                detail: "\(payload.count) 条消息 · \(roundTools?.count ?? 0) 个工具",
+                status: .running
+            ))
             do {
                 for try await event in LLMService.streamChat(baseURL: baseURL,
                                                              apiKey: apiKey,
@@ -313,7 +428,7 @@ final class ChatViewModel: ObservableObject {
                                                              temperature: model.temperature,
                                                              maxTokens: model.maxTokens,
                                                              topP: model.topP,
-                                                             tools: tools) {
+                                                             tools: roundTools) {
                     try Task.checkCancellation()
                     switch event {
                     case .content(let token):
@@ -345,11 +460,21 @@ final class ChatViewModel: ObservableObject {
                 recordUsage()
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 VerbaLog.chat.error("生成出错 会话=\(conversationID.uuidString, privacy: .public) 错误=\(message, privacy: .public)")
+                TraceStore.shared.record(generation.traceRunID, TraceEvent(kind: .error, title: "生成出错", detail: message, status: .failed))
                 generation.errorMessage = message
                 store.updateMessage(id: assistantID, in: conversationID) { $0.status = .failed }
                 return
             }
 
+            TraceStore.shared.record(generation.traceRunID, TraceEvent(
+                kind: .modelResponse,
+                title: "模型返回",
+                detail: (!generated.isEmpty ? "\(generated.count) 字"
+                         : (calls.isEmpty ? "空" : "请求调用 \(calls.count) 个工具")),
+                status: .done,
+                durationMs: Int(Date().timeIntervalSince(roundStart) * 1000),
+                tokens: hasRealUsage ? (roundPromptTokens + roundCompletionTokens) : nil
+            ))
             commit()
             recordUsage()
 
@@ -369,12 +494,25 @@ final class ChatViewModel: ObservableObject {
                 let result = await executeTool(call,
                                                budget: budget,
                                                contextLimit: model.maxContextCharacters,
+                                               baseURL: baseURL,
+                                               apiKey: apiKey,
+                                               model: model,
+                                               provider: provider,
+                                               agentState: agentState,
                                                generation: generation)
                 let toolMessage = Message(role: .tool,
                                           content: result,
                                           toolCallID: call.id,
                                           name: call.name)
                 store.appendMessages([toolMessage], to: conversationID)
+            }
+            // 载入技能后按其 tools: 声明收窄后续可用工具
+            for call in calls where call.name == LoadSkillTool().name {
+                if let id = ToolArguments.string(call.arguments, "id"),
+                   let loaded = SkillStore.shared.skill(id: id),
+                   let declared = loaded.declaredTools, !declared.isEmpty {
+                    activeScope = Set(declared)
+                }
             }
         }
 
@@ -394,7 +532,153 @@ final class ChatViewModel: ObservableObject {
     private func executeTool(_ call: ToolCall,
                              budget: ToolBudget,
                              contextLimit: Int,
+                             baseURL: String,
+                             apiKey: String,
+                             model: ModelConfig,
+                             provider: Provider,
+                             agentState: AgentRunState,
                              generation: ConversationGeneration) async -> String {
+        let traceRunID = generation.traceRunID
+
+        // 工具审批策略（人在环）
+        let policy = GuardrailStore.shared.policy(for: call.name)
+        if policy == .deny {
+            return "工具 \(call.name) 已被策略禁止。"
+        }
+        if policy == .ask {
+            let argsHint = call.arguments.count > 200 ? String(call.arguments.prefix(200)) + "…" : call.arguments
+            let allowed = await ToolConfirmation.shared.request(
+                title: "工具审批",
+                message: "模型请求调用工具：\(call.name)\n\n参数：\(argsHint.isEmpty ? "（无）" : argsHint)",
+                confirmTitle: "允许"
+            )
+            guard allowed else { return "已拒绝执行 \(call.name)。" }
+        }
+
+        // MCP 工具：转发给外部 MCP 服务器
+        if MCPManager.shared.isMCPTool(call.name) {
+            let start = Date()
+            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: call.name, status: .running))
+            let result = await MCPManager.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments)
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .toolResult, title: "MCP 返回", detail: "\(result.count) 字", status: .done,
+                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
+            return result
+        }
+
+        // 自定义工具（HTTP / 本地命令）
+        if CustomToolStore.shared.isCustomTool(call.name) {
+            let start = Date()
+            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: call.name, status: .running))
+            let result = await CustomToolStore.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments)
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .toolResult, title: "自定义工具返回", detail: "\(result.count) 字", status: .done,
+                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
+            return result
+        }
+
+        // 智能体工具：规划（todo_write）与子代理（delegate），单独分发
+        if call.name == AgentTools.todoWriteName {
+            let todos = AgentTools.parseTodos(call.arguments)
+            generation.todos = todos
+            let done = todos.filter { $0.status == .completed }.count
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .todo, title: "更新任务计划", detail: "完成 \(done)/\(todos.count)"))
+            let list = todos.map { "\($0.status == .completed ? "[x]" : "[ ]") \($0.content)" }.joined(separator: "\n")
+            return "已更新待办（\(done)/\(todos.count)）：\n\(list)"
+        }
+        if call.name == AgentTools.delegateName {
+            guard let task = ToolArguments.string(call.arguments, "task") else {
+                return "委派失败：缺少 task"
+            }
+            let subTools = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: searchEnabled)
+            await MainActor.run { generation.toolStatus = "子代理处理中…" }
+            let subStart = Date()
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .subAgent, title: "委派子代理", detail: String(task.prefix(80)), status: .running))
+            let result = await SubAgentRunner.run(task: task,
+                                                  baseURL: baseURL,
+                                                  apiKey: apiKey,
+                                                  model: model,
+                                                  provider: provider,
+                                                  tools: subTools,
+                                                  report: { [weak generation] status in generation?.toolStatus = status })
+            await MainActor.run { generation.toolStatus = nil }
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .subAgent, title: "子代理返回", detail: "\(result.count) 字", status: .done,
+                durationMs: Int(Date().timeIntervalSince(subStart) * 1000)))
+            VerbaLog.tools.notice("子代理完成 任务长度=\(task.count, privacy: .public) 结果=\(result.count, privacy: .public) 字")
+            return "子代理的结论：\n\n\(result)"
+        }
+        if call.name == AgentTools.handoffName {
+            guard let target = ToolArguments.string(call.arguments, "agent") else {
+                return "交接失败：缺少 agent"
+            }
+            let all = AgentStore.shared.allAgents
+            guard let next = all.first(where: { $0.id.uuidString == target || $0.name == target })
+                    ?? all.first(where: { $0.name.contains(target) }) else {
+                return "未找到智能体：\(target)。可交接：\(all.map(\.name).joined(separator: "、"))"
+            }
+            agentState.agent = next
+            let reason = ToolArguments.string(call.arguments, "reason") ?? ""
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .handoff, title: "交接给 \(next.name)", detail: reason.isEmpty ? nil : reason))
+            VerbaLog.chat.notice("交接智能体 → \(next.name, privacy: .public)")
+            return "已交接给智能体《\(next.name)》。请按新角色继续处理，不必重复已完成的工作。"
+        }
+
+        // 运行技能脚本（默认关，逐次确认）
+        if call.name == RunSkillScriptTool().name {
+            let store = SkillStore.shared
+            guard store.isEnabled, store.allowScripts else {
+                return "技能脚本未启用（可在「技能」设置中开启）。"
+            }
+            guard let id = ToolArguments.string(call.arguments, "id"),
+                  let file = ToolArguments.string(call.arguments, "file"),
+                  let skill = store.skill(id: id) else {
+                return "运行脚本失败：参数不完整或技能不存在。"
+            }
+            let args = ToolArguments.string(call.arguments, "args") ?? ""
+            let allowed = await ToolConfirmation.shared.request(
+                title: "运行技能脚本",
+                message: "即将运行技能《\(skill.name)》中的脚本：\n\n\(file) \(args)\n\n该脚本会在本机执行，可能访问你的文件或网络。请确认来源可信后再运行。",
+                confirmTitle: "运行"
+            )
+            guard allowed else { return "已取消运行脚本。" }
+            let scriptStart = Date()
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .toolCall, title: "运行技能脚本", detail: "\(skill.name) / \(file)", status: .running))
+            do {
+                let output = try await SkillScriptRunner.run(skill: skill, file: file, args: args)
+                VerbaLog.tools.notice("运行技能脚本 skill=\(id, privacy: .public) file=\(file, privacy: .public)")
+                TraceStore.shared.record(traceRunID, TraceEvent(
+                    kind: .toolResult, title: "脚本输出", detail: "\(output.count) 字", status: .done,
+                    durationMs: Int(Date().timeIntervalSince(scriptStart) * 1000)))
+                return output
+            } catch {
+                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                TraceStore.shared.record(traceRunID, TraceEvent(
+                    kind: .error, title: "脚本运行失败", detail: message, status: .failed))
+                return "运行脚本失败：\(message)"
+            }
+        }
+
+        // 技能工具：动态注入，不在内置工具表内，单独分发
+        if call.name == LoadSkillTool().name || call.name == ReadSkillResourceTool().name {
+            guard SkillStore.shared.isEnabled else { return "技能功能未启用。" }
+            let skillTool: BuiltinTool = call.name == LoadSkillTool().name ? LoadSkillTool() : ReadSkillResourceTool()
+            let start = Date()
+            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: "技能工具 \(call.name)", status: .running))
+            let result = await skillTool.execute(arguments: call.arguments,
+                                                 report: { [weak generation] status in generation?.toolStatus = status },
+                                                 contextLimit: contextLimit)
+            VerbaLog.tools.notice("技能工具=\(call.name, privacy: .public) 耗时=\(String(format: "%.2f", Date().timeIntervalSince(start)), privacy: .public)s 结果=\(result.count, privacy: .public) 字")
+            TraceStore.shared.record(traceRunID, TraceEvent(
+                kind: .toolResult, title: "技能工具返回", detail: "\(result.count) 字", status: .done,
+                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
+            return result
+        }
+
         guard let tool = BuiltinToolRegistry.tool(named: call.name) else {
             return "未知工具：\(call.name)"
         }
@@ -427,12 +711,18 @@ final class ChatViewModel: ObservableObject {
         }
 
         let start = Date()
+        let argsHint = call.arguments.count > 120 ? String(call.arguments.prefix(120)) + "…" : call.arguments
+        TraceStore.shared.record(traceRunID, TraceEvent(
+            kind: .toolCall, title: "调用 \(call.name)", detail: argsHint.isEmpty ? nil : argsHint, status: .running))
         let result = await BuiltinToolRegistry.execute(
             call,
             report: { [weak generation] query in generation?.toolStatus = query },
             contextLimit: contextLimit
         )
         VerbaLog.tools.notice("工具=\(call.name, privacy: .public) 耗时=\(String(format: "%.2f", Date().timeIntervalSince(start)), privacy: .public)s 结果=\(result.count, privacy: .public) 字")
+        TraceStore.shared.record(traceRunID, TraceEvent(
+            kind: .toolResult, title: "\(call.name) 返回", detail: "\(result.count) 字", status: .done,
+            durationMs: Int(Date().timeIntervalSince(start) * 1000)))
         return result
     }
 
@@ -443,6 +733,19 @@ final class ChatViewModel: ObservableObject {
             return
         }
         searchEnabled.toggle()
+    }
+
+    /// 为某会话选择智能体（nil = 普通对话）；返回该智能体绑定的模型（供切换）
+    @discardableResult
+    func applyAgent(_ agentID: UUID?, in conversationID: UUID) -> UUID? {
+        store.setAgentID(id: conversationID, agentID)
+        guard let agentID, let agent = AgentStore.shared.agent(for: agentID) else { return nil }
+        return agent.modelConfigID
+    }
+
+    /// 清空某会话的待办计划
+    func clearTodos(in id: UUID) {
+        generation(for: id).todos = []
     }
 
     /// 生成运行时日期时间上下文；对全模型生效，避免模型声称无法获取当前时间
@@ -467,19 +770,63 @@ final class ChatViewModel: ObservableObject {
         return "当前时间：\(stamp)（\(timeZone.identifier)，\(offsetText)）。回答涉及日期或时间的问题时，请直接使用该时间，不要声称无法获取当前时间。"
     }
 
+    /// 可交接智能体列表（排除当前智能体）；不可用则返回 nil
+    private static func handoffCatalog(_ current: AgentConfig?) -> String? {
+        let all = AgentStore.shared.allAgents
+        guard all.count > 1 else { return nil }
+        let others = all.filter { $0.id != current?.id }
+        guard !others.isEmpty else { return nil }
+        var lines = ["可交接的智能体（当对方专长更匹配时，用 handoff 交接并传入其名称）："]
+        for agent in others {
+            let prompt = agent.systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+            let preview = prompt.isEmpty ? agent.name : String(prompt.prefix(60))
+            lines.append("- \(agent.name)：\(preview)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 按技能声明的工具集收窄可用工具（只收窄；技能基础工具始终保留）。
+    private static func scopedTools(_ tools: [ToolDefinition]?, scope: Set<String>?) -> [ToolDefinition]? {
+        guard let tools, let scope else { return tools }
+        let keep: Set<String> = [LoadSkillTool().name, ReadSkillResourceTool().name]
+        return tools.filter { scope.contains($0.function.name) || keep.contains($0.function.name) }
+    }
+
     /// 组装请求消息：system（含时间/提示词/工具规范/预检索/摘要）+ 按预算裁剪的历史。
     private func buildPayload(from history: [Message],
                               summary: String?,
                               model: ModelConfig,
                               includeToolInstruction: Bool,
-                              extraSystemContext: String? = nil) -> [Message] {
+                              extraSystemContext: String? = nil,
+                              skillCatalog: String? = nil,
+                              forcedSkill: Skill? = nil,
+                              includeAgent: Bool = false,
+                              agentSystemPrompt: String? = nil,
+                              overrideModelPrompt: Bool = false,
+                              handoffCatalog: String? = nil) -> [Message] {
         var systemParts: [String] = [Self.currentTimeContext()]
-        let systemPrompt = model.systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !systemPrompt.isEmpty {
-            systemParts.append(systemPrompt)
+        let modelPrompt = model.systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let agentPrompt = (agentSystemPrompt ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if overrideModelPrompt {
+            if !agentPrompt.isEmpty { systemParts.append(agentPrompt) }
+        } else {
+            if !modelPrompt.isEmpty { systemParts.append(modelPrompt) }
+            if !agentPrompt.isEmpty { systemParts.append(agentPrompt) }
         }
         if includeToolInstruction {
             systemParts.append(LLMService.toolUsageInstruction)
+        }
+        if includeAgent {
+            systemParts.append(LLMService.agentInstruction)
+        }
+        if let forcedSkill {
+            systemParts.append("【已选技能：\(forcedSkill.name)】请严格遵循以下指令：\n\n\(forcedSkill.instructions)")
+        }
+        if let skillCatalog, !skillCatalog.isEmpty {
+            systemParts.append(skillCatalog)
+        }
+        if let handoffCatalog, !handoffCatalog.isEmpty {
+            systemParts.append(handoffCatalog)
         }
         if let extra = extraSystemContext, !extra.isEmpty {
             systemParts.append(extra)
@@ -530,4 +877,10 @@ final class ChatViewModel: ObservableObject {
         }
         return (Array(kept.reversed()), dropped)
     }
+}
+
+/// 运行期的「当前智能体」盒：handoff 交接时在此改变，供后续轮次读取。
+private final class AgentRunState {
+    var agent: AgentConfig?
+    init(_ agent: AgentConfig?) { self.agent = agent }
 }

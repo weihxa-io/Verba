@@ -15,6 +15,19 @@ enum MessageStatus: String, Codable {
     case failed
 }
 
+/// 派生来源：这条用户消息是由某条消息「编辑」或「重新回答」追加而来
+enum DerivationKind: String, Codable {
+    case edit
+    case reask
+
+    var displayName: String {
+        switch self {
+        case .edit: return "编辑"
+        case .reask: return "重新回答"
+        }
+    }
+}
+
 struct Message: Identifiable, Codable, Equatable {
     let id: UUID
     var role: MessageRole
@@ -34,6 +47,12 @@ struct Message: Identifiable, Codable, Equatable {
     var status: MessageStatus?
     /// 本轮问答的总耗时（秒），仅最终助手回答有值
     var duration: TimeInterval?
+    /// 派生来源消息 id（编辑/重新回答时，指向被编辑/被重问的那条消息）
+    var derivedFromMessageID: UUID?
+    /// 派生类型（编辑 / 重新回答）
+    var derivation: DerivationKind?
+    /// 本轮生成对应的运行轨迹 id（仅本次会话内存中有对应轨迹）
+    var traceRunID: UUID?
 
     init(id: UUID = UUID(),
          role: MessageRole,
@@ -46,7 +65,10 @@ struct Message: Identifiable, Codable, Equatable {
          imageWidth: Int? = nil,
          imageHeight: Int? = nil,
          status: MessageStatus? = nil,
-         duration: TimeInterval? = nil) {
+         duration: TimeInterval? = nil,
+         derivedFromMessageID: UUID? = nil,
+         derivation: DerivationKind? = nil,
+         traceRunID: UUID? = nil) {
         self.id = id
         self.role = role
         self.content = content
@@ -59,11 +81,15 @@ struct Message: Identifiable, Codable, Equatable {
         self.imageHeight = imageHeight
         self.status = status
         self.duration = duration
+        self.derivedFromMessageID = derivedFromMessageID
+        self.derivation = derivation
+        self.traceRunID = traceRunID
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, role, content, toolCalls, toolCallID, name, createdAt
         case imageLocalPath, imageWidth, imageHeight, status, duration
+        case derivedFromMessageID, derivation, traceRunID
     }
 
     // 容错解码：旧文件默认 assistant / 空内容 / 已完成状态
@@ -83,5 +109,8 @@ struct Message: Identifiable, Codable, Equatable {
         let decodedStatus = try c.decodeIfPresent(MessageStatus.self, forKey: .status)
         status = decodedStatus ?? (imageLocalPath == nil ? nil : .done)
         duration = try c.decodeIfPresent(TimeInterval.self, forKey: .duration)
+        derivedFromMessageID = try c.decodeIfPresent(UUID.self, forKey: .derivedFromMessageID)
+        derivation = try c.decodeIfPresent(DerivationKind.self, forKey: .derivation)
+        traceRunID = try c.decodeIfPresent(UUID.self, forKey: .traceRunID)
     }
 }

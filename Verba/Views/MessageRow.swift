@@ -1,6 +1,18 @@
 import SwiftUI
 import AppKit
 
+/// 消息关联标注：本消息派生自某条消息，或本条消息被某条新消息派生
+struct MessageLink: Equatable {
+    /// 本消息派生自的消息 id（新追加的编辑/重问消息）
+    var derivedFrom: UUID?
+    /// 本消息的来源标注文案（如「重新回答自上方消息」）
+    var derivedLabel: String?
+    /// 派生自本消息的新消息 id（原消息）
+    var derivedChild: UUID?
+    /// 本消息的“被派生”标注文案（如「已被重新回答」）
+    var childLabel: String?
+}
+
 /// 单条消息。用户消息右对齐带气泡，助手消息左对齐无气泡 + 左侧强调竖线
 struct MessageRow: View, Equatable {
     let message: Message
@@ -17,9 +29,19 @@ struct MessageRow: View, Equatable {
     var onRetryImage: (() -> Void)? = nil
     /// 删除图片回调
     var onDeleteImage: (() -> Void)? = nil
-    /// 「重新搜索并回答」回调（仅助手消息可用，nil 表示不提供该操作）
-    var onRegenerate: (() -> Void)? = nil
-    /// 当前是否正在生成，用于禁用重新生成入口
+    /// 编辑用户消息回调
+    var onEditUser: (() -> Void)? = nil
+    /// 重新回答用户消息回调
+    var onRetryUser: (() -> Void)? = nil
+    /// 跳转到指定消息（关联标注点击）
+    var onJumpTo: ((UUID) -> Void)? = nil
+    /// 关联标注信息
+    var link: MessageLink? = nil
+    /// 是否存在可查看的运行详情
+    var canShowTrace: Bool = false
+    /// 打开运行详情回调
+    var onShowTrace: (() -> Void)? = nil
+    /// 当前是否正在生成，用于禁用编辑/重新回答入口
     var isResponding: Bool = false
     /// 流式输出容器（仅正在输出的那一行非 nil；由子视图订阅，隔离高频更新）
     var streamingStore: StreamingStore? = nil
@@ -49,6 +71,8 @@ struct MessageRow: View, Equatable {
             && lhs.imagePrompt == rhs.imagePrompt
             && lhs.streamingStore === rhs.streamingStore
             && lhs.elapsedStart == rhs.elapsedStart
+            && lhs.link == rhs.link
+            && lhs.canShowTrace == rhs.canShowTrace
     }
 
     private var isUser: Bool { message.role == .user }
@@ -66,13 +90,6 @@ struct MessageRow: View, Equatable {
     /// 是否展示本轮耗时：生成中（有起始时刻）或已完成（有记录耗时）
     private var showsDuration: Bool {
         !isImage && ((isStreaming && elapsedStart != nil) || message.duration != nil)
-    }
-
-    /// 是否允许对该助手消息触发重新生成：非图片、有正文、且提供回调
-    private var canRegenerate: Bool {
-        !isImage
-        && onRegenerate != nil
-        && !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// 是否需要渲染到消息区。
@@ -116,6 +133,20 @@ struct MessageRow: View, Equatable {
         .help("复制")
     }
 
+    /// 悬停时浮现的「运行详情」按钮
+    private var traceButton: some View {
+        Button {
+            onShowTrace?()
+        } label: {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.caption)
+        }
+        .buttonStyle(.borderless)
+        .contentShape(Rectangle())
+        .foregroundStyle(AppTheme.Colors.secondaryText)
+        .help("运行详情")
+    }
+
     /// 写入剪贴板并触发短暂「已复制」反馈
     private func copy() {
         let pasteboard = NSPasteboard.general
@@ -154,8 +185,82 @@ struct MessageRow: View, Equatable {
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                     .contentShape(Rectangle())
                 }
+
+                // 关联标注：来源 / 被派生
+                if let link {
+                    if let label = link.derivedLabel, let from = link.derivedFrom {
+                        linkButton(text: label, systemImage: "arrow.turn.up.left") { onJumpTo?(from) }
+                    }
+                    if let child = link.derivedChild, let label = link.childLabel {
+                        linkButton(text: label, systemImage: "arrow.turn.down.right") { onJumpTo?(child) }
+                    }
+                }
+
+                // 悬停操作条：**常驻占位**（仅切换透明度），避免悬停布局重排导致按钮点不到；右对齐贴近气泡
+                HStack(spacing: 10) {
+                    retryButton
+                    editButton
+                    copyButton
+                }
+                .frame(height: 16)
+                .opacity(isHovering || copied ? 1 : 0)
+                .allowsHitTesting(isHovering || copied)
             }
         }
+        .contextMenu {
+            Button("复制") { copy() }
+            Button("编辑并重发") { onEditUser?() }
+                .disabled(onEditUser == nil)
+            Button("重新回答") { onRetryUser?() }
+                .disabled(onRetryUser == nil)
+        }
+        .onHover { isHovering = $0 }
+    }
+
+    /// 用户消息悬停「重新回答」按钮（结构与助手「复制」按钮保持一致，确保可点）
+    private var retryButton: some View {
+        Button {
+            onRetryUser?()
+        } label: {
+            Label("重新回答", systemImage: "arrow.clockwise")
+                .labelStyle(.iconOnly)
+                .font(.caption)
+        }
+        .buttonStyle(.borderless)
+        .contentShape(Rectangle())
+        .foregroundStyle(AppTheme.Colors.secondaryText)
+        .help("重新回答")
+    }
+
+    /// 用户消息悬停「编辑」按钮（结构与助手「复制」按钮保持一致，确保可点）
+    private var editButton: some View {
+        Button {
+            onEditUser?()
+        } label: {
+            Label("编辑并重发", systemImage: "pencil")
+                .labelStyle(.iconOnly)
+                .font(.caption)
+        }
+        .buttonStyle(.borderless)
+        .contentShape(Rectangle())
+        .foregroundStyle(AppTheme.Colors.secondaryText)
+        .help("编辑并重发")
+    }
+
+    /// 关联标注按钮（可点击跳转）
+    private func linkButton(text: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 9))
+                Text(text)
+                    .font(AppTheme.Typography.small)
+            }
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("跳转")
     }
 
     // MARK: - 助手消息
@@ -192,7 +297,12 @@ struct MessageRow: View, Equatable {
                     .opacity(0.5)
 
                     if !isImage && (isHovering || copied) {
-                        copyButton
+                        HStack(spacing: 8) {
+                            if canShowTrace {
+                                traceButton
+                            }
+                            copyButton
+                        }
                     }
                 }
 
@@ -215,12 +325,6 @@ struct MessageRow: View, Equatable {
         .contextMenu {
             if !isImage {
                 Button("复制") { copy() }
-            }
-            if canRegenerate {
-                Button("重新搜索并回答") {
-                    onRegenerate?()
-                }
-                .disabled(isResponding)
             }
         }
         .onHover { isHovering = $0 }

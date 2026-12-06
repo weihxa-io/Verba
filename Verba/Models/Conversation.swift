@@ -14,6 +14,10 @@ struct Conversation: Identifiable, Codable, Equatable {
     var summary: String?
     /// 摘要覆盖到的最后一条消息；其后的消息按原文发送
     var summaryCutoffMessageID: UUID?
+    /// 智能体模式：注入规划/子代理能力（已弃用，由 agentID 取代，保留以兼容旧数据）
+    var agentMode: Bool
+    /// 当前会话使用的智能体；nil = 普通对话
+    var agentID: UUID?
 
     init(id: UUID = UUID(),
          title: String = "新对话",
@@ -23,7 +27,9 @@ struct Conversation: Identifiable, Codable, Equatable {
          createdAt: Date = Date(),
          updatedAt: Date = Date(),
          summary: String? = nil,
-         summaryCutoffMessageID: UUID? = nil) {
+         summaryCutoffMessageID: UUID? = nil,
+         agentMode: Bool = false,
+         agentID: UUID? = nil) {
         self.id = id
         self.title = title
         self.messages = messages
@@ -33,11 +39,13 @@ struct Conversation: Identifiable, Codable, Equatable {
         self.updatedAt = updatedAt
         self.summary = summary
         self.summaryCutoffMessageID = summaryCutoffMessageID
+        self.agentMode = agentMode
+        self.agentID = agentID
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, messages, kind, modelConfigID, createdAt, updatedAt
-        case summary, summaryCutoffMessageID
+        case summary, summaryCutoffMessageID, agentMode, agentID
     }
 
     // 全部字段容错解码：开发期允许旧文件缺字段
@@ -52,5 +60,7 @@ struct Conversation: Identifiable, Codable, Equatable {
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
         summary = try c.decodeIfPresent(String.self, forKey: .summary)
         summaryCutoffMessageID = try c.decodeIfPresent(UUID.self, forKey: .summaryCutoffMessageID)
+        agentMode = try c.decodeIfPresent(Bool.self, forKey: .agentMode) ?? false
+        agentID = try c.decodeIfPresent(UUID.self, forKey: .agentID)
     }
 }

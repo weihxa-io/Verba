@@ -5,6 +5,8 @@ import AppKit
 struct SettingsView: View {
     @EnvironmentObject private var models: ModelsStore
     @ObservedObject private var searchConfig: SearchConfigStore
+    @ObservedObject private var skillStore = SkillStore.shared
+    @Environment(\.openWindow) private var openWindow
 
     @State private var testQuery = "hello world"
     @State private var testResults: [SearchResult] = []
@@ -34,6 +36,7 @@ struct SettingsView: View {
         Form {
             searchSection
             builtinToolsSection
+            skillsSection
             providerSection
             modelSection
         }
@@ -265,35 +268,45 @@ struct SettingsView: View {
     // MARK: - 内置工具
 
     private var builtinToolsSection: some View {
-        Section("内置工具") {
-            ForEach(BuiltinToolRegistry.all, id: \.name) { tool in
-                Toggle(tool.displayName, isOn: enabledBinding(for: tool))
-            }
-            Stepper(value: maxLoopsBinding, in: 1...50) {
-                HStack {
-                    Text("工具调用最大轮数")
-                    Spacer()
-                    Text("\(BuiltinToolRegistry.maxLoops)")
-                        .monospacedDigit()
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                }
-            }
-            note("支持工具调用的模型可按需使用；超过最大轮数将停止。")
+        Section("工具") {
+            Button("打开工具管理…") { openWindow(id: "manager", value: "tools") }
+            note("内置 / 自定义 / MCP 工具的开关与审批策略都在「工具管理」里配置。")
         }
     }
 
-    private func enabledBinding(for tool: BuiltinTool) -> Binding<Bool> {
+    // MARK: - 技能
+
+    private var skillsSection: some View {
+        Section("技能") {
+            Toggle("启用智能体技能", isOn: $skillStore.isEnabled)
+            if skillStore.isEnabled {
+                if skillStore.skills.isEmpty {
+                    Text("暂无技能")
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                } else {
+                    ForEach(skillStore.skills) { skill in
+                        Toggle(skill.name, isOn: skillEnabledBinding(for: skill))
+                    }
+                }
+                Button("打开技能目录") { openSkillsFolder() }
+                Toggle("允许运行技能脚本（逐次仍需确认）", isOn: $skillStore.allowScripts)
+                note("技能是可复用的指令包（SKILL.md）。支持工具调用的模型可自动调用；其他模型可在输入栏手动选择。")
+            }
+        }
+    }
+
+    private func skillEnabledBinding(for skill: Skill) -> Binding<Bool> {
         Binding(
-            get: { BuiltinToolRegistry.isEnabled(tool) },
-            set: { BuiltinToolRegistry.setEnabled($0, for: tool) }
+            get: { skillStore.isOn(skill) },
+            set: { skillStore.setOn($0, for: skill) }
         )
     }
 
-    private var maxLoopsBinding: Binding<Int> {
-        Binding(
-            get: { BuiltinToolRegistry.maxLoops },
-            set: { BuiltinToolRegistry.maxLoops = $0 }
-        )
+    private func openSkillsFolder() {
+        let dir = SkillStore.userDirectory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(dir)
     }
 
     // MARK: - 服务商
@@ -601,6 +614,7 @@ private struct ModelEditorSheet: View {
                     Picker("类型", selection: $kind) {
                         Text("对话").tag(ModelKind.chat)
                         Text("图片").tag(ModelKind.image)
+                        Text("向量").tag(ModelKind.embedding)
                     }
                     .pickerStyle(.segmented)
                     Toggle("支持工具调用", isOn: $supportsTools)

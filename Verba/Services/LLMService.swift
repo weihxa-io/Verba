@@ -38,6 +38,15 @@ struct LLMService {
     - 联网搜索要克制：同一问题最多搜索 1–2 次，拿到结果后应直接作答，不要反复检索或更换措辞重复搜索；已有信息足够时不要再调用工具
     """
 
+    /// 智能体模式下的额外规范：先规划、按需委派子代理、保持进度可见。
+    static let agentInstruction = """
+    你现在处于「智能体模式」，可以更主动地拆解并完成复杂任务：
+    - 面对多步骤任务，先用 todo_write 列出计划，并在推进中随时更新每条状态（一次传入完整清单）。
+    - 需要多步检索、多来源调研，或相对独立的子任务时，用 delegate 委派给子代理，再综合其结果。
+    - 始终以解决用户的最终目标为准；完成后再给出面向用户的完整回答（不要把内部计划或工具原始输出直接当作回答）。
+    - 简单问题（闲聊、常识、一句话可答）直接回答，无需规划或委派。
+    """
+
     private static let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 60

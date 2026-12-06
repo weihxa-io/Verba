@@ -141,6 +141,11 @@ final class ModelsStore: ObservableObject {
         provider.baseURL + "/v1/chat/completions"
     }
 
+    /// 由根地址拼接向量嵌入 endpoint
+    static func embeddingsEndpoint(for provider: Provider) -> String {
+        provider.baseURL + "/v1/embeddings"
+    }
+
     /// 去除首尾空白并删除末尾多余的 "/"
     private func normalizeBaseURL(_ url: String) -> String {
         var result = url.trimmingCharacters(in: .whitespacesAndNewlines)

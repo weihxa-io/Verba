@@ -14,7 +14,7 @@ struct ChatView: View {
 
     @MainActor
     init() {
-        let store = ConversationStore()
+        let store = ConversationStore.shared
         _store = StateObject(wrappedValue: store)
         _listVM = StateObject(wrappedValue: ConversationListViewModel(store: store))
         _chatVM = StateObject(wrappedValue: ChatViewModel(store: store))
@@ -43,6 +43,14 @@ struct ChatView: View {
                     Image(systemName: "chart.bar.xaxis")
                 }
                 .help("用量统计")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openWindow(id: "manager", value: "tools")
+                } label: {
+                    Image(systemName: "wrench.and.screwdriver")
+                }
+                .help("工具与管理")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -174,6 +182,10 @@ struct ChatDetail: View {
     @ObservedObject private var toolConfirmation = ToolConfirmation.shared
     /// 工具执行的轻提示（如"文件已保存"）
     @ObservedObject private var toolNotice = ToolNotice.shared
+    /// 技能仓库（输入栏手动选择技能）
+    @ObservedObject private var skillStore = SkillStore.shared
+    /// 运行轨迹仓库（运行详情）
+    @ObservedObject private var traceStore = TraceStore.shared
 
     @State private var contentWidth: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
@@ -186,6 +198,16 @@ struct ChatDetail: View {
     @State private var scrollToBottomTrigger = 0
     /// 是否已离底部足够远（决定「回到底部」按钮是否浮出）
     @State private var isScrolledFromBottom = false
+    /// 正在编辑的用户消息（非 nil 打开编辑弹窗）
+    @State private var editingUserMessage: Message?
+    /// 请求跳转到的消息 id（一次性）
+    @State private var scrollTargetID: UUID?
+    /// 要查看的运行为（运行详情）
+    @State private var traceTarget: TraceTarget?
+
+    private struct TraceTarget: Identifiable {
+        let id: UUID
+    }
 
     /// 可见消息数超过该值时折叠较早的部分
     private static let historyFoldThreshold = 10
@@ -194,6 +216,9 @@ struct ChatDetail: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if !generation.todos.isEmpty {
+                todoCard
+            }
             messageArea
             if let error = errorMessage {
                 errorBanner(error)
@@ -236,6 +261,15 @@ struct ChatDetail: View {
             Button("取消", role: .cancel) { toolConfirmation.respond(false) }
         } message: {
             Text(toolConfirmation.pending?.message ?? "")
+        }
+        .sheet(item: $editingUserMessage) { message in
+            UserMessageEditSheet(original: message.content) { newText in
+                chatVM.editAndResend(userMessageID: message.id, newText: newText)
+                resendFeedback("已编辑并追加到末尾")
+            }
+        }
+        .sheet(item: $traceTarget) { target in
+            RunTraceView(runID: target.id)
         }
         .onAppear {
             // 新建/空会话默认聚焦输入框
@@ -315,6 +349,7 @@ struct ChatDetail: View {
     // MARK: - 消息区
 
     private var messageArea: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             if messages.isEmpty {
                 welcomeState
@@ -351,14 +386,22 @@ struct ChatDetail: View {
                                     guard let id = conversation?.id else { return }
                                     imageVM.deleteImage(assistantID: message.id, in: id)
                                 },
-                                onRegenerate: kind == .chat ? {
-                                    chatVM.regenerate(fromAssistant: message.id)
+                                onEditUser: (kind == .chat && message.role == .user) ? {
+                                    editingUserMessage = message
                                 } : nil,
+                                onRetryUser: (kind == .chat && message.role == .user) ? {
+                                    retryUserMessage(message)
+                                } : nil,
+                                onJumpTo: { id in jumpToMessage(id) },
+                                link: linkInfo(for: message),
+                                canShowTrace: message.traceRunID != nil && traceStore.trace(message.traceRunID) != nil,
+                                onShowTrace: {
+                                    if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
+                                },
                                 isResponding: isGenerating,
                                 streamingStore: isStreaming(message) ? generation.streaming : nil,
                                 elapsedStart: isStreaming(message) ? generation.turnStart : nil
                             )
-                            .equatable()
                             .padding(.top, gap(before: index))
                             .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
                             .id(message.id)
@@ -399,6 +442,16 @@ struct ChatDetail: View {
                 }
             }
             .animation(AppTheme.AnimatedTokens.quick, value: toolNotice.notice)
+        }
+        .onChange(of: scrollTargetID) { target in
+            guard let target else { return }
+            // 跳转是一次性定位：先停止自动跟随，再瞬时滚动（无动画）
+            isPinnedToBottom = false
+            DispatchQueue.main.async {
+                proxy.scrollTo(target, anchor: .top)
+            }
+            scrollTargetID = nil
+        }
         }
     }
 
@@ -509,6 +562,42 @@ struct ChatDetail: View {
             }
         }
         return nil
+    }
+
+    // MARK: - 编辑 / 重新回答 / 跳转
+
+    /// 重新回答某条用户消息：原文追加到末尾并生成
+    private func retryUserMessage(_ message: Message) {
+        chatVM.retry(fromUser: message.id)
+        resendFeedback("已重新回答，问题已追加到末尾")
+    }
+
+    /// 追加操作后的反馈：贴底 + 轻提示
+    private func resendFeedback(_ text: String) {
+        isPinnedToBottom = true
+        isScrolledFromBottom = false
+        ToolNotice.shared.show(message: text)
+    }
+
+    /// 跳转到指定消息（一次性）
+    private func jumpToMessage(_ id: UUID) {
+        scrollTargetID = id
+    }
+
+    /// 计算某条消息的关联标注（来源 / 被派生）
+    private func linkInfo(for message: Message) -> MessageLink? {
+        guard kind == .chat else { return nil }
+        var link = MessageLink()
+        if let from = message.derivedFromMessageID, let derivation = message.derivation {
+            link.derivedFrom = from
+            link.derivedLabel = "\(derivation.displayName)自上方消息"
+        }
+        if let child = messages.last(where: { $0.derivedFromMessageID == message.id }),
+           let derivation = child.derivation {
+            link.derivedChild = child.id
+            link.childLabel = "已被\(derivation.displayName)"
+        }
+        return (link.derivedFrom == nil && link.derivedChild == nil) ? nil : link
     }
 
     private func updateViewport(_ size: CGSize) {
@@ -641,10 +730,59 @@ struct ChatDetail: View {
     @ViewBuilder
     private var modelSwitcherRow: some View {
         if let conversation {
-            ModelSwitcher(conversation: conversation, listVM: listVM)
-                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                .padding(.bottom, 4)
+            HStack(spacing: 8) {
+                ModelSwitcher(conversation: conversation, listVM: listVM)
+                Spacer(minLength: 0)
+                AgentPicker(conversation: conversation, listVM: listVM, chatVM: chatVM)
+            }
+            .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+            .padding(.bottom, 4)
         }
+    }
+
+    /// 智能体当前任务计划（由 todo_write 维护）
+    private var todoCard: some View {
+        let done = generation.todos.filter { $0.status == .completed }.count
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "checklist")
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+                Text("任务计划")
+                    .font(AppTheme.Typography.small)
+                Text("\(done)/\(generation.todos.count)")
+                    .font(AppTheme.Typography.small)
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                Spacer(minLength: 0)
+                Button {
+                    chatVM.clearTodos(in: conversation?.id ?? UUID())
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("清除计划")
+            }
+            ForEach(generation.todos) { todo in
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: todo.status.systemImage)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(todo.status == .completed ? AppTheme.Colors.secondaryText : AppTheme.Colors.assistantAccent)
+                    Text(todo.content)
+                        .font(AppTheme.Typography.body)
+                        .strikethrough(todo.status == .completed)
+                        .foregroundStyle(todo.status == .completed ? AppTheme.Colors.secondaryText : Color.primary)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+        .padding(.vertical, 10)
+        .background(AppTheme.Colors.sidebarBackground)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     // MARK: - 工具状态
@@ -687,8 +825,11 @@ struct ChatDetail: View {
             showSearchToggle: kind == .chat,
             showFileButton: kind == .chat,
             isSearchEnabled: chatVM.searchEnabled,
+            showSkillButton: kind == .chat && skillStore.isEnabled && !skillStore.enabledSkills.isEmpty,
+            selectedSkillID: generation.forcedSkillID,
             isProcessingAttachment: generation.isProcessingAttachment,
             onToggleSearch: { chatVM.toggleSearchEnabled() },
+            onSelectSkill: { generation.forcedSkillID = $0 },
             onPickFile: pickFile,
             onPasteImage: kind == .chat ? { generation.ingestImage($0) } : nil,
             onPasteFile: kind == .chat ? { generation.ingestFile($0) } : nil,
@@ -798,6 +939,72 @@ private struct ModelSwitcher: View {
     }
 }
 
+// MARK: - 智能体切换控件
+
+private struct AgentPicker: View {
+    let conversation: Conversation
+    @ObservedObject var listVM: ConversationListViewModel
+    @ObservedObject var chatVM: ChatViewModel
+    @ObservedObject private var store = AgentStore.shared
+    @Environment(\.openWindow) private var openWindow
+
+    @State private var hovered = false
+
+    private var current: AgentConfig? {
+        conversation.agentID.flatMap { store.agent(for: $0) }
+    }
+
+    var body: some View {
+        Menu {
+            Button {
+                select(nil)
+            } label: {
+                Label("无（普通对话）", systemImage: current == nil ? "checkmark" : "circle")
+            }
+            Divider()
+            ForEach(store.allAgents) { agent in
+                Button {
+                    select(agent.id)
+                } label: {
+                    Label(agent.name, systemImage: agent.id == conversation.agentID ? "checkmark" : agent.symbol)
+                }
+            }
+            Divider()
+            Button {
+                openWindow(id: "manager", value: "agents")
+            } label: {
+                Label("管理智能体…", systemImage: "gearshape")
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: current?.symbol ?? "person.crop.circle")
+                    .font(.system(size: 10))
+                Text(current?.name ?? "普通对话")
+                    .font(AppTheme.Typography.small)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(current != nil ? AppTheme.Colors.userBubble : AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 8)
+            .frame(height: AppTheme.Sizes.modelSwitcherHeight)
+            .background(hovered ? AppTheme.Colors.hoverColor : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { hovered = $0 }
+        .help(current == nil ? "选择一个智能体（可选）" : "当前智能体：\(current!.name)")
+    }
+
+    private func select(_ id: UUID?) {
+        let modelID = chatVM.applyAgent(id, in: conversation.id)
+        if let modelID {
+            listVM.switchModel(modelID, in: conversation.id)
+        }
+    }
+}
+
 // MARK: - 输入栏
 
 private struct InputBar: View {
@@ -810,13 +1017,18 @@ private struct InputBar: View {
     let showSearchToggle: Bool
     let showFileButton: Bool
     let isSearchEnabled: Bool
+    let showSkillButton: Bool
+    let selectedSkillID: String?
     let isProcessingAttachment: Bool
     let onToggleSearch: () -> Void
+    let onSelectSkill: (String?) -> Void
     let onPickFile: () -> Void
     let onPasteImage: ((Data) -> Void)?
     let onPasteFile: ((URL) -> Void)?
     let onSubmit: () -> Void
     let onCancel: () -> Void
+
+    @ObservedObject private var skillStore = SkillStore.shared
 
     /// 输入法组合中（marked text 未上屏）；此时隐藏占位符避免与组合文字重叠
     @State private var isComposing = false
@@ -879,6 +1091,38 @@ private struct InputBar: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var skillMenu: some View {
+        Menu {
+            Button("不使用技能") { onSelectSkill(nil) }
+            Divider()
+            ForEach(skillStore.enabledSkills) { skill in
+                Button(skill.name) { onSelectSkill(skill.id) }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: 15))
+                if let name = selectedSkillName {
+                    Text(name)
+                        .font(AppTheme.Typography.small)
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(selectedSkillID != nil ? AppTheme.Colors.userBubble : AppTheme.Colors.secondaryText)
+            .opacity(selectedSkillID != nil ? 1 : 0.55)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(selectedSkillName.map { "已选技能：\($0)，点击更换" } ?? "选择一个技能用于本条消息")
+    }
+
+    private var selectedSkillName: String? {
+        guard let id = selectedSkillID else { return nil }
+        return skillStore.skill(id: id)?.name
+    }
+
     private var searchToggle: some View {
         Button {
             onToggleSearch()
@@ -929,6 +1173,9 @@ private struct InputBar: View {
             }
 
             HStack(spacing: 16) {
+                if showSkillButton {
+                    skillMenu
+                }
                 if showSearchToggle {
                     searchToggle
                 }

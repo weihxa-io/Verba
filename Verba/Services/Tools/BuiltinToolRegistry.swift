@@ -6,12 +6,14 @@ enum BuiltinToolRegistry {
     static let all: [BuiltinTool] = [
         SearchWebTool(),
         WebFetchTool(),
+        SearchKnowledgeTool(),
         CalculatorTool(),
         UnitConvertTool(),
         TimeZoneConvertTool(),
         SaveFileTool(),
         ReadFileTool(),
-        OpenTool()
+        OpenTool(),
+        RunWorkflowTool()
     ]
 
     /// 工具调用最大轮数默认值
