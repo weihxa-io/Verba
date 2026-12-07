@@ -4,6 +4,7 @@ import Charts
 /// 用量统计窗口：每日 token 用量的柱状/折线图，可按总计/服务商/模型查看
 struct UsageStatsView: View {
     @ObservedObject private var store = UsageStore.shared
+    @ObservedObject private var appLanguage = AppLanguage.shared
 
     @State private var range: UsageRange = .d30
     @State private var dimension: UsageDimension = .total
@@ -14,7 +15,7 @@ struct UsageStatsView: View {
         case line
 
         var id: String { rawValue }
-        var displayName: String { self == .bar ? "柱状图" : "折线图" }
+        var displayName: String { L(self == .bar ? "柱状图" : "折线图") }
     }
 
     var body: some View {
@@ -26,7 +27,7 @@ struct UsageStatsView: View {
             } else {
                 summaryCards
                 chart
-                Text("单位：\(Self.tokenUnit)")
+                Text(String(format: L("单位：%@"), Self.tokenUnit))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                 topList
@@ -41,17 +42,17 @@ struct UsageStatsView: View {
 
     private var controls: some View {
         HStack(spacing: 12) {
-            Picker("范围", selection: $range) {
+            Picker(L("范围"), selection: $range) {
                 ForEach(UsageRange.allCases) { Text($0.displayName).tag($0) }
             }
             .fixedSize()
 
-            Picker("维度", selection: $dimension) {
+            Picker(L("维度"), selection: $dimension) {
                 ForEach(UsageDimension.allCases) { Text($0.displayName).tag($0) }
             }
             .fixedSize()
 
-            Picker("图表", selection: $chartType) {
+            Picker(L("图表"), selection: $chartType) {
                 ForEach(ChartType.allCases) { Text($0.displayName).tag($0) }
             }
             .fixedSize()
@@ -64,10 +65,10 @@ struct UsageStatsView: View {
 
     private var summaryCards: some View {
         HStack(spacing: 12) {
-            summaryCard(title: "今日", value: store.totalToday())
-            summaryCard(title: range.displayName + "总计", value: store.total(in: range))
+            summaryCard(title: L("今日"), value: store.totalToday())
+            summaryCard(title: range.displayName + L("总计"), value: store.total(in: range))
             if store.hasEstimated(in: range) {
-                Text("含估算")
+                Text(L("含估算"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                     .padding(.horizontal, 8)
@@ -81,7 +82,7 @@ struct UsageStatsView: View {
 
     private func summaryCard(title: String, value: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(L(title))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -144,7 +145,7 @@ struct UsageStatsView: View {
     private var topList: some View {
         let top = store.topSeries(range: range, dimension: dimension, limit: 5)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(dimension == .total ? "每日合计趋势" : "Top 5")
+            Text(dimension == .total ? L("每日合计趋势") : "Top 5")
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
             ForEach(Array(top.enumerated()), id: \.offset) { index, item in
@@ -172,10 +173,10 @@ struct UsageStatsView: View {
             Image(systemName: "chart.bar.xaxis")
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
-            Text("暂无用量数据")
+            Text(L("暂无用量数据"))
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
-            Text("开始对话后将自动统计每日 token 用量")
+            Text(L("开始对话后将自动统计每日 token 用量"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }

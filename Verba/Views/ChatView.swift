@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ChatView: View {
     @EnvironmentObject private var models: ModelsStore
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var appLanguage = AppLanguage.shared
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -34,7 +35,7 @@ struct ChatView: View {
                 } label: {
                     Image(systemName: "square.and.pencil")
                 }
-                .help("新对话")
+                .help(L("新对话"))
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -42,7 +43,7 @@ struct ChatView: View {
                 } label: {
                     Image(systemName: "chart.bar.xaxis")
                 }
-                .help("用量统计")
+                .help(L("用量统计"))
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -50,7 +51,7 @@ struct ChatView: View {
                 } label: {
                     Image(systemName: "wrench.and.screwdriver")
                 }
-                .help("工具与管理")
+                .help(L("工具与管理"))
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -58,7 +59,7 @@ struct ChatView: View {
                 } label: {
                     Image(systemName: "gearshape")
                 }
-                .help("设置")
+                .help(L("设置"))
             }
         }
         .onChange(of: models.models) { _ in
@@ -71,19 +72,19 @@ struct ChatView: View {
         }
 
         .alert(missingTitle, isPresented: missingBinding) {
-            Button("去设置") { openSettings() }
-            Button("取消", role: .cancel) {}
+            Button(L("去设置")) { openSettings() }
+            Button(L("取消"), role: .cancel) {}
         } message: {
-            Text("前往设置添加服务商与模型后即可开始。")
+            Text(L("前往设置添加服务商与模型后即可开始。"))
         }
         .alert(updater.prompt?.title ?? "", isPresented: updateBinding, presenting: updater.prompt) { prompt in
             switch prompt {
             case .available(let release):
-                Button("前往下载") { NSWorkspace.shared.open(release.htmlURL) }
-                Button("跳过此版本", role: .destructive) { updater.skip(release) }
-                Button("稍后", role: .cancel) {}
+                Button(L("前往下载")) { NSWorkspace.shared.open(release.htmlURL) }
+                Button(L("跳过此版本"), role: .destructive) { updater.skip(release) }
+                Button(L("稍后"), role: .cancel) {}
             case .upToDate, .failed:
-                Button("好", role: .cancel) {}
+                Button(L("好"), role: .cancel) {}
             }
         } message: { prompt in
             Text(prompt.message)
@@ -113,7 +114,7 @@ struct ChatView: View {
     }
 
     private var missingTitle: String {
-        listVM.pendingMissingKind == .image ? "请先添加图片模型" : "请先添加对话模型"
+        listVM.pendingMissingKind == .image ? L("请先添加图片模型") : L("请先添加对话模型")
     }
 
     private var missingBinding: Binding<Bool> {
@@ -133,13 +134,13 @@ struct ChatView: View {
                 .font(.system(size: 44))
                 .foregroundStyle(.tertiary)
             VStack(spacing: 8) {
-                Text("还没有配置任何模型")
+                Text(L("还没有配置任何模型"))
                     .font(AppTheme.Typography.welcomeTitle)
-                Text("前往设置添加服务商与模型后即可开始对话")
+                Text(L("前往设置添加服务商与模型后即可开始对话"))
                     .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
-            Button("打开设置") { openSettings() }
+            Button(L("打开设置")) { openSettings() }
                 .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -153,20 +154,20 @@ struct ChatView: View {
                 .scaledToFit()
                 .frame(width: 64, height: 64)
                 .opacity(0.6)
-            Text("选择或新建一个对话开始聊天")
+            Text(L("选择或新建一个对话开始聊天"))
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
 
             Button {
                 listVM.newConversation(kind: .chat)
             } label: {
-                Label("新建对话", systemImage: "square.and.pencil")
+                Label(L("新建对话"), systemImage: "square.and.pencil")
             }
             .keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.Colors.messageBackground)
-        .navigationTitle("知言")
+        .navigationTitle("Verba")
     }
 }
 
@@ -225,40 +226,40 @@ struct ChatDetail: View {
             }
             modelSwitcherRow
             inputBar
-            Text("内容由AI生成，仅供参考")
+            Text(L("内容由AI生成，仅供参考"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
         }
         .background(AppTheme.Colors.messageBackground)
-        .navigationTitle(store.selectedConversation?.title ?? "新对话")
+        .navigationTitle(store.selectedConversation?.title ?? L("新对话"))
         .confirmationDialog(
-            "文件内容较长，选择保留方式",
+            L("文件内容较长，选择保留方式"),
             isPresented: truncationBinding,
             titleVisibility: .visible
         ) {
-            Button("取开头") { generation.resolveTruncation(.head) }
-            Button("取末尾") { generation.resolveTruncation(.tail) }
-            Button("开头+末尾") { generation.resolveTruncation(.both) }
-            Button("取消", role: .cancel) { generation.cancelTruncation() }
+            Button(L("取开头")) { generation.resolveTruncation(.head) }
+            Button(L("取末尾")) { generation.resolveTruncation(.tail) }
+            Button(L("开头+末尾")) { generation.resolveTruncation(.both) }
+            Button(L("取消"), role: .cancel) { generation.cancelTruncation() }
         } message: {
             if let pending = generation.pendingTruncation {
-                Text("《\(pending.fileName)》共 \(pending.totalChars) 字，超出上限 20000 字。")
+                Text(String(format: L("《%@》共 %d 字，超出上限 20000 字。"), pending.fileName, pending.totalChars))
             }
         }
-        .alert("提示", isPresented: attachmentNoticeBinding) {
-            Button("好", role: .cancel) { generation.attachmentNotice = nil }
+        .alert(L("提示"), isPresented: attachmentNoticeBinding) {
+            Button(L("好"), role: .cancel) { generation.attachmentNotice = nil }
         } message: {
             Text(generation.attachmentNotice ?? "")
         }
         .confirmationDialog(
-            toolConfirmation.pending?.title ?? "确认操作",
+            toolConfirmation.pending?.title ?? L("确认操作"),
             isPresented: toolConfirmBinding,
             titleVisibility: .visible
         ) {
-            Button(toolConfirmation.pending?.confirmTitle ?? "确定") { toolConfirmation.respond(true) }
-            Button("取消", role: .cancel) { toolConfirmation.respond(false) }
+            Button(toolConfirmation.pending?.confirmTitle ?? L("确定")) { toolConfirmation.respond(true) }
+            Button(L("取消"), role: .cancel) { toolConfirmation.respond(false) }
         } message: {
             Text(toolConfirmation.pending?.message ?? "")
         }
@@ -467,7 +468,7 @@ struct ChatDetail: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: 240, alignment: .leading)
             if let folder = notice.folderURL {
-                Button("打开文件夹") { NSWorkspace.shared.open(folder) }
+                Button(L("打开文件夹")) { NSWorkspace.shared.open(folder) }
                     .buttonStyle(.borderless)
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.assistantAccent)
@@ -517,7 +518,7 @@ struct ChatDetail: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: isHistoryExpanded ? "chevron.up" : "chevron.down")
-                Text(isHistoryExpanded ? "收起较早消息" : "已折叠 \(hiddenMessageCount) 条较早消息")
+                Text(isHistoryExpanded ? L("收起较早消息") : String(format: L("已折叠 %d 条较早消息"), hiddenMessageCount))
                 Spacer(minLength: 0)
             }
             .font(AppTheme.Typography.small)
@@ -590,12 +591,12 @@ struct ChatDetail: View {
         var link = MessageLink()
         if let from = message.derivedFromMessageID, let derivation = message.derivation {
             link.derivedFrom = from
-            link.derivedLabel = "\(derivation.displayName)自上方消息"
+            link.derivedLabel = String(format: L("%@自上方消息"), derivation.displayName)
         }
         if let child = messages.last(where: { $0.derivedFromMessageID == message.id }),
            let derivation = child.derivation {
             link.derivedChild = child.id
-            link.childLabel = "已被\(derivation.displayName)"
+            link.childLabel = String(format: L("已被%@"), derivation.displayName)
         }
         return (link.derivedFrom == nil && link.derivedChild == nil) ? nil : link
     }
@@ -615,7 +616,7 @@ struct ChatDetail: View {
             HStack(spacing: 4) {
                 Image(systemName: "arrow.down")
                     .font(.system(size: AppTheme.Sizes.backToBottomIcon, weight: .semibold))
-                Text("回到底部")
+                Text(L("回到底部"))
                     .font(AppTheme.Typography.small)
             }
             .foregroundStyle(.primary)
@@ -630,7 +631,7 @@ struct ChatDetail: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help("回到底部")
+        .help(L("回到底部"))
         .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
         .padding(.bottom, AppTheme.Spacing.bubbleVertical)
         .transition(.opacity.combined(with: .move(edge: .bottom)))
@@ -651,7 +652,7 @@ struct ChatDetail: View {
                         .scaledToFit()
                         .frame(width: 72, height: 72)
                 }
-                Text(kind == .image ? "描述你想生成的图片" : "问我任何问题")
+                Text(kind == .image ? L("描述你想生成的图片") : L("问我任何问题"))
                     .font(AppTheme.Typography.welcomeTitle)
                     .multilineTextAlignment(.center)
             }
@@ -659,10 +660,10 @@ struct ChatDetail: View {
             VStack(spacing: 8) {
                 ForEach(sampleItems, id: \.self) { item in
                     Button {
-                        inputText.wrappedValue = item
+                        inputText.wrappedValue = L(item)
                         isFocused = true
                     } label: {
-                        Text(item)
+                        Text(L(item))
                             .font(AppTheme.Typography.body)
                             .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -748,7 +749,7 @@ struct ChatDetail: View {
                 Image(systemName: "checklist")
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.assistantAccent)
-                Text("任务计划")
+                Text(L("任务计划"))
                     .font(AppTheme.Typography.small)
                 Text("\(done)/\(generation.todos.count)")
                     .font(AppTheme.Typography.small)
@@ -764,7 +765,7 @@ struct ChatDetail: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("清除计划")
+                .help(L("清除计划"))
             }
             ForEach(generation.todos) { todo in
                 HStack(alignment: .top, spacing: 6) {
@@ -818,10 +819,10 @@ struct ChatDetail: View {
             isFocused: $isFocused,
             isGenerating: isGenerating,
             canSend: canSend,
-            sendHelp: modelValid ? "发送" : "请选择一个可用模型",
+            sendHelp: modelValid ? L("发送") : L("请选择一个可用模型"),
             placeholder: kind == .image
-                ? "描述你想生成的图片"
-                : "输入消息，Enter 发送，Shift+Enter 换行",
+                ? L("描述你想生成的图片")
+                : L("输入消息，Enter 发送，Shift+Enter 换行"),
             showSearchToggle: kind == .chat,
             showFileButton: kind == .chat,
             isSearchEnabled: chatVM.searchEnabled,
@@ -904,7 +905,7 @@ private struct ModelSwitcher: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .onHover { hovered = $0 }
-            .help("切换模型")
+            .help(L("切换模型"))
 
             Spacer(minLength: 0)
         }
@@ -923,7 +924,7 @@ private struct ModelSwitcher: View {
     }
 
     private var label: String {
-        guard isValid else { return "⚠️ 模型已失效" }
+        guard isValid else { return L("⚠️ 模型已失效") }
         let name = currentModel?.displayName ?? ""
         guard let provider = currentProviderName, !provider.isEmpty else { return name }
         return "\(name) · \(provider)"
@@ -959,7 +960,7 @@ private struct AgentPicker: View {
             Button {
                 select(nil)
             } label: {
-                Label("无（普通对话）", systemImage: current == nil ? "checkmark" : "circle")
+                Label(L("无（普通对话）"), systemImage: current == nil ? "checkmark" : "circle")
             }
             Divider()
             ForEach(store.allAgents) { agent in
@@ -973,13 +974,13 @@ private struct AgentPicker: View {
             Button {
                 openWindow(id: "manager", value: "agents")
             } label: {
-                Label("管理智能体…", systemImage: "gearshape")
+                Label(L("管理智能体…"), systemImage: "gearshape")
             }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: current?.symbol ?? "person.crop.circle")
                     .font(.system(size: 10))
-                Text(current?.name ?? "普通对话")
+                Text(L(current?.name ?? "普通对话"))
                     .font(AppTheme.Typography.small)
                     .lineLimit(1)
             }
@@ -994,7 +995,7 @@ private struct AgentPicker: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .onHover { hovered = $0 }
-        .help(current == nil ? "选择一个智能体（可选）" : "当前智能体：\(current!.name)")
+        .help(current == nil ? L("选择一个智能体（可选）") : String(format: L("当前智能体：%@"), current!.name))
     }
 
     private func select(_ id: UUID?) {
@@ -1055,7 +1056,7 @@ private struct InputBar: View {
                     ProgressView()
                         .controlSize(.small)
                         .scaleEffect(0.7)
-                    Text("正在处理附件…")
+                    Text(L("正在处理附件…"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                     Spacer(minLength: 0)
@@ -1093,7 +1094,7 @@ private struct InputBar: View {
 
     private var skillMenu: some View {
         Menu {
-            Button("不使用技能") { onSelectSkill(nil) }
+            Button(L("不使用技能")) { onSelectSkill(nil) }
             Divider()
             ForEach(skillStore.enabledSkills) { skill in
                 Button(skill.name) { onSelectSkill(skill.id) }
@@ -1115,7 +1116,7 @@ private struct InputBar: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help(selectedSkillName.map { "已选技能：\($0)，点击更换" } ?? "选择一个技能用于本条消息")
+        .help(selectedSkillName.map { String(format: L("已选技能：%@，点击更换"), $0) } ?? L("选择一个技能用于本条消息"))
     }
 
     private var selectedSkillName: String? {
@@ -1134,7 +1135,7 @@ private struct InputBar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isSearchEnabled ? "已开启联网搜索，点击关闭" : "开启联网搜索")
+        .help(isSearchEnabled ? L("已开启联网搜索，点击关闭") : L("开启联网搜索"))
     }
 
     private var fileButton: some View {
@@ -1147,7 +1148,7 @@ private struct InputBar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("选择文本文件")
+        .help(L("选择文本文件"))
     }
 
     private var inputField: some View {
@@ -1243,7 +1244,7 @@ private struct InputBar: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.cancelAction)
-            .help("停止生成")
+            .help(L("停止生成"))
         } else {
             Button {
                 onSubmit()

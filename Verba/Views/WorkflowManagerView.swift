@@ -29,9 +29,9 @@ struct WorkflowManagerView: View {
 
     private var toolbar: some View {
         HStack {
-            Text("工作流").font(.headline)
+            Text(L("工作流")).font(.headline)
             Spacer()
-            Button { editing = EditorMode(existing: nil) } label: { Label("新建", systemImage: "plus") }
+            Button { editing = EditorMode(existing: nil) } label: { Label(L("新建"), systemImage: "plus") }
         }
         .padding(12)
     }
@@ -43,16 +43,16 @@ struct WorkflowManagerView: View {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有工作流").foregroundStyle(AppTheme.Colors.secondaryText)
+                Text(L("还没有工作流")).foregroundStyle(AppTheme.Colors.secondaryText)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
                 if !userWorkflows.isEmpty {
-                    Section("自定义") { ForEach(userWorkflows) { row($0) } }
+                    Section(L("自定义")) { ForEach(userWorkflows) { row($0) } }
                 }
                 if !builtinWorkflows.isEmpty {
-                    Section("内置") { ForEach(builtinWorkflows) { row($0) } }
+                    Section(L("内置")) { ForEach(builtinWorkflows) { row($0) } }
                 }
             }
         }
@@ -67,13 +67,13 @@ struct WorkflowManagerView: View {
                 .foregroundStyle(AppTheme.Colors.secondaryText)
             VStack(alignment: .leading, spacing: 2) {
                 Text(workflow.name).font(AppTheme.Typography.body)
-                Text(workflow.description.isEmpty ? "\(workflow.steps.count) 个步骤" : workflow.description)
+                Text(workflow.description.isEmpty ? String(format: L("%d 个步骤"), workflow.steps.count) : workflow.description)
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            Button("运行") { running = workflow }
+            Button(L("运行")) { running = workflow }
                 .buttonStyle(.borderless)
                 .foregroundStyle(AppTheme.Colors.assistantAccent)
         }
@@ -115,33 +115,33 @@ private struct WorkflowEditorSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
-                Text(existing == nil ? "新建工作流" : (existing?.isBuiltin == true ? "查看内置工作流" : "编辑工作流")).font(.headline)
+                Text(existing == nil ? L("新建工作流") : (existing?.isBuiltin == true ? L("查看内置工作流") : L("编辑工作流"))).font(.headline)
                 Spacer()
-                if existing?.isBuiltin == true { Text("内置只读").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText) }
+                if existing?.isBuiltin == true { Text(L("内置只读")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText) }
             }
             .padding(14)
             Divider()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    field("名称") { TextField("工作流名称", text: $name).textFieldStyle(.roundedBorder).disabled(!editable) }
-                    field("说明") { TextField("一句话说明", text: $description).textFieldStyle(.roundedBorder).disabled(!editable) }
+                    field("名称") { TextField(L("工作流名称"), text: $name).textFieldStyle(.roundedBorder).disabled(!editable) }
+                    field("说明") { TextField(L("一句话说明"), text: $description).textFieldStyle(.roundedBorder).disabled(!editable) }
                     field("默认模型") {
                         Picker("", selection: $modelConfigID) {
-                            Text("自动（第一个对话模型）").tag(UUID?.none)
+                            Text(L("自动（第一个对话模型）")).tag(UUID?.none)
                             ForEach(chatModels) { Text($0.displayName).tag(UUID?.some($0.id)) }
                         }.labelsHidden().disabled(!editable)
                     }
 
                     HStack {
-                        Text("步骤").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                        Text(L("步骤")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                         Spacer()
-                        if editable { Button("添加步骤") { steps.append(WorkflowStep()) }.buttonStyle(.link) }
+                        if editable { Button(L("添加步骤")) { steps.append(WorkflowStep()) }.buttonStyle(.link) }
                     }
                     ForEach($steps) { $step in
                         stepEditor($step)
                     }
-                    Text("提示词可用 {{input}}（用户输入）与 {{prev}}（上一步输出）。")
+                    Text(L("提示词可用 {{input}}（用户输入）与 {{prev}}（上一步输出）。"))
                         .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                 }
                 .padding(14)
@@ -149,13 +149,13 @@ private struct WorkflowEditorSheet: View {
             Divider()
 
             HStack {
-                Button(editable ? "取消" : "关闭") { dismiss() }
+                Button(editable ? L("取消") : L("关闭")) { dismiss() }
                 Spacer()
                 if existing?.isBuiltin == true {
-                    Button("运行") { runOnly() }
-                    Button("复制为自定义") { duplicate() }.keyboardShortcut(.defaultAction)
+                    Button(L("运行")) { runOnly() }
+                    Button(L("复制为自定义")) { duplicate() }.keyboardShortcut(.defaultAction)
                 } else {
-                    Button("保存") { save() }.keyboardShortcut(.defaultAction)
+                    Button(L("保存")) { save() }.keyboardShortcut(.defaultAction)
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -170,8 +170,8 @@ private struct WorkflowEditorSheet: View {
                 Picker("", selection: step.kind) {
                     ForEach(WorkflowStepKind.allCases) { Text($0.displayName).tag($0) }
                 }.labelsHidden().frame(width: 120).disabled(!editable)
-                TextField("步骤标题", text: step.title).textFieldStyle(.roundedBorder).disabled(!editable)
-                Toggle("", isOn: step.enabled).labelsHidden().disabled(!editable).help("启用该步骤")
+                TextField(L("步骤标题"), text: step.title).textFieldStyle(.roundedBorder).disabled(!editable)
+                Toggle("", isOn: step.enabled).labelsHidden().disabled(!editable).help(L("启用该步骤"))
                 if editable {
                     Button { move(step.wrappedValue.id, -1) } label: { Image(systemName: "arrow.up") }.buttonStyle(.borderless)
                     Button { move(step.wrappedValue.id, 1) } label: { Image(systemName: "arrow.down") }.buttonStyle(.borderless)
@@ -184,8 +184,8 @@ private struct WorkflowEditorSheet: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
                 .disabled(!editable)
             if step.kind.wrappedValue == .llm {
-                Picker("使用智能体（可选）", selection: step.agentID) {
-                    Text("无").tag(UUID?.none)
+                Picker(L("使用智能体（可选）"), selection: step.agentID) {
+                    Text(L("无")).tag(UUID?.none)
                     ForEach(agents.allAgents) { Text($0.name).tag(UUID?.some($0.id)) }
                 }.disabled(!editable)
             }
@@ -197,7 +197,7 @@ private struct WorkflowEditorSheet: View {
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }
@@ -246,14 +246,14 @@ private struct WorkflowRunSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Image(systemName: "play.circle")
-                Text("运行：\(workflow.name)").font(.headline)
+                Text(String(format: L("运行：%@"), workflow.name)).font(.headline)
                 Spacer()
             }
             .padding(14)
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("输入").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                Text(L("输入")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                 TextEditor(text: $input)
                     .font(AppTheme.Typography.body)
                     .frame(height: 80)
@@ -273,7 +273,7 @@ private struct WorkflowRunSheet: View {
                 }
 
                 if !run.finalOutput.isEmpty {
-                    Text("输出").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                    Text(L("输出")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                     ScrollView {
                         Text(run.finalOutput)
                             .font(AppTheme.Typography.body)
@@ -293,12 +293,12 @@ private struct WorkflowRunSheet: View {
 
             Divider()
             HStack {
-                Button("关闭") { run.cancel(); dismiss() }
+                Button(L("关闭")) { run.cancel(); dismiss() }
                 Spacer()
                 if run.isRunning {
-                    Button("停止") { run.cancel() }
+                    Button(L("停止")) { run.cancel() }
                 } else {
-                    Button("运行") { run.start(workflow, input: input) }
+                    Button(L("运行")) { run.start(workflow, input: input) }
                         .keyboardShortcut(.defaultAction)
                         .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }

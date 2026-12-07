@@ -24,13 +24,13 @@ struct GuardrailView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Toggle("启用护栏", isOn: $store.isEnabled)
+            Toggle(L("启用护栏"), isOn: $store.isEnabled)
                 .toggleStyle(.switch)
             Spacer()
             Button {
                 editing = EditorMode(existing: nil)
             } label: {
-                Label("添加规则", systemImage: "plus")
+                Label(L("添加规则"), systemImage: "plus")
             }
         }
         .padding(12)
@@ -43,9 +43,9 @@ struct GuardrailView: View {
                 Image(systemName: "shield")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有护栏规则")
+                Text(L("还没有护栏规则"))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("规则可对输入/输出做关键词或正则检查，命中后拦截或提示。")
+                Text(L("规则可对输入/输出做关键词或正则检查，命中后拦截或提示。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -105,7 +105,7 @@ private struct GuardrailEditorSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "shield")
-                Text(existing == nil ? "添加护栏规则" : "编辑护栏规则").font(.headline)
+                Text(existing == nil ? L("添加护栏规则") : L("编辑护栏规则")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -114,12 +114,12 @@ private struct GuardrailEditorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     field("名称") {
-                        TextField("如 禁止泄露密钥", text: $name).textFieldStyle(.roundedBorder)
+                        TextField(L("如 禁止泄露密钥"), text: $name).textFieldStyle(.roundedBorder)
                     }
                     field("匹配内容（关键词或正则）") {
-                        TextField("如 password | APIKEY\\s*=", text: $pattern).textFieldStyle(.roundedBorder)
+                        TextField(L("如 password | APIKEY\\s*="), text: $pattern).textFieldStyle(.roundedBorder)
                     }
-                    Toggle("按正则匹配（否则按关键词包含）", isOn: $isRegex)
+                    Toggle(L("按正则匹配（否则按关键词包含）"), isOn: $isRegex)
                     field("作用范围") {
                         Picker("", selection: $scope) {
                             ForEach(GuardrailScope.allCases) { Text($0.displayName).tag($0) }
@@ -130,37 +130,37 @@ private struct GuardrailEditorSheet: View {
                             ForEach(GuardrailAction.allCases) { Text($0.displayName).tag($0) }
                         }.labelsHidden()
                     }
-                    Toggle("启用", isOn: $enabled)
+                    Toggle(L("启用"), isOn: $enabled)
                 }
                 .padding(14)
             }
             Divider()
 
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
                 if existing != nil {
-                    Button(role: .destructive) { pendingDelete = true } label: { Text("删除") }
+                    Button(role: .destructive) { pendingDelete = true } label: { Text(L("删除")) }
                 }
-                Button("保存") { save() }
+                Button(L("保存")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(pattern.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(14)
         }
         .frame(width: 520, height: 460)
-        .confirmationDialog("删除该规则？", isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) {
+        .confirmationDialog(L("删除该规则？"), isPresented: $pendingDelete, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
                 if let existing { store.remove(existing.id) }
                 dismiss()
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }

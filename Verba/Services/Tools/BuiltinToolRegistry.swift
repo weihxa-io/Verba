@@ -64,7 +64,7 @@ enum BuiltinToolRegistry {
                         report: @MainActor @Sendable (String?) -> Void,
                         contextLimit: Int) async -> String {
         guard let tool = tool(named: call.name) else {
-            return "未知工具：\(call.name)"
+            return String(format: L("未知工具：%@"), call.name)
         }
         return await tool.execute(arguments: call.arguments, report: report, contextLimit: contextLimit)
     }

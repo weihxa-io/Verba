@@ -14,13 +14,13 @@ enum SearchProviderKind: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .none: return "不启用"
-        case .bundled: return "内置搜索（本地）"
+        case .none: return L("不启用")
+        case .bundled: return L("内置搜索（本地）")
         case .firecrawl: return "Firecrawl"
         case .duckduckgo: return "DuckDuckGo"
         case .tavily: return "Tavily"
-        case .searxng: return "SearXNG（自建）"
-        case .custom: return "自定义接口"
+        case .searxng: return L("SearXNG（自建）")
+        case .custom: return L("自定义接口")
         }
     }
 }
@@ -36,8 +36,8 @@ enum SearchTriggerMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .auto: return "自动（需要时搜索）"
-        case .always: return "每题必搜"
+        case .auto: return L("自动（需要时搜索）")
+        case .always: return L("每题必搜")
         }
     }
 }

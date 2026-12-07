@@ -89,11 +89,11 @@ final class RAGStore: ObservableObject {
                     }
                     added += 1
                 } catch {
-                    statusMessage = "《\(url.lastPathComponent)》导入失败：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+                    statusMessage = String(format: L("《%@》导入失败：%@"), url.lastPathComponent, (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
                 }
             }
             isIndexing = false
-            if added > 0 { statusMessage = "已导入 \(added) 个文档，共 \(chunks.count) 段。" }
+            if added > 0 { statusMessage = String(format: L("已导入 %d 个文档，共 %d 段。"), added, chunks.count) }
             sortAndSave()
         }
     }
@@ -126,7 +126,8 @@ final class RAGStore: ObservableObject {
                 .prefix(topK)
             let hits = scored.filter { $0.score > 0.2 }
             guard !hits.isEmpty else { return nil }
-            var lines = ["参考资料（来自本地知识库，按相关度）："]
+            var lines = [toolText("参考资料（来自本地知识库，按相关度）：",
+                                  "Reference material (from the local knowledge base, by relevance):")]
             for (index, hit) in hits.enumerated() {
                 lines.append("[\(index + 1)]（\(hit.chunk.source)）\(hit.chunk.text)")
             }

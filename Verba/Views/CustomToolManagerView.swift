@@ -24,11 +24,11 @@ struct CustomToolManagerView: View {
 
     private var toolbar: some View {
         HStack(spacing: 12) {
-            Text("自定义工具").font(.headline)
-            Toggle("HTTP", isOn: $store.isEnabled).toggleStyle(.switch).help("HTTP 请求类工具总开关")
-            Toggle("本地命令", isOn: $store.allowShell).toggleStyle(.switch).help("本地命令类工具总开关（危险，默认关）")
+            Text(L("自定义工具")).font(.headline)
+            Toggle("HTTP", isOn: $store.isEnabled).toggleStyle(.switch).help(L("HTTP 请求类工具总开关"))
+            Toggle(L("本地命令"), isOn: $store.allowShell).toggleStyle(.switch).help(L("本地命令类工具总开关（危险，默认关）"))
             Spacer()
-            Button { editing = EditorMode(existing: nil) } label: { Label("新建", systemImage: "plus") }
+            Button { editing = EditorMode(existing: nil) } label: { Label(L("新建"), systemImage: "plus") }
         }
         .padding(12)
     }
@@ -40,8 +40,8 @@ struct CustomToolManagerView: View {
                 Image(systemName: "hammer")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有自定义工具").foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("可创建「HTTP 请求」或「本地命令」工具，模型即可按需调用。")
+                Text(L("还没有自定义工具")).foregroundStyle(AppTheme.Colors.secondaryText)
+                Text(L("可创建「HTTP 请求」或「本地命令」工具，模型即可按需调用。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -118,7 +118,7 @@ private struct CustomToolEditorSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "hammer")
-                Text(existing == nil ? "新建自定义工具" : "编辑自定义工具").font(.headline)
+                Text(existing == nil ? L("新建自定义工具") : L("编辑自定义工具")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -127,10 +127,10 @@ private struct CustomToolEditorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     field("名称（模型可见，建议英文/数字/下划线）") {
-                        TextField("如 get_weather", text: $name).textFieldStyle(.roundedBorder)
+                        TextField(L("如 get_weather"), text: $name).textFieldStyle(.roundedBorder)
                     }
                     field("描述（何时使用）") {
-                        TextField("如 查询指定城市的实时天气", text: $description).textFieldStyle(.roundedBorder)
+                        TextField(L("如 查询指定城市的实时天气"), text: $description).textFieldStyle(.roundedBorder)
                     }
                     field("类型") {
                         Picker("", selection: $kind) {
@@ -167,7 +167,7 @@ private struct CustomToolEditorSheet: View {
                         }
                     } else {
                         field("命令（可执行文件或 PATH 中的命令）") {
-                            TextField("/usr/bin/date 或 whoami", text: $command).textFieldStyle(.roundedBorder)
+                            TextField(L("/usr/bin/date 或 whoami"), text: $command).textFieldStyle(.roundedBorder)
                         }
                         field("参数（每行一个，可用 {参数名} 占位）") {
                             TextEditor(text: $argsText)
@@ -175,41 +175,41 @@ private struct CustomToolEditorSheet: View {
                                 .frame(height: 70)
                                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
                         }
-                        Text("安全提示：本地命令会在你的电脑上执行，仅在信任时开启；每次运行仍会二次确认。")
+                        Text(L("安全提示：本地命令会在你的电脑上执行，仅在信任时开启；每次运行仍会二次确认。"))
                             .font(AppTheme.Typography.small)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
                     }
-                    Toggle("启用", isOn: $enabled)
+                    Toggle(L("启用"), isOn: $enabled)
                 }
                 .padding(14)
             }
             Divider()
 
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
                 if existing != nil {
-                    Button(role: .destructive) { pendingDelete = true } label: { Text("删除") }
+                    Button(role: .destructive) { pendingDelete = true } label: { Text(L("删除")) }
                 }
-                Button("保存") { save() }
+                Button(L("保存")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(14)
         }
         .frame(width: 580, height: 620)
-        .confirmationDialog("删除该自定义工具？", isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) {
+        .confirmationDialog(L("删除该自定义工具？"), isPresented: $pendingDelete, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
                 if let existing { store.remove(existing.id) }
                 dismiss()
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }

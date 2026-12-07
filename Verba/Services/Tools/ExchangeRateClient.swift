@@ -10,11 +10,11 @@ enum ExchangeRateError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidCode(let code):
-            return "无法识别的货币代码：\(code)"
+            return String(format: L("无法识别的货币代码：%@"), code)
         case .httpStatus(let code):
-            return "汇率接口请求失败（HTTP \(code)）"
+            return String(format: L("汇率接口请求失败（HTTP %d）"), code)
         case .failure:
-            return "汇率接口返回异常"
+            return L("汇率接口返回异常")
         }
     }
 }

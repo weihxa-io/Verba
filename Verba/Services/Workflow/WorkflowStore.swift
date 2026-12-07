@@ -30,7 +30,7 @@ final class WorkflowStore: ObservableObject {
         var copy = workflow
         copy.id = UUID()
         copy.isBuiltin = false
-        copy.name = "\(workflow.name)（副本）"
+        copy.name = workflow.name + L("（副本）")
         add(copy)
         return copy
     }

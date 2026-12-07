@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 统一「管理」窗口：用一个窗口承载 工具/技能/智能体/MCP/自定义工具/护栏/工作流/知识库。
 struct ManagerWindow: View {
+    @ObservedObject private var appLanguage = AppLanguage.shared
     @State private var tab: String
 
     init(tab: String?) {
@@ -11,7 +12,7 @@ struct ManagerWindow: View {
     var body: some View {
         NavigationSplitView {
             List(ManagerTab.all, id: \.id, selection: $tab) { item in
-                Label(item.title, systemImage: item.symbol)
+                Label(L(item.title), systemImage: item.symbol)
                     .tag(item.id)
             }
             .navigationSplitViewColumnWidth(min: 150, ideal: 170, max: 220)

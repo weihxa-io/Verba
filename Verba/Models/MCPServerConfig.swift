@@ -11,8 +11,8 @@ enum MCPTransport: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .stdio: return "本地命令（stdio）"
-        case .http: return "HTTP 接口"
+        case .stdio: return L("本地命令（stdio）")
+        case .http: return L("HTTP 接口")
         }
     }
 }

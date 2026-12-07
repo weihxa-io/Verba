@@ -13,21 +13,21 @@ enum ImageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "请求地址无效，请在设置中检查 Base URL"
+            return L("请求地址无效，请在设置中检查 Base URL")
         case .missingAPIKey:
-            return "未配置 API Key，请在设置中填写并保存"
+            return L("未配置 API Key，请在设置中填写并保存")
         case .invalidResponse:
-            return "接口返回格式不支持"
+            return L("接口返回格式不支持")
         case .emptyData:
-            return "接口未返回图片数据"
+            return L("接口未返回图片数据")
         case .decodeFailed:
-            return "图片数据解析失败"
+            return L("图片数据解析失败")
         case .downloadFailed(let code):
-            return "图片下载失败（HTTP \(code)）"
+            return String(format: L("图片下载失败（HTTP %d）"), code)
         case .httpError(let code, let body):
             return Self.message(for: code, body: body)
         case .timeout:
-            return "生成超时，图片可能较大，请稍后重试"
+            return L("生成超时，图片可能较大，请稍后重试")
         }
     }
 
@@ -35,16 +35,16 @@ enum ImageError: LocalizedError {
     private static func message(for code: Int, body: String) -> String {
         switch code {
         case 401, 403:
-            return "API Key 无效或权限不足"
+            return L("API Key 无效或权限不足")
         case 404:
-            return "模型不存在或未开通"
+            return L("模型不存在或未开通")
         case 429:
-            return "请求过于频繁，请稍后再试"
+            return L("请求过于频繁，请稍后再试")
         case 500...599:
-            return "服务端错误，请稍后重试"
+            return L("服务端错误，请稍后重试")
         default:
             let detail = body.isEmpty ? "" : "：\(body)"
-            return "服务器返回错误（HTTP \(code)）\(detail)"
+            return String(format: L("服务器返回错误（HTTP %d）%@"), code, detail)
         }
     }
 }

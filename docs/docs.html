@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>使用文档 · 知言（Verba）</title>
+  <meta name="description" content="知言（Verba）使用文档：对话、服务商与模型、联网搜索、技能、智能体、MCP、护栏、工作流、本地知识库、内置工具、自定义工具等。" />
+  <link rel="icon" href="assets/logo.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="topnav">
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="Verba" /><span>知言 Verba</span></a>
+    <div class="navlinks">
+      <a href="index.html"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+      <a href="index.html#download"><span class="lang-zh">下载</span><span class="lang-en">Download</span></a>
+    </div>
+    <a class="gh" href="https://github.com/weihxa-io/Verba" title="GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <div class="langswitch">
+      <button type="button" data-setlang="zh">中文</button>
+      <button type="button" data-setlang="en">EN</button>
+    </div>
+  </nav>
+
+  <div class="doc-layout">
+    <aside class="doc-toc">
+      <div class="doc-toc-title"><span class="lang-zh">目录</span><span class="lang-en">Contents</span></div>
+      <ul>
+        <li><a href="#s1"><span class="lang-zh">1. 首次启动与配置</span><span class="lang-en">1. First run &amp; setup</span></a></li>
+        <li><a href="#s2"><span class="lang-zh">2. 对话基础</span><span class="lang-en">2. Chatting</span></a></li>
+        <li><a href="#s3"><span class="lang-zh">3. 编辑与重新回答</span><span class="lang-en">3. Edit &amp; re-answer</span></a></li>
+        <li><a href="#s4"><span class="lang-zh">4. 服务商与模型</span><span class="lang-en">4. Providers &amp; models</span></a></li>
+        <li><a href="#s5"><span class="lang-zh">5. 联网搜索</span><span class="lang-en">5. Web search</span></a></li>
+        <li><a href="#s6"><span class="lang-zh">6. 技能 Skills</span><span class="lang-en">6. Skills</span></a></li>
+        <li><a href="#s7"><span class="lang-zh">7. 智能体 Agents</span><span class="lang-en">7. Agents</span></a></li>
+        <li><a href="#s8"><span class="lang-zh">8. MCP</span><span class="lang-en">8. MCP</span></a></li>
+        <li><a href="#s9"><span class="lang-zh">9. 护栏与工具审批</span><span class="lang-en">9. Guardrails &amp; tool approval</span></a></li>
+        <li><a href="#s10"><span class="lang-zh">10. 工作流</span><span class="lang-en">10. Workflows</span></a></li>
+        <li><a href="#s11"><span class="lang-zh">11. 本地知识库（RAG）</span><span class="lang-en">11. Knowledge base (RAG)</span></a></li>
+        <li><a href="#s12"><span class="lang-zh">12. 内置工具</span><span class="lang-en">12. Built-in tools</span></a></li>
+        <li><a href="#s13"><span class="lang-zh">13. 自定义工具</span><span class="lang-en">13. Custom tools</span></a></li>
+        <li><a href="#s14"><span class="lang-zh">14. 用量统计</span><span class="lang-en">14. Usage</span></a></li>
+        <li><a href="#s15"><span class="lang-zh">15. 语言、更新与日志</span><span class="lang-en">15. Language, updates &amp; logs</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="doc-content">
+      <h1><span class="lang-zh">使用文档</span><span class="lang-en">Usage Guide</span></h1>
+
+      <h2 id="s1"><span class="lang-zh">1. 首次启动与配置</span><span class="lang-en">1. First run &amp; setup</span></h2>
+      <ol class="steps">
+        <li><span class="lang-zh">打开 App → 顶部菜单（「知言」菜单）或工具栏 <b>齿轮</b> 进入 <b>设置</b>。</span><span class="lang-en">Open the app → app menu or the <b>gear</b> toolbar icon → <b>Settings</b>.</span></li>
+        <li><span class="lang-zh">在 <b>服务商</b> 添加一个服务商，填 Base URL 与 API Key（Key 存入钥匙串）。</span><span class="lang-en">Under <b>Providers</b>, add one with a Base URL and API key (stored in the Keychain).</span></li>
+        <li><span class="lang-zh">在 <b>模型</b> 添加模型，类型选「对话」（用于知识库的向量模型选「向量」）。</span><span class="lang-en">Under <b>Models</b>, add a model; type "Chat" (use "Embedding" for the knowledge base).</span></li>
+        <li><span class="lang-zh">回到主界面即可开始对话。</span><span class="lang-en">Return to the main window to chat.</span></li>
+      </ol>
+      <p class="note"><span class="lang-zh">兼容 Base URL：OpenAI <code>https://api.openai.com</code> · DeepSeek <code>https://api.deepseek.com</code> · Moonshot <code>https://api.moonshot.cn</code> · Ollama <code>http://127.0.0.1:11434</code>（只填根地址）。</span><span class="lang-en">Compatible Base URLs: OpenAI <code>https://api.openai.com</code> · DeepSeek <code>https://api.deepseek.com</code> · Moonshot <code>https://api.moonshot.cn</code> · Ollama <code>http://127.0.0.1:11434</code> (root only).</span></p>
+
+      <h2 id="s2"><span class="lang-zh">2. 对话基础</span><span class="lang-en">2. Chatting</span></h2>
+      <ul>
+        <li><span class="lang-zh"><b>发送</b>：<kbd>Enter</kbd>；换行 <kbd>Shift</kbd>+<kbd>Enter</kbd>。中文输入法组词时回车为选词。</span><span class="lang-en"><b>Send</b>: <kbd>Enter</kbd>; newline <kbd>Shift</kbd>+<kbd>Enter</kbd>.</span></li>
+        <li><span class="lang-zh"><b>停止</b>：生成中点击停止，已生成内容保留。</span><span class="lang-en"><b>Stop</b>: interrupt mid-generation; partial content is kept.</span></li>
+        <li><span class="lang-zh"><b>切换模型</b>：输入框上方左侧的模型菜单。</span><span class="lang-en"><b>Switch model</b>: the model menu above the input box.</span></li>
+        <li><span class="lang-zh"><b>多会话并发</b>：不同会话可同时生成，侧栏显示转圈。</span><span class="lang-en"><b>Concurrent chats</b>: different chats can generate at once; the sidebar shows a spinner.</span></li>
+      </ul>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-chat.png"><img src="assets/screenshot-chat.png" alt="Chat" /></button></div>
+
+      <h2 id="s3"><span class="lang-zh">3. 编辑与重新回答</span><span class="lang-en">3. Edit &amp; re-answer</span></h2>
+      <ul>
+        <li><span class="lang-zh">悬停任意用户消息，出现 <b>重新回答 ↻ / 编辑 ✎ / 复制</b>；右键也有这三项。</span><span class="lang-en">Hover a user message for <b>Re-answer ↻ / Edit ✎ / Copy</b>; the right-click menu has them too.</span></li>
+        <li><span class="lang-zh">编辑或重新回答都会<b>在末尾追加一条新提问</b>并生成，<b>不改动历史</b>，自动贴底。</span><span class="lang-en">Both <b>append a new question at the end</b> and generate — history is untouched; it scrolls to bottom.</span></li>
+        <li><span class="lang-zh">原消息与新消息之间可点击「↩」互相跳转。</span><span class="lang-en">Click the "↩" link between the original and the new message to jump.</span></li>
+      </ul>
+      <p class="note"><span class="lang-zh">示例：把「帮我写请假邮件」编辑为「帮我写一封给直属领导、语气正式的请假邮件」并重发。</span><span class="lang-en">Example: edit "write a leave email" into "write a formal leave email to my manager" and resend.</span></p>
+
+      <h2 id="s4"><span class="lang-zh">4. 服务商与模型</span><span class="lang-en">4. Providers &amp; models</span></h2>
+      <ul>
+        <li><span class="lang-zh">支持任意 OpenAI 兼容接口；每个模型可单独设置 systemPrompt、temperature、top_p、max tokens、上下文预算。</span><span class="lang-en">Any OpenAI-compatible API; per-model systemPrompt, temperature, top_p, max tokens, context budget.</span></li>
+        <li><span class="lang-zh">类型：<b>对话</b> / <b>向量</b>（向量用于知识库）。</span><span class="lang-en">Types: <b>Chat</b> / <b>Embedding</b> (embedding for the knowledge base).</span></li>
+      </ul>
+
+      <h2 id="s5"><span class="lang-zh">5. 联网搜索</span><span class="lang-en">5. Web search</span></h2>
+      <ul>
+        <li><span class="lang-zh">服务商：内置搜索（本地）/ Firecrawl / DuckDuckGo / Tavily / SearXNG / 自定义。</span><span class="lang-en">Providers: Built-in (local) / Firecrawl / DuckDuckGo / Tavily / SearXNG / Custom.</span></li>
+        <li><span class="lang-zh">触发方式：<b>自动</b>（按需搜索）或 <b>每题必搜</b>；结果条数可调。</span><span class="lang-en">Trigger: <b>Auto</b> or <b>Always</b>; result count adjustable.</span></li>
+        <li><span class="lang-zh">支持工具调用的模型走工具循环；不支持的走「预检索」（先检索一次再回答）。</span><span class="lang-en">Tool-capable models run the tool loop; others use pre-retrieval.</span></li>
+      </ul>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-search.png"><img src="assets/screenshot-search.png" alt="Web search" /></button></div>
+
+      <h2 id="s6"><span class="lang-zh">6. 技能 Skills</span><span class="lang-en">6. Skills</span></h2>
+      <ul>
+        <li><span class="lang-zh">技能是 <code>SKILL.md</code>（frontmatter: name/description + 指令正文）指令包，可附带资源文件。</span><span class="lang-en">A skill is a <code>SKILL.md</code> pack (frontmatter name/description + instructions), optionally with bundled files.</span></li>
+        <li><span class="lang-zh">自动：支持工具的模型按需 <code>load_skill</code>；手动：输入栏「魔杖」选择，任意模型可用。</span><span class="lang-en">Auto: tool-capable models call <code>load_skill</code>; manual: the wand button in the composer (any model).</span></li>
+        <li><span class="lang-zh">内置示例：写作润色、代码审查、会议纪要、联网调研。可新建 / 编辑 / 导入 / 导出 / 从会话生成。</span><span class="lang-en">Built-ins: Writing Polish, Code Review, Meeting Notes, Web Research. Create/edit/import/export or generate from a chat.</span></li>
+        <li><span class="lang-zh">限定工具：技能可声明只用某些工具（只收窄，不能授予）。</span><span class="lang-en">Tool scoping: a skill may declare a subset (narrow only, never grant).</span></li>
+      </ul>
+      <p class="note"><span class="lang-zh">示例 <code>SKILL.md</code>：</span><span class="lang-en">Example <code>SKILL.md</code>:</span></p>
+      <pre><code>---
+name: 代码审查
+description: 当用户要求审查代码、找 bug 或提改进建议时使用
+tools: web_search, read_file
+---
+
+你是资深软件工程师，负责代码审查。请先概述用途，再按
+「正确性 / 边界 / 性能 / 可读性 / 安全」分类列出问题与建议。</code></pre>
+
+      <h2 id="s7"><span class="lang-zh">7. 智能体 Agents</span><span class="lang-en">7. Agents</span></h2>
+      <ul>
+        <li><span class="lang-zh">把「系统提示词 + 绑定模型 + 工具子集 + 技能子集 + 规划/委派」打包成可命名智能体；会话右下角选择器选用。</span><span class="lang-en">Bundle prompt + model + tool/skill subsets + planning/delegation into a named agent; pick it at the bottom-right of a chat.</span></li>
+        <li><span class="lang-zh">规划：顶部「任务计划」卡片；委派：<code>delegate</code> 子代理；交接：<code>handoff</code> 给另一个智能体。</span><span class="lang-en">Planning: the "Task Plan" card; delegation: <code>delegate</code> sub-agent; handoff: <code>handoff</code> to another agent.</span></li>
+        <li><span class="lang-zh">内置：通用助手 / 深度调研 / 代码助手。</span><span class="lang-en">Built-ins: General Assistant / Deep Research / Code Assistant.</span></li>
+      </ul>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-agents.png"><img src="assets/screenshot-agents.png" alt="Agents" /></button></div>
+
+      <h2 id="s8"><span class="lang-zh">8. MCP</span><span class="lang-en">8. MCP</span></h2>
+      <ul>
+        <li><span class="lang-zh">在 <b>工具与管理 → MCP 服务器</b> 添加：本地命令（stdio）或 <b>HTTP 接口</b>（URL + Headers，支持 Bearer 鉴权）。</span><span class="lang-en">In <b>Tools &amp; Manage → MCP Servers</b>: add a local command (stdio) or an <b>HTTP endpoint</b> (URL + headers, Bearer supported).</span></li>
+        <li><span class="lang-zh">可展开查看每个服务器暴露的工具；对话中模型可调用 <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>。</span><span class="lang-en">Expand a server to see its tools; models call <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>.</span></li>
+      </ul>
+      <p class="note"><span class="lang-zh">本仓库自带测试用 MCP 服务器：<code>scripts/mcp_test_server.py</code>（stdio）、<code>scripts/mcp_test_http_server.py</code>（HTTP）。</span><span class="lang-en">This repo ships test MCP servers: <code>scripts/mcp_test_server.py</code> (stdio), <code>scripts/mcp_test_http_server.py</code> (HTTP).</span></p>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-mcp.png"><img src="assets/screenshot-mcp.png" alt="MCP" /></button></div>
+
+      <h2 id="s9"><span class="lang-zh">9. 护栏与工具审批</span><span class="lang-en">9. Guardrails &amp; tool approval</span></h2>
+      <ul>
+        <li><span class="lang-zh">规则：对输入/输出做关键词或正则检查，命中后<b>拦截</b>或<b>提示</b>。</span><span class="lang-en">Rules: keyword/regex checks on input/output, then block or warn.</span></li>
+        <li><span class="lang-zh">工具审批策略：每个工具可设「自动 / 询问 / 禁止」。</span><span class="lang-en">Per-tool policy: auto / ask / deny.</span></li>
+      </ul>
+
+      <h2 id="s10"><span class="lang-zh">10. 工作流</span><span class="lang-en">10. Workflows</span></h2>
+      <ul>
+        <li><span class="lang-zh">线性多步骤流水线：<b>模型步骤</b> + <b>人工确认</b>步骤；提示词支持 <code>{{input}}</code> 与 <code>{{prev}}</code>。</span><span class="lang-en">Linear multi-step pipelines: <b>model steps</b> + <b>manual approval</b>; prompts support <code>{{input}}</code> and <code>{{prev}}</code>.</span></li>
+        <li><span class="lang-zh">内置「写作流水线」（起草 → 润色 → 审校）；模型也可用 <code>run_workflow</code> 触发。</span><span class="lang-en">Built-in "Writing Pipeline" (draft → polish → proofread); models can trigger via <code>run_workflow</code>.</span></li>
+      </ul>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-workflow.png"><img src="assets/screenshot-workflow.png" alt="Workflow" /></button></div>
+
+      <h2 id="s11"><span class="lang-zh">11. 本地知识库（RAG）</span><span class="lang-en">11. Local knowledge base (RAG)</span></h2>
+      <ul>
+        <li><span class="lang-zh">先配置一个「向量」模型（及其服务商 API Key）。</span><span class="lang-en">Configure an "Embedding" model (and its provider API key) first.</span></li>
+        <li><span class="lang-zh">导入文本文件 → 自动分块、嵌入、本地存储；提问时自动检索并注入；模型也可用 <code>search_knowledge</code> 主动查询。</span><span class="lang-en">Import text files → chunked, embedded, stored locally; retrieval is injected automatically, and models can call <code>search_knowledge</code>.</span></li>
+      </ul>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-rag.png"><img src="assets/screenshot-rag.png" alt="Knowledge base" /></button></div>
+
+      <h2 id="s12"><span class="lang-zh">12. 内置工具</span><span class="lang-en">12. Built-in tools</span></h2>
+      <p><span class="lang-zh">在 <b>工具与管理 → 工具</b> 中开关并设置审批策略：联网搜索、网页抓取、查本地知识库、数学计算、单位换算、时区换算、保存到文件（任意扩展名）、读取文件、打开链接或文件、运行工作流、运行技能脚本。</span><span class="lang-en">Toggle and set policy in <b>Tools &amp; Manage → Tools</b>: web search, page fetch, knowledge lookup, calculator, unit/time conversion, save file (any extension), read file, open link/file, run workflow, run skill script.</span></p>
+
+      <h2 id="s13"><span class="lang-zh">13. 自定义工具</span><span class="lang-en">13. Custom tools</span></h2>
+      <ul>
+        <li><span class="lang-zh"><b>HTTP 请求</b>：名称/描述/参数 JSON Schema/方法/URL 模板(<code>{参数}</code>)/Headers/请求体。</span><span class="lang-en"><b>HTTP request</b>: name/description/JSON Schema/method/URL template (<code>{param}</code>)/headers/body.</span></li>
+        <li><span class="lang-zh"><b>本地命令</b>：命令 + 参数模板（默认关，每次运行二次确认）。</span><span class="lang-en"><b>Local command</b>: command + arg template (off by default; confirmed each run).</span></li>
+      </ul>
+      <p class="note"><span class="lang-zh">HTTP 工具示例（查询天气）：</span><span class="lang-en">HTTP tool example (weather):</span></p>
+      <pre><code>name:        get_weather
+description: 查询指定城市的实时天气
+method:      GET
+url:         https://api.example.com/weather?q={city}
+parameters:  {"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}</code></pre>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-tools.png"><img src="assets/screenshot-tools.png" alt="Tools" /></button></div>
+
+      <h2 id="s14"><span class="lang-zh">14. 用量统计</span><span class="lang-en">14. Usage</span></h2>
+      <p><span class="lang-zh">工具栏图表图标打开：按天、按总计/服务商/模型查看 token 用量（无真实 usage 时用估算）。</span><span class="lang-en">Open via the chart toolbar icon: daily token usage by total/provider/model (estimated when no real usage).</span></p>
+      <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-usage.png"><img src="assets/screenshot-usage.png" alt="Usage" /></button></div>
+
+      <h2 id="s15"><span class="lang-zh">15. 语言、更新与日志</span><span class="lang-en">15. Language, updates &amp; logs</span></h2>
+      <ul>
+        <li><span class="lang-zh"><b>语言</b>（设置）：跟随系统 / 中文 / English。界面即时切换；菜单栏与应用名下次启动生效。</span><span class="lang-en"><b>Language</b> (Settings): System / 中文 / English. The UI switches instantly; the menu bar and app name update on next launch.</span></li>
+        <li><span class="lang-zh"><b>更新</b>：启动检查 GitHub Releases 并提示；菜单「检查更新…」手动检查。仅提示，不自动安装。</span><span class="lang-en"><b>Updates</b>: checks GitHub Releases on launch and prompts; manual check via the menu. Notification only, never auto-installs.</span></li>
+        <li><span class="lang-zh"><b>日志</b>：帮助 → 导出诊断日志… / 打开日志文件夹。</span><span class="lang-en"><b>Logs</b>: Help → Export Diagnostic Log / Open Logs Folder.</span></li>
+      </ul>
+    </main>
+  </div>
+
+  <footer>
+    <p>© 2026 weihxa-io · MIT License · <a href="https://github.com/weihxa-io/Verba">GitHub</a> · <a href="https://github.com/weihxa-io/starry">starry</a></p>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <img id="lightbox-img" src="" alt="preview" />
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function applyLang(lang) {
+        var l = lang === 'en' ? 'en' : 'zh';
+        root.setAttribute('data-lang', l);
+        root.setAttribute('lang', l === 'en' ? 'en' : 'zh-CN');
+        try { localStorage.setItem('verba-lang', l); } catch (e) {}
+        document.querySelectorAll('[data-setlang]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-setlang') === l);
+        });
+      }
+      var saved = null;
+      try { saved = localStorage.getItem('verba-lang'); } catch (e) {}
+      if (!saved) { saved = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'; }
+      applyLang(saved);
+      document.querySelectorAll('[data-setlang]').forEach(function (b) {
+        b.addEventListener('click', function () { applyLang(b.getAttribute('data-setlang')); });
+      });
+
+      var lightbox = document.getElementById('lightbox');
+      var lightboxImg = document.getElementById('lightbox-img');
+      function open(src, alt) {
+        lightboxImg.src = src; lightboxImg.alt = alt || 'preview';
+        lightbox.hidden = false; document.body.style.overflow = 'hidden';
+      }
+      function close() { lightbox.hidden = true; lightboxImg.src = ''; document.body.style.overflow = ''; }
+      document.querySelectorAll('.shot').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var img = btn.querySelector('img');
+          open(btn.dataset.full || img.src, img ? img.alt : '');
+        });
+      });
+      lightbox.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lightbox.hidden) close(); });
+    })();
+  </script>
+</body>
+</html>

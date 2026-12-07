@@ -3,6 +3,7 @@ import AppKit
 
 /// 「关于知言」窗口：图标、版本、简介与相关链接
 struct AboutView: View {
+    @ObservedObject private var appLanguage = AppLanguage.shared
     private let homepageURL = URL(string: "https://weihxa-io.github.io/Verba")!
     private let starryURL = URL(string: "https://weihxa-io.github.io/starry/")!
     private let issuesURL = URL(string: "https://github.com/weihxa-io/Verba/issues")!
@@ -23,14 +24,14 @@ struct AboutView: View {
                 .frame(width: 88, height: 88)
 
             VStack(spacing: 4) {
-                Text("知言")
+                Text("Verba")
                     .font(.system(size: 20, weight: .semibold))
-                Text("版本 \(version)（\(build)）")
+                Text(String(format: L("版本 %@（%@）"), version, build))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
 
-            Text("原生 macOS 大模型对话客户端，支持多服务商、联网搜索与内置工具。")
+            Text(L("原生 macOS 大模型对话客户端，支持多服务商、联网搜索与内置工具。"))
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
                 .multilineTextAlignment(.center)
@@ -49,7 +50,7 @@ struct AboutView: View {
             Button {
                 Task { await UpdateChecker.shared.checkManually() }
             } label: {
-                Label("检查更新…", systemImage: "arrow.triangle.2.circlepath")
+                Label(L("检查更新…"), systemImage: "arrow.triangle.2.circlepath")
                     .frame(maxWidth: .infinity)
             }
             .contentShape(Rectangle())
@@ -67,7 +68,7 @@ struct AboutView: View {
             NSWorkspace.shared.open(url)
         } label: {
             HStack {
-                Label(title, systemImage: systemImage)
+                Label(L(title), systemImage: systemImage)
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(AppTheme.Typography.small)

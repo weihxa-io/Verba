@@ -22,8 +22,8 @@ enum DerivationKind: String, Codable {
 
     var displayName: String {
         switch self {
-        case .edit: return "编辑"
-        case .reask: return "重新回答"
+        case .edit: return L("编辑")
+        case .reask: return L("重新回答")
         }
     }
 }

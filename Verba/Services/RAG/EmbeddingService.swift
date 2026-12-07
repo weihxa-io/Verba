@@ -7,9 +7,10 @@ enum EmbeddingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .http(let code, let body): return "向量接口错误（HTTP \(code)）\(body.isEmpty ? "" : "：\(body)")"
-        case .empty: return "向量接口未返回数据"
-        case .decoding: return "向量接口响应解析失败"
+        case .http(let code, let body):
+            return String(format: L("向量接口错误（HTTP %d）%@"), code, body.isEmpty ? "" : "：\(body)")
+        case .empty: return L("向量接口未返回数据")
+        case .decoding: return L("向量接口响应解析失败")
         }
     }
 }

@@ -4,17 +4,20 @@ import Foundation
 /// 实际执行由 ChatViewModel 分发（需要二次确认），此处只提供定义与占位执行。
 struct RunSkillScriptTool: BuiltinTool {
     let name = "run_skill_script"
-    let displayName = "运行技能脚本"
+    var displayName: String { L("运行技能脚本") }
     let defaultsKey = "tools.run_skill_script"
     let enabledByDefault = false
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: """
+            description: toolText("""
             运行某个技能目录内的脚本文件（如 .sh / .py / .js / .rb），并返回其输出。
             仅在已载入该技能、且确实需要执行其脚本时调用。file 必须是该技能附带资源中的文件名。
-            """,
+            """, """
+            Run a script file inside a skill's directory (e.g., .sh / .py / .js / .rb) and return its output. Call it only
+            after loading that skill and when you really need to run its script. file must be one of the skill's resource files.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([

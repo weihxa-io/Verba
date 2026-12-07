@@ -10,9 +10,9 @@ enum GuardrailScope: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .input: return "输入"
-        case .output: return "输出"
-        case .both: return "输入+输出"
+        case .input: return L("输入")
+        case .output: return L("输出")
+        case .both: return L("输入+输出")
         }
     }
 
@@ -30,8 +30,8 @@ enum GuardrailAction: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .block: return "拦截"
-        case .warn: return "提示"
+        case .block: return L("拦截")
+        case .warn: return L("提示")
         }
     }
 }
@@ -73,9 +73,9 @@ enum ToolPolicy: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .auto: return "自动"
-        case .ask: return "询问"
-        case .deny: return "禁止"
+        case .auto: return L("自动")
+        case .ask: return L("询问")
+        case .deny: return L("禁止")
         }
     }
 }

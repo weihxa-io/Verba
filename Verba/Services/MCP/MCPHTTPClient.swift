@@ -21,7 +21,7 @@ final class MCPHTTPClient: MCPConnection, @unchecked Sendable {
         _ = try await request(method: "initialize", params: .object([
             "protocolVersion": .string("2024-11-05"),
             "capabilities": .object([:]),
-            "clientInfo": .object(["name": .string("知言"), "version": .string("1.0")])
+            "clientInfo": .object(["name": .string("Verba"), "version": .string("1.0")])
         ]))
         try await notify(method: "notifications/initialized")
         isRunning = true
@@ -70,7 +70,7 @@ final class MCPHTTPClient: MCPConnection, @unchecked Sendable {
 
     private func post(_ body: Data) async throws -> String {
         guard let url = URL(string: config.url), !config.url.isEmpty else {
-            throw MCPError.rpc("URL 无效：\(config.url)")
+            throw MCPError.rpc(String(format: L("URL 无效：%@"), config.url))
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

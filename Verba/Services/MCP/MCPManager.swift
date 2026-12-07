@@ -47,10 +47,10 @@ final class MCPManager: ObservableObject {
     /// 转发一次 MCP 工具调用
     func callTool(exposedName: String, argumentsJSON: String) async -> String {
         guard isEnabled, let exposed = tools.first(where: { $0.exposedName == exposedName }) else {
-            return "未知的 MCP 工具：\(exposedName)"
+            return String(format: L("未知的 MCP 工具：%@"), exposedName)
         }
         guard let client = clients[exposed.serverID], client.isRunning else {
-            return "MCP 服务器《\(exposed.serverName)》未连接。"
+            return String(format: L("MCP 服务器《%@》未连接。"), exposed.serverName)
         }
         let arguments = ToolArguments.object(argumentsJSON)
         var json: [String: JSONValue] = [:]
@@ -60,7 +60,7 @@ final class MCPManager: ObservableObject {
             VerbaLog.tools.notice("MCP 调用 \(exposed.serverName, privacy: .public)/\(exposed.toolName, privacy: .public)")
             return output
         } catch {
-            return "MCP 调用失败：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+            return String(format: L("MCP 调用失败：%@"), (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
     }
 
@@ -71,13 +71,13 @@ final class MCPManager: ObservableObject {
         guard isEnabled else {
             disconnectAll()
             tools = []
-            for server in servers { statuses[server.id] = "未启用" }
+            for server in servers { statuses[server.id] = L("未启用") }
             return
         }
         for server in servers where !server.enabled {
             clients[server.id]?.stop()
             clients[server.id] = nil
-            statuses[server.id] = "已停用"
+            statuses[server.id] = L("已停用")
         }
 
         var exposed: [MCPExposedTool] = []
@@ -86,12 +86,12 @@ final class MCPManager: ObservableObject {
             switch server.transport {
             case .stdio:
                 guard !server.command.trimmingCharacters(in: .whitespaces).isEmpty else {
-                    statuses[server.id] = "未配置命令"
+                    statuses[server.id] = L("未配置命令")
                     continue
                 }
             case .http:
                 guard !server.url.trimmingCharacters(in: .whitespaces).isEmpty else {
-                    statuses[server.id] = "未配置 URL"
+                    statuses[server.id] = L("未配置 URL")
                     continue
                 }
             }
@@ -99,19 +99,19 @@ final class MCPManager: ObservableObject {
             if let existing = clients[server.id], existing.isRunning {
                 client = existing
             } else {
-                statuses[server.id] = "连接中…"
+                statuses[server.id] = L("连接中…")
                 client = server.transport == .http ? MCPHTTPClient(config: server) : MCPStdioClient(config: server)
                 do {
                     try await client.start()
                     clients[server.id] = client
                 } catch {
-                    statuses[server.id] = "错误：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+                    statuses[server.id] = String(format: L("错误：%@"), (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
                     continue
                 }
             }
             do {
                 let remoteTools = try await client.listTools()
-                statuses[server.id] = "已连接 · \(remoteTools.count) 个工具"
+                statuses[server.id] = String(format: L("已连接 · %d 个工具"), remoteTools.count)
                 for remote in remoteTools {
                     let name = MCPToolNaming.exposedName(server: server, tool: remote.name)
                     exposed.append(MCPExposedTool(
@@ -126,7 +126,7 @@ final class MCPManager: ObservableObject {
                     ))
                 }
             } catch {
-                statuses[server.id] = "错误：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+                statuses[server.id] = String(format: L("错误：%@"), (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
             }
         }
         tools = exposed

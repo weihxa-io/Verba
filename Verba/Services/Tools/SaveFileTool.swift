@@ -3,18 +3,22 @@ import Foundation
 /// 内置工具：把文本保存到「知言输出」目录（同名自动加序号，不覆盖）
 struct SaveFileTool: BuiltinTool {
     let name = "save_file"
-    let displayName = "保存到文件"
+    var displayName: String { L("保存到文件") }
     let defaultsKey = "tools.save_file"
     let enabledByDefault = false
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: """
+            description: toolText("""
             把一段文本内容保存为本地文件。当用户要求"把结果写成/保存为文件""整理成文档""导出"时调用。
-            文件固定保存到用户的「知言输出」目录；可指定 filename（不含路径，可含扩展名）与 format（md/txt）。
+            文件固定保存到用户的「知言输出」目录；可指定 filename（不含路径，可含扩展名）与 format。
             内容应是你已经组织好的最终文本，而不是原始搜索结果。
-            """,
+            """, """
+            Save a piece of text as a local file. Call it when the user asks to "write/save the result to a file",
+            "put it into a document", or "export". Files are saved to the user's "知言输出" folder; you may set filename
+            (no path, extension allowed) and format. Content should be your final organized text, not raw search results.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -42,7 +46,7 @@ struct SaveFileTool: BuiltinTool {
             return "保存失败：内容为空"
         }
 
-        await report("正在保存到文件…")
+        await report(toolText("正在保存到文件…", "Saving to file…"))
         let format = ToolArguments.string(arguments, "format")
 
         let result: String
@@ -53,12 +57,12 @@ struct SaveFileTool: BuiltinTool {
                                           format: format)
             try content.write(to: url, atomically: true, encoding: .utf8)
             VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
-            result = "已保存到：\(url.path)"
-            await ToolNotice.shared.show(message: "已保存：\(url.lastPathComponent)", folderURL: directory)
+            result = String(format: L("已保存到：%@"), url.path)
+            await ToolNotice.shared.show(message: String(format: L("已保存：%@"), url.lastPathComponent), folderURL: directory)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             VerbaLog.tools.error("保存文件失败：\(message, privacy: .public)")
-            result = "保存失败：\(message)"
+            result = String(format: L("保存失败：%@"), message)
         }
         await report(nil)
         return result

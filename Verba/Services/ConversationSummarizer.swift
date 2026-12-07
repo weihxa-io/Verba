@@ -44,7 +44,8 @@ final class ConversationSummarizer {
 
         let prompt = Self.summaryPrompt(existing: conversation.summary ?? "", transcript: transcript, cap: summaryCap)
         let requestMessages: [Message] = [
-            Message(role: .system, content: "你是对话摘要器。只输出摘要正文，不要任何前缀、解释或代码围栏。"),
+            Message(role: .system, content: toolText("你是对话摘要器。只输出摘要正文，不要任何前缀、解释或代码围栏。",
+                                                     "You are a conversation summarizer. Output only the summary body, with no prefix, explanation, or code fences.")),
             Message(role: .user, content: prompt)
         ]
 
@@ -120,8 +121,8 @@ final class ConversationSummarizer {
             let text = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return nil }
             switch message.role {
-            case .user: return "用户：\(text)"
-            case .assistant: return "助手：\(text)"
+            case .user: return String(format: toolText("用户：%@", "User: %@"), text)
+            case .assistant: return String(format: toolText("助手：%@", "Assistant: %@"), text)
             default: return nil
             }
         }
@@ -131,19 +132,27 @@ final class ConversationSummarizer {
     private static func summaryPrompt(existing: String, transcript: String, cap: Int) -> String {
         var parts: [String] = []
         if existing.isEmpty {
-            parts.append("请将以下对话压缩为简洁摘要，供后续回答时参考。")
+            parts.append(toolText("请将以下对话压缩为简洁摘要，供后续回答时参考。",
+                                  "Compress the following conversation into a concise summary for later reference."))
         } else {
-            parts.append("以下是此前的对话摘要，请结合新增对话，输出更新后的摘要。")
-            parts.append("【已有摘要】\n\(existing)")
+            parts.append(toolText("以下是此前的对话摘要，请结合新增对话，输出更新后的摘要。",
+                                  "Below is the previous summary; combine it with the new conversation and output an updated summary."))
+            parts.append(String(format: toolText("【已有摘要】\n%@", "[Existing summary]\n%@"), existing))
         }
-        parts.append("【新增对话】\n\(transcript)")
-        parts.append("""
+        parts.append(String(format: toolText("【新增对话】\n%@", "[New conversation]\n%@"), transcript))
+        parts.append(toolText("""
         要求：
         - 保留用户的目标与偏好、关键事实与结论、未决事项与约束、重要上下文
         - 忽略寒暄与无信息量的内容，可合并重复话题
-        - 用简洁的中文，不超过 \(cap) 字
+        - 用简洁的语言，不超过 \(cap) 字
         - 只输出摘要正文
-        """)
+        """, """
+        Requirements:
+        - Keep the user's goals and preferences, key facts and conclusions, open items and constraints, and important context
+        - Ignore pleasantries and low-information content; merge repeated topics
+        - Be concise, at most \(cap) characters
+        - Output only the summary body
+        """))
         return parts.joined(separator: "\n\n")
     }
 }

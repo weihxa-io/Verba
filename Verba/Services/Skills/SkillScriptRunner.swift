@@ -7,9 +7,9 @@ enum SkillScriptError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notFound(let file): return "技能中没有该脚本：\(file)"
-        case .unsupported(let ext): return "不支持的脚本类型：\(ext)"
-        case .launchFailed(let detail): return "脚本启动失败：\(detail)"
+        case .notFound(let file): return String(format: L("技能中没有该脚本：%@"), file)
+        case .unsupported(let ext): return String(format: L("不支持的脚本类型：%@"), ext)
+        case .launchFailed(let detail): return String(format: L("脚本启动失败：%@"), detail)
         }
     }
 }
@@ -86,12 +86,12 @@ enum SkillScriptRunner {
 
         let output = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         let clipped = output.count > outputLimit
-            ? String(output.prefix(outputLimit)) + "\n…（输出已截断）"
+            ? String(output.prefix(outputLimit)) + L("\n…（输出已截断）")
             : output
         let status = process.terminationStatus
         if clipped.isEmpty {
-            return "脚本执行完成（退出码 \(status)，无输出）"
+            return String(format: L("脚本执行完成（退出码 %d，无输出）"), status)
         }
-        return "脚本输出（退出码 \(status)）：\n\n\(clipped)"
+        return String(format: L("脚本输出（退出码 %d）：\n\n%@"), status, clipped)
     }
 }

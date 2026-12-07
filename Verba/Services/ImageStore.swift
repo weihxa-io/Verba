@@ -7,7 +7,7 @@ enum ImageStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .saveFailed:
-            return "图片保存失败"
+            return L("图片保存失败")
         }
     }
 }

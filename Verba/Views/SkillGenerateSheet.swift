@@ -23,7 +23,7 @@ struct SkillGenerateSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "sparkles")
-                Text("从会话生成技能").font(.headline)
+                Text(L("从会话生成技能")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -32,13 +32,13 @@ struct SkillGenerateSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if conversations.conversations.isEmpty {
-                        Text("还没有可用的会话。先去发起一段对话，再回来生成技能。")
+                        Text(L("还没有可用的会话。先去发起一段对话，再回来生成技能。"))
                             .font(AppTheme.Typography.small)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
                     } else {
                         labeled("选择会话") {
                             Picker("", selection: $conversationID) {
-                                Text("请选择").tag(UUID?.none)
+                                Text(L("请选择")).tag(UUID?.none)
                                 ForEach(conversations.conversations) { conversation in
                                     Text(conversation.title).tag(UUID?.some(conversation.id))
                                 }
@@ -48,7 +48,7 @@ struct SkillGenerateSheet: View {
                     }
                     labeled("使用模型") {
                         Picker("", selection: $modelID) {
-                            Text("请选择").tag(UUID?.none)
+                            Text(L("请选择")).tag(UUID?.none)
                             ForEach(chatModels) { model in
                                 Text("\(model.displayName)").tag(UUID?.some(model.id))
                             }
@@ -56,7 +56,7 @@ struct SkillGenerateSheet: View {
                         .labelsHidden()
                     }
                     labeled("侧重点（可选）") {
-                        TextField("例如：把这段对话里的写作风格沉淀为技能", text: $focus)
+                        TextField(L("例如：把这段对话里的写作风格沉淀为技能"), text: $focus)
                             .textFieldStyle(.roundedBorder)
                     }
                 }
@@ -65,20 +65,20 @@ struct SkillGenerateSheet: View {
             Divider()
 
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
                 if isGenerating {
                     ProgressView().controlSize(.small)
                 }
-                Button("生成") { generate() }
+                Button(L("生成")) { generate() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canGenerate)
             }
             .padding(14)
         }
         .frame(width: 520, height: 380)
-        .alert("生成失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("生成失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
@@ -86,7 +86,7 @@ struct SkillGenerateSheet: View {
 
     private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
             content()
@@ -104,12 +104,12 @@ struct SkillGenerateSheet: View {
               let provider = models.provider(for: model.providerID) else { return }
         let key = models.getKey(for: provider) ?? ""
         guard !key.isEmpty else {
-            errorMessage = "该模型的服务商未配置 API Key"
+            errorMessage = L("该模型的服务商未配置 API Key")
             return
         }
         let transcript = Self.transcript(for: conversationID)
         guard !transcript.isEmpty else {
-            errorMessage = "该会话没有可用于生成的内容"
+            errorMessage = L("该会话没有可用于生成的内容")
             return
         }
 
@@ -129,7 +129,7 @@ struct SkillGenerateSheet: View {
                 isGenerating = false
                 let draft = Self.parse(output)
                 guard !draft.name.isEmpty || !draft.instructions.isEmpty else {
-                    errorMessage = "模型未返回有效内容，请重试或换一个模型"
+                    errorMessage = L("模型未返回有效内容，请重试或换一个模型")
                     return
                 }
                 onGenerated(draft)
@@ -148,7 +148,7 @@ struct SkillGenerateSheet: View {
             .filter { $0.role == .user || $0.role == .assistant }
             .filter { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         let text = messages.map { message -> String in
-            let role = message.role == .user ? "用户" : "助手"
+            let role = message.role == .user ? L("用户") : L("助手")
             let content = message.content.count > 2000 ? String(message.content.prefix(2000)) + "…" : message.content
             return "\(role)：\(content)"
         }.joined(separator: "\n\n")
@@ -182,7 +182,7 @@ struct SkillGenerateSheet: View {
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let parsed = SkillFrontmatter.parse(text)
-        return SkillDraft(name: parsed.name ?? "未命名技能",
+        return SkillDraft(name: parsed.name ?? L("未命名技能"),
                           description: parsed.description ?? "",
                           instructions: parsed.body.isEmpty ? text : parsed.body)
     }

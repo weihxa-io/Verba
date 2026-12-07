@@ -43,7 +43,7 @@ final class AgentStore: ObservableObject {
         var copy = agent
         copy.id = UUID()
         copy.isBuiltin = false
-        copy.name = agent.isBuiltin ? "\(agent.name)（副本）" : agent.name
+        copy.name = agent.isBuiltin ? agent.name + L("（副本）") : agent.name
         add(copy)
         return copy
     }

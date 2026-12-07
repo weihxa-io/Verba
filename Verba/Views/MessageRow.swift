@@ -123,14 +123,14 @@ struct MessageRow: View, Equatable {
         Button {
             copy()
         } label: {
-            Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc")
+            Label(L(copied ? "已复制" : "复制"), systemImage: copied ? "checkmark" : "doc.on.doc")
                 .labelStyle(.iconOnly)
                 .font(.caption)
         }
         .buttonStyle(.borderless)
         .contentShape(Rectangle())
         .foregroundStyle(AppTheme.Colors.secondaryText)
-        .help("复制")
+        .help(L("复制"))
     }
 
     /// 悬停时浮现的「运行详情」按钮
@@ -144,7 +144,7 @@ struct MessageRow: View, Equatable {
         .buttonStyle(.borderless)
         .contentShape(Rectangle())
         .foregroundStyle(AppTheme.Colors.secondaryText)
-        .help("运行详情")
+        .help(L("运行详情"))
     }
 
     /// 写入剪贴板并触发短暂「已复制」反馈
@@ -177,7 +177,7 @@ struct MessageRow: View, Equatable {
                     .frame(maxWidth: maxBubbleWidth, alignment: .trailing)
 
                 if isLongUser {
-                    Button(isExpanded ? "收起" : "展开") {
+                    Button(L(isExpanded ? "收起" : "展开")) {
                         isExpanded.toggle()
                     }
                     .buttonStyle(.borderless)
@@ -208,10 +208,10 @@ struct MessageRow: View, Equatable {
             }
         }
         .contextMenu {
-            Button("复制") { copy() }
-            Button("编辑并重发") { onEditUser?() }
+            Button(L("复制")) { copy() }
+            Button(L("编辑并重发")) { onEditUser?() }
                 .disabled(onEditUser == nil)
-            Button("重新回答") { onRetryUser?() }
+            Button(L("重新回答")) { onRetryUser?() }
                 .disabled(onRetryUser == nil)
         }
         .onHover { isHovering = $0 }
@@ -222,14 +222,14 @@ struct MessageRow: View, Equatable {
         Button {
             onRetryUser?()
         } label: {
-            Label("重新回答", systemImage: "arrow.clockwise")
+            Label(L("重新回答"), systemImage: "arrow.clockwise")
                 .labelStyle(.iconOnly)
                 .font(.caption)
         }
         .buttonStyle(.borderless)
         .contentShape(Rectangle())
         .foregroundStyle(AppTheme.Colors.secondaryText)
-        .help("重新回答")
+        .help(L("重新回答"))
     }
 
     /// 用户消息悬停「编辑」按钮（结构与助手「复制」按钮保持一致，确保可点）
@@ -237,14 +237,14 @@ struct MessageRow: View, Equatable {
         Button {
             onEditUser?()
         } label: {
-            Label("编辑并重发", systemImage: "pencil")
+            Label(L("编辑并重发"), systemImage: "pencil")
                 .labelStyle(.iconOnly)
                 .font(.caption)
         }
         .buttonStyle(.borderless)
         .contentShape(Rectangle())
         .foregroundStyle(AppTheme.Colors.secondaryText)
-        .help("编辑并重发")
+        .help(L("编辑并重发"))
     }
 
     /// 关联标注按钮（可点击跳转）
@@ -260,7 +260,7 @@ struct MessageRow: View, Equatable {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("跳转")
+        .help(L("跳转"))
     }
 
     // MARK: - 助手消息
@@ -278,7 +278,7 @@ struct MessageRow: View, Equatable {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 14, height: 14)
-                        Text("知言")
+                        Text("Verba")
                             .font(AppTheme.Typography.small)
                         Text("·")
                             .font(AppTheme.Typography.small)
@@ -324,7 +324,7 @@ struct MessageRow: View, Equatable {
         }
         .contextMenu {
             if !isImage {
-                Button("复制") { copy() }
+                Button(L("复制")) { copy() }
             }
         }
         .onHover { isHovering = $0 }
@@ -409,7 +409,7 @@ private struct DurationLabel: View {
     private func label(seconds: TimeInterval) -> some View {
         let text = Self.format(seconds)
         return HStack(spacing: 3) {
-            Text("用时")
+            Text(L("用时"))
             Text(text)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -527,19 +527,19 @@ struct CodeBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(language ?? "代码")
+                Text(language ?? L("代码"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                 Spacer(minLength: 0)
                 Button {
                     copy()
                 } label: {
-                    Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(L(copied ? "已复制" : "复制"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         .labelStyle(.iconOnly)
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
-                .help("复制代码")
+                .help(L("复制代码"))
             }
             .padding(.horizontal, 12)
             .padding(.top, 8)

@@ -11,11 +11,11 @@ enum SkillWriterError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .emptyName: return "技能名称不能为空"
-        case .notUserSkill: return "内置技能不可直接修改，请先「复制为自定义」"
-        case .noSkillFile: return "未找到 SKILL.md"
-        case .noName: return "无法解析技能名称"
-        case .writeFailed(let detail): return "写入失败：\(detail)"
+        case .emptyName: return L("技能名称不能为空")
+        case .notUserSkill: return L("内置技能不可直接修改，请先「复制为自定义」")
+        case .noSkillFile: return L("未找到 SKILL.md")
+        case .noName: return L("无法解析技能名称")
+        case .writeFailed(let detail): return String(format: L("写入失败：%@"), detail)
         }
     }
 }
@@ -56,7 +56,7 @@ enum SkillWriter {
     /// 把（任意）技能复制为新的用户技能，返回新技能
     @discardableResult
     static func duplicateAsUser(_ skill: Skill) throws -> Skill {
-        let name = skill.isBuiltin ? "\(skill.name)（副本）" : skill.name
+        let name = skill.isBuiltin ? skill.name + L("（副本）") : skill.name
         let created = try create(name: name, description: skill.description, instructions: skill.instructions, tools: skill.declaredTools)
         // 复制资源文件
         for resource in skill.resources {

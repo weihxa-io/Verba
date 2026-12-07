@@ -33,8 +33,8 @@ struct AgentManagerView: View {
                 editorMode = EditorMode(existing: nil, draft: draft)
             }
         }
-        .alert("操作失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("操作失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
@@ -42,24 +42,24 @@ struct AgentManagerView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            TextField("搜索智能体", text: $search)
+            TextField(L("搜索智能体"), text: $search)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 160)
             Spacer()
             Button {
                 editorMode = EditorMode(existing: nil)
             } label: {
-                Label("新建", systemImage: "plus")
+                Label(L("新建"), systemImage: "plus")
             }
             Button {
                 showingGenerate = true
             } label: {
-                Label("从会话生成", systemImage: "sparkles")
+                Label(L("从会话生成"), systemImage: "sparkles")
             }
             Button {
                 importAgent()
             } label: {
-                Label("导入", systemImage: "square.and.arrow.down")
+                Label(L("导入"), systemImage: "square.and.arrow.down")
             }
         }
         .padding(12)
@@ -72,17 +72,17 @@ struct AgentManagerView: View {
                 Image(systemName: "person.2")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有智能体")
+                Text(L("还没有智能体"))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
                 if !userAgents.isEmpty {
-                    Section("自定义") { ForEach(userAgents) { row($0) } }
+                    Section(L("自定义")) { ForEach(userAgents) { row($0) } }
                 }
                 if !builtinAgents.isEmpty {
-                    Section("内置") { ForEach(builtinAgents) { row($0) } }
+                    Section(L("内置")) { ForEach(builtinAgents) { row($0) } }
                 }
             }
         }
@@ -122,7 +122,7 @@ struct AgentManagerView: View {
     }
 
     private func badge(_ text: String) -> some View {
-        Text(text)
+        Text(L(text))
             .font(AppTheme.Typography.small)
             .foregroundStyle(AppTheme.Colors.secondaryText)
             .padding(.horizontal, 6)

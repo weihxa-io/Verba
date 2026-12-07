@@ -37,16 +37,16 @@ struct SkillEditorSheet: View {
             footer
         }
         .frame(width: 560, height: 560)
-        .alert("操作失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("操作失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
-        .confirmationDialog("删除技能？", isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) { performDelete() }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog(L("删除技能？"), isPresented: $pendingDelete, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) { performDelete() }
+            Button(L("取消"), role: .cancel) {}
         } message: {
-            Text("将删除该技能目录及其资源文件，无法撤销。")
+            Text(L("将删除该技能目录及其资源文件，无法撤销。"))
         }
     }
 
@@ -55,11 +55,11 @@ struct SkillEditorSheet: View {
     private var header: some View {
         HStack(spacing: 8) {
             Image(systemName: "wand.and.stars")
-            Text(existing == nil ? "新建技能" : (currentSkill?.isBuiltin == true ? "查看内置技能" : "编辑技能"))
+            Text(existing == nil ? L("新建技能") : (currentSkill?.isBuiltin == true ? L("查看内置技能") : L("编辑技能")))
                 .font(.headline)
             Spacer()
             if let skill = currentSkill, skill.isBuiltin {
-                Text("内置只读")
+                Text(L("内置只读"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -73,17 +73,17 @@ struct SkillEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 field("名称") {
-                    TextField("技能名称", text: $draft.name)
+                    TextField(L("技能名称"), text: $draft.name)
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                 }
                 field("何时使用（描述）") {
-                    TextField("一句话说明何时该用这个技能", text: $draft.description)
+                    TextField(L("一句话说明何时该用这个技能"), text: $draft.description)
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                 }
                 field("限定工具（可选，逗号分隔；只收窄不授予）") {
-                    TextField("如 web_search, read_file；留空则不限制", text: $draft.tools)
+                    TextField(L("如 web_search, read_file；留空则不限制"), text: $draft.tools)
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                 }
@@ -105,7 +105,7 @@ struct SkillEditorSheet: View {
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
             content()
@@ -117,17 +117,17 @@ struct SkillEditorSheet: View {
         if let skill = currentSkill {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("资源文件")
+                    Text(L("资源文件"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                     Spacer()
                     if skill.source == .user {
-                        Button("添加文件…") { addResource(to: skill) }
+                        Button(L("添加文件…")) { addResource(to: skill) }
                             .buttonStyle(.link)
                     }
                 }
                 if skill.resources.isEmpty {
-                    Text("（无）")
+                    Text(L("（无）"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {
@@ -159,24 +159,24 @@ struct SkillEditorSheet: View {
     private var footer: some View {
         HStack {
             if editable {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
             } else {
-                Button("关闭") { dismiss() }
+                Button(L("关闭")) { dismiss() }
             }
             Spacer()
             if let skill = currentSkill, skill.source == .user {
                 Button(role: .destructive) {
                     pendingDelete = true
                 } label: {
-                    Text("删除")
+                    Text(L("删除"))
                 }
             }
             if let skill = currentSkill, skill.isBuiltin {
-                Button("导出…") { export(skill) }
-                Button("复制为自定义") { duplicate(skill) }
+                Button(L("导出…")) { export(skill) }
+                Button(L("复制为自定义")) { duplicate(skill) }
                     .keyboardShortcut(.defaultAction)
             } else {
-                Button("保存") { save() }
+                Button(L("保存")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -249,7 +249,7 @@ struct SkillEditorSheet: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
-        panel.prompt = "导出到此目录"
+        panel.prompt = L("导出到此目录")
         guard panel.runModal() == .OK, let dir = panel.url else { return }
         do {
             try SkillWriter.export(skill, toDirectory: dir)

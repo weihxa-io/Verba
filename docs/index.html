@@ -1,114 +1,167 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>知言（Verba） · 原生 macOS 大模型对话客户端</title>
-  <meta name="description" content="知言是一款原生 macOS 大模型对话客户端，支持多服务商、联网搜索与内置工具。" />
+  <meta name="description" content="知言（Verba）是一款原生 macOS 大模型对话客户端，支持多服务商、联网搜索、技能、智能体、MCP、护栏、工作流与本地知识库。Native macOS LLM chat client." />
   <link rel="icon" href="assets/logo.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="hero">
-    <img class="logo" src="assets/logo.png" alt="知言 Logo" />
-    <h1>知言 <span>Verba</span></h1>
-    <p class="tagline">原生 macOS 大模型对话客户端<br />调用任意 OpenAI 兼容接口，支持多服务商、联网搜索与内置工具。<br /><strong>原生 SwiftUI，轻量小巧 —— 安装包仅约 13&nbsp;MB，无需 Electron。</strong></p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">下载 arm64 · Apple 芯片</a>
-      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">下载 Intel</a>
+  <nav class="topnav">
+    <a class="brand" href="#top"><img src="assets/logo.png" alt="Verba" /><span>知言 Verba</span></a>
+    <div class="navlinks">
+      <a href="#features"><span class="lang-zh">功能</span><span class="lang-en">Features</span></a>
+      <a href="docs.html"><span class="lang-zh">使用文档</span><span class="lang-en">Docs</span></a>
+      <a href="#download"><span class="lang-zh">下载</span><span class="lang-en">Download</span></a>
     </div>
-    <p class="req">macOS 13.7+ · 分架构安装包（arm64 / intel） · <a href="https://github.com/weihxa-io/Verba">查看源码</a></p>
-    <p class="hint">不确定芯片？点左上角  →「关于本机」：M1/M2/M3/M4 选 <b>arm64</b>，Intel 选 <b>intel</b>。</p>
+    <a class="gh" href="https://github.com/weihxa-io/Verba" title="GitHub">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <div class="langswitch">
+      <button type="button" data-setlang="zh">中文</button>
+      <button type="button" data-setlang="en">EN</button>
+    </div>
+  </nav>
+
+  <a id="top"></a>
+  <header class="hero">
+    <img class="logo" src="assets/logo.png" alt="Verba logo" />
+    <h1>知言 <span>Verba</span></h1>
+    <p class="tagline">
+      <span class="lang-zh">原生 macOS 大模型对话客户端<br />调用任意 OpenAI 兼容接口，支持多服务商、联网搜索与内置工具。<br /><strong>原生 SwiftUI，轻量小巧 —— 安装包仅约 13&nbsp;MB，无需 Electron。</strong></span>
+      <span class="lang-en">Native macOS LLM chat client<br />Works with any OpenAI-compatible API, with multi-provider, web search and built-in tools.<br /><strong>Native SwiftUI, small and light — only ~13&nbsp;MB, no Electron.</strong></span>
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">
+        <span class="lang-zh">下载 arm64 · Apple 芯片</span><span class="lang-en">Download arm64 · Apple silicon</span>
+      </a>
+      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">
+        <span class="lang-zh">下载 Intel</span><span class="lang-en">Download Intel</span>
+      </a>
+    </div>
+    <p class="req">
+      <span class="lang-zh">macOS 13.7+ · 分架构安装包（arm64 / intel） · <a href="https://github.com/weihxa-io/Verba">查看源码</a></span>
+      <span class="lang-en">macOS 13.7+ · per-arch packages (arm64 / intel) · <a href="https://github.com/weihxa-io/Verba">Source</a></span>
+    </p>
+    <p class="hint">
+      <span class="lang-zh">不确定芯片？点左上角  →「关于本机」：M1/M2/M3/M4 选 <b>arm64</b>，Intel 选 <b>intel</b>。</span>
+      <span class="lang-en">Not sure?  → "About This Mac": M1/M2/M3/M4 → <b>arm64</b>, Intel → <b>intel</b>.</span>
+    </p>
   </header>
 
   <main>
-    <section>
-      <h2>功能特性</h2>
+    <section id="features">
+      <h2><span class="lang-zh">功能特性</span><span class="lang-en">Features</span></h2>
       <div class="grid">
-        <div class="card"><h3>流式对话</h3><p>逐块实时输出，可停止、重新生成、重新搜索并回答。</p></div>
-        <div class="card"><h3>多服务商 / 多模型</h3><p>自由添加服务商与模型，API Key 存于系统钥匙串。</p></div>
-        <div class="card"><h3>联网搜索</h3><p>内置本地搜索 starry，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口。</p></div>
-        <div class="card"><h3>内置工具</h3><p>搜索、网页抓取、计算、单位换算、时区换算、读写文件、打开链接。</p></div>
-        <div class="card"><h3>图片能力</h3><p>图片模型生成图片；粘贴图片可离线 OCR 提取文字。</p></div>
-        <div class="card"><h3>长对话压缩</h3><p>滚动摘要自动压缩较早历史，控制上下文长度。</p></div>
-        <div class="card"><h3>用量统计</h3><p>按天、按服务商、按模型查看 token 用量。</p></div>
-        <div class="card"><h3>多会话并发</h3><p>不同会话可同时生成，互不干扰。</p></div>
+        <div class="card"><h3><span class="lang-zh">流式对话</span><span class="lang-en">Streaming chat</span></h3><p><span class="lang-zh">逐块实时输出；可停止、编辑并重发、重新回答。</span><span class="lang-en">Chunked real-time output; stop, edit & resend, re-answer.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">多服务商 / 多模型</span><span class="lang-en">Multi-provider</span></h3><p><span class="lang-zh">自由添加服务商与模型，Key 存于系统钥匙串。</span><span class="lang-en">Add providers and models freely; keys in the Keychain.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">联网搜索</span><span class="lang-en">Web search</span></h3><p><span class="lang-zh">内置本地搜索 starry，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义。</span><span class="lang-en">Built-in local search (starry), plus Firecrawl, DuckDuckGo, Tavily, SearXNG, custom.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">技能 Skills</span><span class="lang-en">Skills</span></h3><p><span class="lang-zh">SKILL.md 指令包，自动调用或手动选择。</span><span class="lang-en">SKILL.md instruction packs, auto or manual.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">智能体 Agents</span><span class="lang-en">Agents</span></h3><p><span class="lang-zh">提示词+模型+工具+技能打包；规划、子代理、交接。</span><span class="lang-en">Prompt+model+tools+skills; planning, sub-agents, handoff.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">MCP</span><span class="lang-en">MCP</span></h3><p><span class="lang-zh">接入 stdio 或 HTTP 形式的外部 MCP 服务器。</span><span class="lang-en">Connect external MCP servers via stdio or HTTP.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">护栏 + 人在环</span><span class="lang-en">Guardrails + HITL</span></h3><p><span class="lang-zh">输入/输出规则；工具审批（自动/询问/禁止）。</span><span class="lang-en">Input/output rules; tool approval (auto/ask/deny).</span></p></div>
+        <div class="card"><h3><span class="lang-zh">工作流</span><span class="lang-en">Workflows</span></h3><p><span class="lang-zh">多步骤流水线（模型步骤 + 人工确认）。</span><span class="lang-en">Multi-step pipelines (model steps + manual approval).</span></p></div>
+        <div class="card"><h3><span class="lang-zh">本地知识库</span><span class="lang-en">Knowledge base</span></h3><p><span class="lang-zh">导入文档、本地向量检索、注入上下文。</span><span class="lang-en">Import docs, local vector retrieval, inject context.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">自定义工具</span><span class="lang-en">Custom tools</span></h3><p><span class="lang-zh">无代码创建 HTTP 请求或本地命令工具。</span><span class="lang-en">No-code HTTP request or local-command tools.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">图片 OCR</span><span class="lang-en">Image OCR</span></h3><p><span class="lang-zh">粘贴图片可离线提取文字。</span><span class="lang-en">Paste images for offline OCR.</span></p></div>
+        <div class="card"><h3><span class="lang-zh">中英双语</span><span class="lang-en">Bilingual</span></h3><p><span class="lang-zh">界面、提示词、内置内容均随语言切换。</span><span class="lang-en">UI, prompts and built-in content follow the language.</span></p></div>
       </div>
     </section>
 
     <section>
-      <h2>界面预览</h2>
-      <p class="placeholder">点击图片可放大查看。</p>
+      <h2><span class="lang-zh">界面预览</span><span class="lang-en">Screenshots</span></h2>
+      <p class="placeholder"><span class="lang-zh">点击图片可放大查看。</span><span class="lang-en">Click an image to enlarge.</span></p>
       <div class="shots">
-        <button class="shot" type="button" data-full="assets/screenshot-chat.png">
-          <img src="assets/screenshot-chat.png" alt="对话界面" />
-        </button>
-        <button class="shot" type="button" data-full="assets/screenshot-search.png">
-          <img src="assets/screenshot-search.png" alt="联网搜索" />
-        </button>
-        <button class="shot" type="button" data-full="assets/screenshot-settings.png">
-          <img src="assets/screenshot-settings.png" alt="设置" />
-        </button>
+        <button class="shot" type="button" data-full="assets/screenshot-chat.png"><img src="assets/screenshot-chat.png" alt="Chat" /></button>
+        <button class="shot" type="button" data-full="assets/screenshot-search.png"><img src="assets/screenshot-search.png" alt="Web search" /></button>
+        <button class="shot" type="button" data-full="assets/screenshot-settings.png"><img src="assets/screenshot-settings.png" alt="Settings" /></button>
       </div>
     </section>
 
-    <section>
-      <h2>安装说明</h2>
+    <section id="download">
+      <h2><span class="lang-zh">下载与安装</span><span class="lang-en">Download & Install</span></h2>
       <ol class="steps">
-        <li>从 <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> 按芯片下载：
-          Apple 芯片选 <code>Verba-x.y.z-arm64.dmg</code>，Intel 选 <code>Verba-x.y.z-intel.dmg</code>。</li>
-        <li>打开 DMG，将「知言」拖入「应用程序」。</li>
-        <li>首次打开若被系统拦截（未公证），请 <strong>右键点击「知言」→ 打开</strong>，或在终端执行
-          <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>。</li>
+        <li><span class="lang-zh">从 <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> 按芯片下载：Apple 芯片选 <code>Verba-x.y.z-arm64.dmg</code>，Intel 选 <code>Verba-x.y.z-intel.dmg</code>。</span><span class="lang-en">Download from <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> by chip: Apple silicon → <code>Verba-x.y.z-arm64.dmg</code>, Intel → <code>Verba-x.y.z-intel.dmg</code>.</span></li>
+        <li><span class="lang-zh">打开 DMG，将「知言」拖入「应用程序」。</span><span class="lang-en">Open the DMG and drag "知言 (Verba)" into Applications.</span></li>
+        <li><span class="lang-zh">首次打开若被系统拦截（未公证），请 <strong>右键点击「知言」→ 打开</strong>，或在终端执行 <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>。</span><span class="lang-en">If blocked on first launch (not notarized), <strong>right-click "知言" → Open</strong>, or run <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>.</span></li>
       </ol>
     </section>
 
+
+    <section>
+      <h2><span class="lang-zh">数据与隐私</span><span class="lang-en">Data & Privacy</span></h2>
+      <ul>
+        <li><span class="lang-zh"><b>API Key</b> 存于系统钥匙串，不写入配置文件。</span><span class="lang-en"><b>API keys</b> live in the Keychain, not in config files.</span></li>
+        <li><span class="lang-zh"><b>对话与配置</b> 存于 <code>~/Library/Application Support/com.verba.verba/</code>。</span><span class="lang-en"><b>Chats & settings</b> in <code>~/Library/Application Support/com.verba.verba/</code>.</span></li>
+        <li><span class="lang-zh">所有请求直连你配置的服务商；应用不收集、不上传数据。</span><span class="lang-en">Requests go directly to your provider; nothing is collected or uploaded.</span></li>
+      </ul>
+    </section>
+
     <section class="starry">
-      <h2>内置搜索 starry</h2>
+      <h2><span class="lang-zh">内置搜索 starry</span><span class="lang-en">Built-in search: starry</span></h2>
       <p>
-        知言内置的本地搜索运行时 <a href="https://weihxa-io.github.io/starry/">starry（繁星）</a>，
-        免配置即可联网检索。<a href="https://github.com/weihxa-io/starry">了解 starry →</a>
+        <span class="lang-zh">知言内置的本地搜索运行时 <a href="https://weihxa-io.github.io/starry/">starry（繁星）</a>，免配置即可联网检索。<a href="https://github.com/weihxa-io/starry">了解 starry →</a></span>
+        <span class="lang-en"><a href="https://weihxa-io.github.io/starry/">starry</a>, the local search runtime shipped with Verba — web search with no setup. <a href="https://github.com/weihxa-io/starry">Learn more →</a></span>
       </p>
+    </section>
+
+    <section>
+      <h2><span class="lang-zh">常见问题</span><span class="lang-en">FAQ</span></h2>
+      <ul>
+        <li><span class="lang-zh"><b>提示未配置模型 / API Key？</b> 先在「设置」添加服务商与模型并填写 Key。</span><span class="lang-en"><b>"No model / API key configured"?</b> Add a provider and model in Settings and fill in the key.</span></li>
+        <li><span class="lang-zh"><b>内置搜索第一次较慢？</b> 首次会启动本地搜索运行时，之后复用。</span><span class="lang-en"><b>Built-in search slow first time?</b> The local runtime starts once, then is reused.</span></li>
+        <li><span class="lang-zh"><b>如何反馈问题？</b> 到 <a href="https://github.com/weihxa-io/Verba/issues">Issues</a> 提交，并附上导出诊断日志文件。</span><span class="lang-en"><b>How to report issues?</b> Open an <a href="https://github.com/weihxa-io/Verba/issues">Issue</a> with the exported diagnostic log.</span></li>
+      </ul>
     </section>
   </main>
 
   <footer>
-    <p>© 2026 weihxa-io · MIT License · <a href="https://github.com/weihxa-io/Verba">GitHub</a></p>
+    <p>© 2026 weihxa-io · MIT License · <a href="https://github.com/weihxa-io/Verba">GitHub</a> · <a href="https://github.com/weihxa-io/starry">starry</a></p>
   </footer>
 
   <div class="lightbox" id="lightbox" hidden>
-    <img id="lightbox-img" src="" alt="预览" />
+    <img id="lightbox-img" src="" alt="preview" />
   </div>
 
   <script>
     (function () {
+      // ---- language switch ----
+      var root = document.documentElement;
+      function applyLang(lang) {
+        root.setAttribute('data-lang', lang === 'en' ? 'en' : 'zh');
+        root.setAttribute('lang', lang === 'en' ? 'en' : 'zh-CN');
+        try { localStorage.setItem('verba-lang', lang); } catch (e) {}
+        document.querySelectorAll('[data-setlang]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-setlang') === (lang === 'en' ? 'en' : 'zh'));
+        });
+      }
+      var saved = null;
+      try { saved = localStorage.getItem('verba-lang'); } catch (e) {}
+      if (!saved) { saved = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'; }
+      applyLang(saved);
+      document.querySelectorAll('[data-setlang]').forEach(function (b) {
+        b.addEventListener('click', function () { applyLang(b.getAttribute('data-setlang')); });
+      });
+
+      // ---- lightbox ----
       var lightbox = document.getElementById('lightbox');
       var lightboxImg = document.getElementById('lightbox-img');
-
       function open(src, alt) {
-        lightboxImg.src = src;
-        lightboxImg.alt = alt || '预览';
-        lightbox.hidden = false;
-        document.body.style.overflow = 'hidden';
+        lightboxImg.src = src; lightboxImg.alt = alt || 'preview';
+        lightbox.hidden = false; document.body.style.overflow = 'hidden';
       }
-
-      function close() {
-        lightbox.hidden = true;
-        lightboxImg.src = '';
-        document.body.style.overflow = '';
-      }
-
+      function close() { lightbox.hidden = true; lightboxImg.src = ''; document.body.style.overflow = ''; }
       document.querySelectorAll('.shot').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var img = btn.querySelector('img');
           open(btn.dataset.full || img.src, img ? img.alt : '');
         });
       });
-
       lightbox.addEventListener('click', close);
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !lightbox.hidden) close();
-      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lightbox.hidden) close(); });
     })();
   </script>
 </body>

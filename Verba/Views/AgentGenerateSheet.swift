@@ -21,7 +21,7 @@ struct AgentGenerateSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "person.badge.plus")
-                Text("从会话生成智能体").font(.headline)
+                Text(L("从会话生成智能体")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -30,13 +30,13 @@ struct AgentGenerateSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if conversations.conversations.isEmpty {
-                        Text("还没有可用的会话。先发起一段对话，再回来生成智能体。")
+                        Text(L("还没有可用的会话。先发起一段对话，再回来生成智能体。"))
                             .font(AppTheme.Typography.small)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
                     } else {
                         labeled("选择会话") {
                             Picker("", selection: $conversationID) {
-                                Text("请选择").tag(UUID?.none)
+                                Text(L("请选择")).tag(UUID?.none)
                                 ForEach(conversations.conversations) { conversation in
                                     Text(conversation.title).tag(UUID?.some(conversation.id))
                                 }
@@ -46,7 +46,7 @@ struct AgentGenerateSheet: View {
                     }
                     labeled("使用模型") {
                         Picker("", selection: $modelID) {
-                            Text("请选择").tag(UUID?.none)
+                            Text(L("请选择")).tag(UUID?.none)
                             ForEach(chatModels) { model in
                                 Text(model.displayName).tag(UUID?.some(model.id))
                             }
@@ -54,7 +54,7 @@ struct AgentGenerateSheet: View {
                         .labelsHidden()
                     }
                     labeled("侧重点（可选）") {
-                        TextField("例如：把这段对话的角色与方法沉淀成智能体", text: $focus)
+                        TextField(L("例如：把这段对话的角色与方法沉淀成智能体"), text: $focus)
                             .textFieldStyle(.roundedBorder)
                     }
                 }
@@ -63,18 +63,18 @@ struct AgentGenerateSheet: View {
             Divider()
 
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
                 if isGenerating { ProgressView().controlSize(.small) }
-                Button("生成") { generate() }
+                Button(L("生成")) { generate() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canGenerate)
             }
             .padding(14)
         }
         .frame(width: 520, height: 400)
-        .alert("生成失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("生成失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
@@ -82,7 +82,7 @@ struct AgentGenerateSheet: View {
 
     private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }
@@ -95,9 +95,9 @@ struct AgentGenerateSheet: View {
               let model = models.model(for: modelID),
               let provider = models.provider(for: model.providerID) else { return }
         let key = models.getKey(for: provider) ?? ""
-        guard !key.isEmpty else { errorMessage = "该模型的服务商未配置 API Key"; return }
+        guard !key.isEmpty else { errorMessage = L("该模型的服务商未配置 API Key"); return }
         let transcript = Self.transcript(for: conversationID)
-        guard !transcript.isEmpty else { errorMessage = "该会话没有可用于生成的内容"; return }
+        guard !transcript.isEmpty else { errorMessage = L("该会话没有可用于生成的内容"); return }
 
         isGenerating = true
         let baseURL = ModelsStore.chatEndpoint(for: provider)
@@ -117,7 +117,7 @@ struct AgentGenerateSheet: View {
                 isGenerating = false
                 let draft = Self.parse(output, validTools: Set(toolHints), validSkills: Set(skillHints))
                 guard !draft.name.isEmpty || !draft.systemPrompt.isEmpty else {
-                    errorMessage = "模型未返回有效内容，请重试或换一个模型"
+                    errorMessage = L("模型未返回有效内容，请重试或换一个模型")
                     return
                 }
                 onGenerated(draft)
@@ -136,7 +136,7 @@ struct AgentGenerateSheet: View {
             .filter { $0.role == .user || $0.role == .assistant }
             .filter { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         let text = messages.map { message -> String in
-            let role = message.role == .user ? "用户" : "助手"
+            let role = message.role == .user ? L("用户") : L("助手")
             let content = message.content.count > 2000 ? String(message.content.prefix(2000)) + "…" : message.content
             return "\(role)：\(content)"
         }.joined(separator: "\n\n")
@@ -189,10 +189,10 @@ struct AgentGenerateSheet: View {
             draft.delegation = (object["delegation"] as? Bool) ?? false
         } else {
             // 解析失败：整段作为提示词
-            draft.name = "从会话生成"
+            draft.name = L("从会话生成")
             draft.systemPrompt = text
         }
-        if draft.name.isEmpty { draft.name = "从会话生成" }
+        if draft.name.isEmpty { draft.name = L("从会话生成") }
         return draft
     }
 

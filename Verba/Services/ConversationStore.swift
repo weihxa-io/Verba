@@ -62,7 +62,7 @@ final class ConversationStore: ObservableObject {
 
     @discardableResult
     func create(kind: ConversationKind, modelConfigID: UUID) -> UUID {
-        let conversation = Conversation(kind: kind, modelConfigID: modelConfigID)
+        let conversation = Conversation(title: L("新对话"), kind: kind, modelConfigID: modelConfigID)
         conversations.insert(conversation, at: 0)
         selectedID = conversation.id
         scheduleSave()
@@ -107,7 +107,8 @@ final class ConversationStore: ObservableObject {
         conversations[index].messages.append(contentsOf: messages)
         conversations[index].updatedAt = Date()
 
-        if conversations[index].title == "新对话",
+        let defaultTitle = conversations[index].title == "新对话" || conversations[index].title == L("新对话")
+        if defaultTitle,
            let firstUser = conversations[index].messages.first(where: { $0.role == .user }) {
             let prefix = String(firstUser.content.prefix(20))
             if !prefix.isEmpty {

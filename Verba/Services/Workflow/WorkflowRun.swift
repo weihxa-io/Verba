@@ -6,8 +6,8 @@ enum WorkflowError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noModel: return "没有可用模型：请在工作流里指定默认模型，或先配置一个对话模型。"
-        case .noKey: return "所选模型的服务商未配置 API Key。"
+        case .noModel: return L("没有可用模型：请在工作流里指定默认模型，或先配置一个对话模型。")
+        case .noKey: return L("所选模型的服务商未配置 API Key。")
         }
     }
 }
@@ -112,27 +112,29 @@ final class WorkflowRun: ObservableObject {
     func runInline(_ workflow: Workflow, input: String,
                    report: @MainActor @Sendable (String?) -> Void = { _ in }) async -> String {
         let active = workflow.steps.filter { $0.enabled }
-        guard !active.isEmpty else { return "（该工作流没有启用的步骤）" }
+        guard !active.isEmpty else { return L("（该工作流没有启用的步骤）") }
         var prev = ""
         for step in active {
             if Task.isCancelled { break }
             switch step.kind {
             case .approval:
-                await report("等待确认：\(step.title.isEmpty ? "人工确认" : step.title)")
+                let stepTitle = step.title.isEmpty ? L("人工确认") : step.title
+                await report(String(format: L("等待确认：%@"), stepTitle))
                 let allowed = await ToolConfirmation.shared.request(
-                    title: "工作流确认",
-                    message: "工作流《\(workflow.name)》步骤：\(step.title)\n\n\(step.prompt.isEmpty ? "上一阶段输出已就绪，是否继续？" : step.prompt)",
-                    confirmTitle: "继续"
+                    title: L("工作流确认"),
+                    message: String(format: L("工作流《%@》步骤：%@\n\n%@"), workflow.name, step.title,
+                                    step.prompt.isEmpty ? L("上一阶段输出已就绪，是否继续？") : step.prompt),
+                    confirmTitle: L("继续")
                 )
-                if !allowed { await report(nil); return prev.isEmpty ? "（已取消）" : prev }
+                if !allowed { await report(nil); return prev.isEmpty ? L("（已取消）") : prev }
             case .llm:
-                await report("工作流《\(workflow.name)》· \(step.title.isEmpty ? "模型步骤" : step.title)")
+                await report(String(format: L("工作流《%@》· %@"), workflow.name, step.title.isEmpty ? L("模型步骤") : step.title))
                 do {
                     prev = try await runLLMStep(step: step, workflow: workflow, input: input, prev: prev)
                 } catch {
                     let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                     await report(nil)
-                    return prev.isEmpty ? "工作流失败：\(message)" : "\(prev)\n\n（后续步骤失败：\(message)）"
+                    return prev.isEmpty ? String(format: L("工作流失败：%@"), message) : String(format: L("%@\n\n（后续步骤失败：%@）"), prev, message)
                 }
             }
         }

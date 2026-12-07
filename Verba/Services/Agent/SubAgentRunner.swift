@@ -9,11 +9,22 @@ enum SubAgentRunner {
     /// 子代理单次运行内工具调用总数上限
     private static let maxToolCalls = 8
 
-    private static let systemPrompt = """
+    private static var systemPrompt: String {
+        AppLanguage.shared.isEnglish ? systemPromptEN : systemPromptZH
+    }
+
+    private static let systemPromptZH = """
     你是一个子代理，负责完成分配给它的子任务。请：
     - 必要时调用可用工具（联网搜索/网页抓取等）获取信息，不要凭空编造事实。
     - 面向完成子任务组织材料，忽略与子任务无关的内容。
     - 最终用简洁的中文给出结论性回答（可以是要点列表），不要复述你的过程。
+    """
+
+    private static let systemPromptEN = """
+    You are a sub-agent responsible for completing the assigned subtask. Please:
+    - Call available tools (web search / fetch, etc.) when needed to obtain information; do not fabricate facts.
+    - Organize material toward completing the subtask; ignore unrelated content.
+    - Finally give a concise, conclusive answer (a bullet list is fine); do not narrate your process.
     """
 
     /// 执行子代理任务；失败或取消也返回可读文本，绝不抛出。
@@ -55,7 +66,7 @@ enum SubAgentRunner {
                 return "（子代理已取消）"
             } catch {
                 let message = content.isEmpty
-                    ? "子代理出错：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+                    ? String(format: L("子代理出错：%@"), (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
                     : content
                 return message
             }
@@ -71,14 +82,14 @@ enum SubAgentRunner {
                 if Task.isCancelled { return "（子代理已取消）" }
                 let result = await BuiltinToolRegistry.execute(
                     call,
-                    report: { status in report(status.map { "子代理：\($0)" }) },
+                    report: { status in report(status.map { String(format: L("子代理：%@"), $0) }) },
                     contextLimit: model.maxContextCharacters
                 )
                 messages.append(Message(role: .tool, content: result, toolCallID: call.id, name: call.name))
                 toolCallCount += 1
             }
             if toolCallCount >= maxToolCalls {
-                return "（子代理达到工具调用上限，基于现有信息作答）\n\n\(content)"
+                return String(format: L("（子代理达到工具调用上限，基于现有信息作答）\n\n%@"), content)
             }
         }
         return "（子代理达到步数上限，未能完成）"

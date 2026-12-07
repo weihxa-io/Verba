@@ -13,9 +13,9 @@ enum PasteTruncationMode: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .head: return "取开头"
-        case .tail: return "取末尾"
-        case .both: return "开头+末尾"
+        case .head: return L("取开头")
+        case .tail: return L("取末尾")
+        case .both: return L("开头+末尾")
         }
     }
 
@@ -32,7 +32,7 @@ enum PasteTruncationMode: String, CaseIterable, Identifiable {
             let head = String(text.prefix(half))
             let tail = String(text.suffix(half))
             let omitted = text.count - half * 2
-            return head + "\n\n……（此处省略 \(omitted) 字）……\n\n" + tail
+            return head + String(format: L("\n\n……（此处省略 %d 字）……\n\n"), omitted) + tail
         }
     }
 }

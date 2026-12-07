@@ -3,17 +3,20 @@ import Foundation
 /// 内置工具：运行一个已定义的工作流并返回结果
 struct RunWorkflowTool: BuiltinTool {
     let name = "run_workflow"
-    let displayName = "运行工作流"
+    var displayName: String { L("运行工作流") }
     let defaultsKey = "tools.run_workflow"
     let enabledByDefault = false
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: """
+            description: toolText("""
             运行一个已定义的工作流（多步骤流水线），并返回其最终输出。
             当用户的请求正好匹配某个工作流时调用，传入工作流名称与输入内容。
-            """,
+            """, """
+            Run a defined workflow (a multi-step pipeline) and return its final output. Call it when the user's request
+            matches a workflow, passing the workflow name and the input.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -40,10 +43,10 @@ struct RunWorkflowTool: BuiltinTool {
         let all = await MainActor.run { WorkflowStore.shared.allWorkflows }
         guard let workflow = all.first(where: { $0.name == workflowName })
                 ?? all.first(where: { $0.name.contains(workflowName) }) else {
-            return "未找到工作流：\(workflowName)。可用的工作流：\(all.map(\.name).joined(separator: "、"))"
+            return String(format: L("未找到工作流：%@。可用的工作流：%@"), workflowName, all.map(\.name).joined(separator: "、"))
         }
         let run = await WorkflowRun()
         let output = await run.runInline(workflow, input: input, report: report)
-        return "工作流《\(workflow.name)》的输出：\n\n\(output.isEmpty ? "(空)" : output)"
+        return String(format: L("工作流《%@》的输出：\n\n%@"), workflow.name, output.isEmpty ? L("(空)") : output)
     }
 }

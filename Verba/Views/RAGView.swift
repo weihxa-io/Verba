@@ -17,18 +17,18 @@ struct RAGView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Text("本地知识库").font(.headline)
+            Text(L("本地知识库")).font(.headline)
             Spacer()
             Button {
                 addDocuments()
             } label: {
-                Label("添加文档", systemImage: "plus")
+                Label(L("添加文档"), systemImage: "plus")
             }
             .disabled(store.embeddingModels.isEmpty)
             Button(role: .destructive) {
                 store.clear()
             } label: {
-                Label("清空", systemImage: "trash")
+                Label(L("清空"), systemImage: "trash")
             }
             .disabled(store.chunks.isEmpty)
         }
@@ -37,13 +37,13 @@ struct RAGView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Toggle("启用本地知识库（检索后注入上下文）", isOn: $store.isEnabled)
+            Toggle(L("启用本地知识库（检索后注入上下文）"), isOn: $store.isEnabled)
 
             HStack {
-                Text("向量模型").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                Text(L("向量模型")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                 Spacer()
                 Picker("", selection: $store.embeddingModelID) {
-                    Text("未选择").tag(UUID?.none)
+                    Text(L("未选择")).tag(UUID?.none)
                     ForEach(store.embeddingModels) { model in
                         Text(model.displayName).tag(UUID?.some(model.id))
                     }
@@ -53,7 +53,7 @@ struct RAGView: View {
             }
 
             if store.embeddingModels.isEmpty {
-                Text("还没有「向量」类型的模型：请到「设置 → 模型」新增一个，类型选「向量」，并填写其服务商的 API Key。")
+                Text(L("还没有「向量」类型的模型：请到「设置 → 模型」新增一个，类型选「向量」，并填写其服务商的 API Key。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.danger)
             }
@@ -61,7 +61,7 @@ struct RAGView: View {
             if store.isIndexing {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("正在嵌入…").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                    Text(L("正在嵌入…")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                 }
             }
             if let message = store.statusMessage {
@@ -69,11 +69,11 @@ struct RAGView: View {
             }
 
             if store.sourceSummaries.isEmpty {
-                Text("知识库为空。点「添加文档」导入文本文件（txt/md 等），将自动分块并嵌入。")
+                Text(L("知识库为空。点「添加文档」导入文本文件（txt/md 等），将自动分块并嵌入。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             } else {
-                Text("已索引 \(store.sourceSummaries.count) 个文档 · \(store.chunks.count) 段")
+                Text(String(format: L("已索引 %d 个文档 · %d 段"), store.sourceSummaries.count, store.chunks.count))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                 List {
@@ -82,7 +82,7 @@ struct RAGView: View {
                             Image(systemName: "doc.text").foregroundStyle(AppTheme.Colors.secondaryText)
                             Text(item.source).font(AppTheme.Typography.body)
                             Spacer()
-                            Text("\(item.count) 段").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                            Text(String(format: L("%d 段"), item.count)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                             Button {
                                 store.remove(source: item.source)
                             } label: {

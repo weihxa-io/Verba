@@ -32,8 +32,8 @@ struct SkillManagerView: View {
                 editorMode = EditorMode(existing: nil, draft: draft)
             }
         }
-        .alert("操作失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("操作失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
@@ -43,37 +43,37 @@ struct SkillManagerView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            TextField("搜索技能", text: $search)
+            TextField(L("搜索技能"), text: $search)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 160)
 
             Spacer()
 
-            Toggle("启用", isOn: $store.isEnabled)
+            Toggle(L("启用"), isOn: $store.isEnabled)
                 .toggleStyle(.switch)
-                .help("关闭后不向模型注入技能目录，也不提供技能工具")
+                .help(L("关闭后不向模型注入技能目录，也不提供技能工具"))
 
-            Toggle("脚本", isOn: $store.allowScripts)
+            Toggle(L("脚本"), isOn: $store.allowScripts)
                 .toggleStyle(.switch)
-                .help("允许模型运行技能脚本（逐次仍需确认）")
+                .help(L("允许模型运行技能脚本（逐次仍需确认）"))
 
             Button {
                 editorMode = EditorMode(existing: nil, draft: SkillDraft())
             } label: {
-                Label("新建", systemImage: "plus")
+                Label(L("新建"), systemImage: "plus")
             }
 
             Button {
                 showingGenerate = true
             } label: {
-                Label("从会话生成", systemImage: "sparkles")
+                Label(L("从会话生成"), systemImage: "sparkles")
             }
 
             Menu {
-                Button("从 SKILL.md 导入…") { importMarkdown() }
-                Button("从文件夹导入…") { importFolder() }
+                Button(L("从 SKILL.md 导入…")) { importMarkdown() }
+                Button(L("从文件夹导入…")) { importFolder() }
             } label: {
-                Label("导入", systemImage: "square.and.arrow.down")
+                Label(L("导入"), systemImage: "square.and.arrow.down")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
@@ -83,14 +83,14 @@ struct SkillManagerView: View {
             } label: {
                 Image(systemName: "arrow.clockwise")
             }
-            .help("重新扫描技能目录")
+            .help(L("重新扫描技能目录"))
 
             Button {
                 openSkillsFolder()
             } label: {
                 Image(systemName: "folder")
             }
-            .help("打开技能目录")
+            .help(L("打开技能目录"))
         }
         .padding(12)
     }
@@ -104,9 +104,9 @@ struct SkillManagerView: View {
                 Image(systemName: "wand.and.stars")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有技能")
+                Text(L("还没有技能"))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("点「新建」手工创建，或「从会话生成」沉淀一个技能。")
+                Text(L("点「新建」手工创建，或「从会话生成」沉淀一个技能。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -114,12 +114,12 @@ struct SkillManagerView: View {
         } else {
             List {
                 if !userSkills.isEmpty {
-                    Section("自定义") {
+                    Section(L("自定义")) {
                         ForEach(userSkills) { row($0) }
                     }
                 }
                 if !builtinSkills.isEmpty {
-                    Section("内置") {
+                    Section(L("内置")) {
                         ForEach(builtinSkills) { row($0) }
                     }
                 }
@@ -160,7 +160,7 @@ struct SkillManagerView: View {
 
             Toggle("", isOn: enabledBinding(for: skill))
                 .labelsHidden()
-                .help(skill.source == .builtin ? "内置技能" : "自定义技能")
+                .help(skill.source == .builtin ? L("内置技能") : L("自定义技能"))
         }
         .padding(.vertical, 2)
     }
@@ -194,7 +194,7 @@ struct SkillManagerView: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "导入该技能文件夹"
+        panel.prompt = L("导入该技能文件夹")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let skill = try SkillWriter.importFolder(from: url)

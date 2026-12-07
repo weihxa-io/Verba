@@ -39,8 +39,9 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           V="${VERSION#v}"
-          NOTES=$'分架构安装包：\n\n- Apple 芯片（M 系列）请下载 **Verba-x.y.z-arm64.dmg**\n- Intel 芯片请下载 **Verba-x.y.z-intel.dmg**\n\n均为 ad-hoc 签名（未公证）。首次打开若被系统拦截：右键点击「知言」→ 打开；或在终端执行：\n```\nxattr -dr com.apple.quarantine /Applications/知言.app\n```'
+          FALLBACK=$'分架构安装包（分架构 / per-arch）：\n\n- Apple 芯片（M 系列）请下载 **Verba-x.y.z-arm64.dmg**\n- Intel 芯片请下载 **Verba-x.y.z-intel.dmg**\n\n均为 ad-hoc 签名（未公证）。首次打开若被系统拦截：右键点击「知言」→ 打开；或在终端执行：\n```\nxattr -dr com.apple.quarantine /Applications/知言.app\n```'
+          if [ -f RELEASE_NOTES.md ]; then NOTES="$(cat RELEASE_NOTES.md)"; else NOTES="$FALLBACK"; fi
           gh release create "v${V}" dist/*.dmg \
-            --title "知言 v${V}" \
+            --title "Verba v${V}" \
             --notes "$NOTES" \
             --target "$GITHUB_SHA"

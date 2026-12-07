@@ -76,7 +76,11 @@ final class SkillStore: ObservableObject {
 
     private func loadSkill(at directory: URL, source: Skill.Source) -> Skill? {
         let fm = FileManager.default
-        let skillFile = directory.appendingPathComponent("SKILL.md")
+        // 按当前语言选择指令文件（英文优先 SKILL.en.md，缺省回退 SKILL.md）
+        var skillFile = directory.appendingPathComponent(AppLanguage.shared.isEnglish ? "SKILL.en.md" : "SKILL.md")
+        if !fm.fileExists(atPath: skillFile.path) {
+            skillFile = directory.appendingPathComponent("SKILL.md")
+        }
         guard let text = try? String(contentsOf: skillFile, encoding: .utf8) else { return nil }
 
         let parsed = SkillFrontmatter.parse(text)
@@ -89,7 +93,7 @@ final class SkillStore: ObservableObject {
                                                      includingPropertiesForKeys: nil,
                                                      options: [.skipsHiddenFiles]) {
             resources = entries.map { $0.lastPathComponent }
-                .filter { $0 != "SKILL.md" && $0 != ".DS_Store" }
+                .filter { $0 != "SKILL.md" && $0 != "SKILL.en.md" && $0 != ".DS_Store" }
                 .sorted()
         }
 
@@ -138,7 +142,8 @@ final class SkillStore: ObservableObject {
         guard isEnabled else { return nil }
         let list = enabledSkills(restrictTo: allowed)
         guard !list.isEmpty else { return nil }
-        var lines = ["可用技能（当任务匹配时，用 load_skill 工具按 id 载入其完整指令后再执行；不要凭空假设技能内容）："]
+        var lines = [toolText("可用技能（当任务匹配时，用 load_skill 工具按 id 载入其完整指令后再执行；不要凭空假设技能内容）：",
+                              "Available skills (when a task matches, load a skill's full instructions with load_skill by id before proceeding; do not assume their content):")]
         for skill in list {
             let desc = skill.description.isEmpty ? skill.name : skill.description
             lines.append("- \(skill.id)：\(desc)")

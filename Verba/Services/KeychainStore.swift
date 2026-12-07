@@ -69,9 +69,9 @@ enum KeychainError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidData:
-            return "无法编码 API Key 数据"
+            return L("无法编码 API Key 数据")
         case .unhandled(let status):
-            return "Keychain 操作失败（状态码 \(status)）"
+            return String(format: L("Keychain 操作失败（状态码 %d）"), Int(status))
         }
     }
 }

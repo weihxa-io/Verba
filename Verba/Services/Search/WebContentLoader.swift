@@ -10,11 +10,11 @@ enum WebContentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "网页地址无效"
+            return L("网页地址无效")
         case .httpStatus(let code):
-            return "正文抓取失败（HTTP \(code)）"
+            return String(format: L("正文抓取失败（HTTP %d）"), code)
         case .empty:
-            return "正文内容为空"
+            return L("正文内容为空")
         }
     }
 }

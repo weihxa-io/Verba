@@ -7,9 +7,9 @@ enum MCPError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notStarted: return "MCP 服务器未启动"
-        case .launchFailed(let d): return "MCP 启动失败：\(d)"
-        case .rpc(let d): return "MCP 调用失败：\(d)"
+        case .notStarted: return L("MCP 服务器未启动")
+        case .launchFailed(let d): return String(format: L("MCP 启动失败：%@"), d)
+        case .rpc(let d): return String(format: L("MCP 调用失败：%@"), d)
         }
     }
 }
@@ -48,7 +48,7 @@ enum MCPParsing {
         }
         let isError = { if case .bool(let e)? = obj["isError"] { return e }; return false }()
         let text = parts.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        return (isError ? "MCP 工具返回错误：\n" : "") + (text.isEmpty ? "(空)" : text)
+        return (isError ? L("MCP 工具返回错误：\n") : "") + (text.isEmpty ? L("(空)") : text)
     }
 }
 
@@ -131,7 +131,7 @@ final class MCPStdioClient: MCPConnection, @unchecked Sendable {
         _ = try await request(method: "initialize", params: .object([
             "protocolVersion": .string("2024-11-05"),
             "capabilities": .object([:]),
-            "clientInfo": .object(["name": .string("知言"), "version": .string("1.0")])
+            "clientInfo": .object(["name": .string("Verba"), "version": .string("1.0")])
         ]))
         try sendNotification(method: "notifications/initialized", params: nil)
     }

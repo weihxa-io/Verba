@@ -133,8 +133,8 @@ final class ConversationGeneration: ObservableObject {
                                       truncation: PasteTruncationMode? = nil) {
         var block = ""
         if let fileName {
-            let suffix = truncation.map { "（已截断·\($0.displayName)）" } ?? ""
-            block = "【文件：\(fileName)\(suffix)】\n\(text)\n\n"
+            let suffix = truncation.map { String(format: L("（已截断·%@）"), $0.displayName) } ?? ""
+            block = String(format: L("【文件：%@%@】\n%@\n\n"), fileName, suffix, text)
         } else {
             block = text + "\n\n"
         }

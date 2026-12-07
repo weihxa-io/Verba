@@ -8,12 +8,12 @@ enum LLMServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "请求地址无效，请在设置中检查 Base URL"
+            return L("请求地址无效，请在设置中检查 Base URL")
         case .missingAPIKey:
-            return "未配置 API Key，请在设置中填写并保存"
+            return L("未配置 API Key，请在设置中填写并保存")
         case .httpStatus(let code, let body):
             let detail = body.isEmpty ? "" : "：\(body)"
-            return "服务器返回错误（HTTP \(code)）\(detail)"
+            return String(format: L("服务器返回错误（HTTP %d）%@"), code, detail)
         }
     }
 }
@@ -28,7 +28,11 @@ struct LLMService {
 
     /// 模型支持工具时注入的应用层规范，约束模型如何组织工具结果。
     /// 与用户在设置中填写的 systemPrompt 拼接为同一条 system message。
-    static let toolUsageInstruction = """
+    static var toolUsageInstruction: String {
+        AppLanguage.shared.isEnglish ? toolUsageInstructionEN : toolUsageInstructionZH
+    }
+
+    private static let toolUsageInstructionZH = """
     你可以在需要时调用提供的工具来获取信息或完成计算：
     - 工具返回的结果仅作为参考资料，你必须用自己的话组织回答，不要直接复制粘贴工具结果的标题、URL 或原始内容
     - 引用网页信息时可以用 [1] [2] 这样的上标标注来源，但必须融入自然句子中
@@ -38,13 +42,35 @@ struct LLMService {
     - 联网搜索要克制：同一问题最多搜索 1–2 次，拿到结果后应直接作答，不要反复检索或更换措辞重复搜索；已有信息足够时不要再调用工具
     """
 
+    private static let toolUsageInstructionEN = """
+    You may call the provided tools when needed to obtain information or perform calculations:
+    - Tool results are reference material only. Always answer in your own words; do not paste tool titles, URLs, or raw content directly.
+    - When citing web sources you may mark them with superscripts like [1] [2], but they must be woven into natural sentences.
+    - If a tool result is irrelevant or empty, tell the user honestly; do not fabricate.
+    - If results clearly contradict each other, point out the contradiction instead of selectively quoting.
+    - Only call tools when truly necessary; answer casual chat and common-knowledge questions directly.
+    - Be restrained with web search: search the same question at most 1–2 times, then answer with what you have; do not repeatedly search or rephrase. Stop calling tools once you have enough information.
+    """
+
     /// 智能体模式下的额外规范：先规划、按需委派子代理、保持进度可见。
-    static let agentInstruction = """
+    static var agentInstruction: String {
+        AppLanguage.shared.isEnglish ? agentInstructionEN : agentInstructionZH
+    }
+
+    private static let agentInstructionZH = """
     你现在处于「智能体模式」，可以更主动地拆解并完成复杂任务：
     - 面对多步骤任务，先用 todo_write 列出计划，并在推进中随时更新每条状态（一次传入完整清单）。
     - 需要多步检索、多来源调研，或相对独立的子任务时，用 delegate 委派给子代理，再综合其结果。
     - 始终以解决用户的最终目标为准；完成后再给出面向用户的完整回答（不要把内部计划或工具原始输出直接当作回答）。
     - 简单问题（闲聊、常识、一句话可答）直接回答，无需规划或委派。
+    """
+
+    private static let agentInstructionEN = """
+    You are now in "agent mode" and may proactively break down and complete complex tasks:
+    - For multi-step tasks, first list a plan with todo_write and keep each item's status updated as you go (pass the full list each time).
+    - For multi-step retrieval, multi-source research, or relatively independent subtasks, delegate to a sub-agent using delegate, then synthesize its results.
+    - Always aim to solve the user's ultimate goal; when done, give a complete user-facing answer (do not treat internal plans or raw tool output as the answer).
+    - Answer simple questions (chit-chat, common knowledge, one-liners) directly—no planning or delegation needed.
     """
 
     private static let session: URLSession = {

@@ -12,10 +12,14 @@ enum AgentTools {
     static var handoffDefinition: ToolDefinition {
         ToolDefinition(
             name: handoffName,
-            description: """
+            description: toolText("""
             把当前任务交接给另一个更合适的智能体来继续。当你判断另一个智能体的专长更匹配当前任务时调用，
             传入其「名称」。交接后由对方接手，你不必再重复已经完成的工作。
-            """,
+            """, """
+            Hand off the current task to another, better-suited agent. Call it when another agent's expertise fits the
+            task better, passing that agent's name. After the handoff the other agent takes over; do not repeat work
+            already done.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -38,10 +42,14 @@ enum AgentTools {
     static var todoWriteDefinition: ToolDefinition {
         ToolDefinition(
             name: todoWriteName,
-            description: """
+            description: toolText("""
             维护当前任务的待办清单（计划）。当任务包含多个步骤、或需要持续跟踪进度时，先调用本工具列出计划，
             并在推进过程中随时更新每条的状态。每次调用请传入「完整的清单」（整体覆盖旧值），而不是只传增量。
-            """,
+            """, """
+            Maintain a todo list (plan) for the current task. When a task has multiple steps or needs progress tracking,
+            first call this tool to lay out the plan, and update each item's status as you proceed. Pass the COMPLETE list
+            each time (it fully overwrites the previous one), not just the delta.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -97,11 +105,16 @@ enum AgentTools {
     static var delegateDefinition: ToolDefinition {
         ToolDefinition(
             name: delegateName,
-            description: """
+            description: toolText("""
             把一段相对独立的子任务委派给一个「子代理」完成。子代理拥有自己的上下文与工具（联网搜索、网页抓取等），
             适合：需要多步检索、多来源调研，或与主任务相对独立的子任务。请传入清晰、自包含的 task 描述；
             子代理会返回一段结论文本，你再据此继续。不要用它处理一句话即可回答的问题。
-            """,
+            """, """
+            Delegate a relatively independent subtask to a sub-agent. The sub-agent has its own context and tools
+            (web search, fetch, etc.). Suitable for multi-step retrieval, multi-source research, or subtasks fairly
+            independent from the main task. Pass a clear, self-contained task description; the sub-agent returns a
+            conclusion you can build on. Do not use it for one-sentence questions.
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([

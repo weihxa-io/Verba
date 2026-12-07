@@ -3,14 +3,15 @@ import Foundation
 /// 内置工具：单位换算。覆盖长度、重量、温度，以及货币换算（走实时汇率）。
 struct UnitConvertTool: BuiltinTool {
     let name = "unit_convert"
-    let displayName = "单位换算"
+    var displayName: String { L("单位换算") }
     let defaultsKey = "tools.unit_convert"
     let enabledByDefault = true
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: "当需要进行单位换算时调用。支持长度（m/km/cm/mm/mi/yd/ft/in）、重量（g/kg/mg/t/lb/oz）、温度（c/f/k），以及常见货币代码（如 USD/CNY/EUR/JPY）之间的换算。",
+            description: toolText("当需要进行单位换算时调用。支持长度（m/km/cm/mm/mi/yd/ft/in）、重量（g/kg/mg/t/lb/oz）、温度（c/f/k），以及常见货币代码（如 USD/CNY/EUR/JPY）之间的换算。",
+                                 "Call this tool to convert units. Supports length (m/km/cm/mm/mi/yd/ft/in), weight (g/kg/mg/t/lb/oz), temperature (c/f/k), and common currency codes (e.g., USD/CNY/EUR/JPY)."),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -58,28 +59,28 @@ struct UnitConvertTool: BuiltinTool {
     func execute(arguments: String,
                  report: @MainActor @Sendable (String?) -> Void) async -> String {
         guard let value = ToolArguments.double(arguments, "value") else {
-            return "换算失败：数值参数无效"
+            return toolText("换算失败：数值参数无效", "Conversion failed: invalid value")
         }
         guard let fromRaw = ToolArguments.string(arguments, "from"),
               let toRaw = ToolArguments.string(arguments, "to") else {
-            return "换算失败：缺少单位参数"
+            return toolText("换算失败：缺少单位参数", "Conversion failed: missing unit")
         }
         let from = fromRaw.lowercased()
         let to = toRaw.lowercased()
 
         if let result = Self.convertLinear(value, from: from, to: to, table: Self.lengthFactors) {
-            return "换算结果：\(Self.format(value)) \(fromRaw) = \(Self.format(result)) \(toRaw)"
+            return String(format: toolText("换算结果：%@ %@ = %@ %@", "Result: %@ %@ = %@ %@"), Self.format(value), fromRaw, Self.format(result), toRaw)
         }
         if let result = Self.convertLinear(value, from: from, to: to, table: Self.weightFactors) {
-            return "换算结果：\(Self.format(value)) \(fromRaw) = \(Self.format(result)) \(toRaw)"
+            return String(format: toolText("换算结果：%@ %@ = %@ %@", "Result: %@ %@ = %@ %@"), Self.format(value), fromRaw, Self.format(result), toRaw)
         }
         if let result = Self.convertTemperature(value, from: from, to: to) {
-            return "换算结果：\(Self.format(value)) \(fromRaw) = \(Self.format(result)) \(toRaw)"
+            return String(format: toolText("换算结果：%@ %@ = %@ %@", "Result: %@ %@ = %@ %@"), Self.format(value), fromRaw, Self.format(result), toRaw)
         }
         if Self.isCurrencyCode(from), Self.isCurrencyCode(to) {
             return await Self.convertCurrency(value, from: fromRaw, to: toRaw)
         }
-        return "换算失败：不支持的单位 \(fromRaw) → \(toRaw)"
+        return String(format: toolText("换算失败：不支持的单位 %@ → %@", "Conversion failed: unsupported units %@ → %@"), fromRaw, toRaw)
     }
 
     /// 同表内线性换算：统一换算到基准再换出
@@ -135,11 +136,11 @@ struct UnitConvertTool: BuiltinTool {
             let result = try await ExchangeRateClient.shared.convert(amount: value,
                                                                      from: from,
                                                                      to: to)
-            return "换算结果：\(format(value)) \(from.uppercased()) = \(format(result)) \(to.uppercased())（汇率可能非实时）"
+            return String(format: toolText("换算结果：%@ %@ = %@ %@（汇率可能非实时）", "Result: %@ %@ = %@ %@ (rate may not be live)"), format(value), from.uppercased(), format(result), to.uppercased())
         } catch let error as ExchangeRateError {
-            return "换算失败：\(error.errorDescription ?? "未知错误")"
+            return String(format: toolText("换算失败：%@", "Conversion failed: %@"), error.errorDescription ?? L("未知错误"))
         } catch {
-            return "换算失败：\(error.localizedDescription)"
+            return String(format: toolText("换算失败：%@", "Conversion failed: %@"), error.localizedDescription)
         }
     }
 

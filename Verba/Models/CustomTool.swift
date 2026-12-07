@@ -9,8 +9,8 @@ enum CustomToolKind: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .http: return "HTTP 请求"
-        case .shell: return "本地命令"
+        case .http: return L("HTTP 请求")
+        case .shell: return L("本地命令")
         }
     }
 }

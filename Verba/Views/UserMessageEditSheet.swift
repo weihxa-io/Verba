@@ -22,7 +22,7 @@ struct UserMessageEditSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "square.and.pencil")
-                Text("编辑消息").font(.headline)
+                Text(L("编辑消息")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -36,7 +36,7 @@ struct UserMessageEditSheet: View {
                         RoundedRectangle(cornerRadius: 6)
                             .strokeBorder(AppTheme.Colors.separator, lineWidth: 1)
                     )
-                Text("将作为新消息追加到对话末尾并重新生成。")
+                Text(L("将作为新消息追加到对话末尾并重新生成。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -44,9 +44,9 @@ struct UserMessageEditSheet: View {
 
             Divider()
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
-                Button("重新发送") {
+                Button(L("重新发送")) {
                     onSubmit(text)
                     dismiss()
                 }

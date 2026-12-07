@@ -24,7 +24,7 @@ final class ImageViewModel: ObservableObject {
 
         guard let model = models.model(for: conversation.modelConfigID),
               model.kind == .image else {
-            errorMessage = "当前模型已失效，请在下方切换一个可用模型"
+            errorMessage = L("当前模型已失效，请在下方切换一个可用模型")
             return
         }
 
@@ -47,7 +47,7 @@ final class ImageViewModel: ObservableObject {
         guard let conversation = store.conversations.first(where: { $0.id == conversationID }),
               let model = models.model(for: conversation.modelConfigID),
               model.kind == .image else {
-            errorMessage = "当前模型已失效，请在下方切换一个可用模型"
+            errorMessage = L("当前模型已失效，请在下方切换一个可用模型")
             return
         }
         guard let mi = conversation.messages.firstIndex(where: { $0.id == assistantID }),
@@ -97,7 +97,7 @@ final class ImageViewModel: ObservableObject {
                                  conversationID: UUID,
                                  model: ModelConfig) {
         guard let provider = models.provider(for: model.providerID) else {
-            errorMessage = "当前模型已失效，请在下方切换一个可用模型"
+            errorMessage = L("当前模型已失效，请在下方切换一个可用模型")
             return
         }
         let apiKey = models.getKey(for: provider) ?? ""

@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct VerbaApp: App {
     @Environment(\.openWindow) private var openWindow
+    @StateObject private var appLanguage = AppLanguage.shared
 
     @MainActor
     init() {
@@ -19,6 +20,7 @@ struct VerbaApp: App {
         WindowGroup {
             ChatView()
                 .environmentObject(ModelsStore.shared)
+                .environment(\.locale, appLanguage.resolvedLocale)
                 .task {
                     // 启动检查更新（24h 节流，失败静默）
                     await UpdateChecker.shared.checkOnLaunchIfNeeded()
@@ -34,27 +36,27 @@ struct VerbaApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .appInfo) {
-                Button("关于知言") {
+                Button(L("关于 Verba")) {
                     openWindow(id: "about")
                 }
-                Button("检查更新…") {
+                Button(L("检查更新…")) {
                     Task { await UpdateChecker.shared.checkManually() }
                 }
                 Divider()
-                Button("工具管理…") { openWindow(id: "manager", value: "tools") }
-                Button("技能管理…") { openWindow(id: "manager", value: "skills") }
-                Button("智能体管理…") { openWindow(id: "manager", value: "agents") }
-                Button("MCP 服务器…") { openWindow(id: "manager", value: "mcp") }
-                Button("自定义工具…") { openWindow(id: "manager", value: "customtools") }
-                Button("护栏…") { openWindow(id: "manager", value: "guardrails") }
-                Button("工作流…") { openWindow(id: "manager", value: "workflows") }
-                Button("本地知识库…") { openWindow(id: "manager", value: "rag") }
+                Button(L("工具管理…")) { openWindow(id: "manager", value: "tools") }
+                Button(L("技能管理…")) { openWindow(id: "manager", value: "skills") }
+                Button(L("智能体管理…")) { openWindow(id: "manager", value: "agents") }
+                Button(L("MCP 服务器…")) { openWindow(id: "manager", value: "mcp") }
+                Button(L("自定义工具…")) { openWindow(id: "manager", value: "customtools") }
+                Button(L("护栏…")) { openWindow(id: "manager", value: "guardrails") }
+                Button(L("工作流…")) { openWindow(id: "manager", value: "workflows") }
+                Button(L("本地知识库…")) { openWindow(id: "manager", value: "rag") }
             }
             CommandGroup(replacing: .help) {
-                Button("导出诊断日志…") {
+                Button(L("导出诊断日志…")) {
                     LogExporter.export()
                 }
-                Button("打开日志文件夹") {
+                Button(L("打开日志文件夹")) {
                     LogExporter.openLogsFolder()
                 }
             }
@@ -63,21 +65,25 @@ struct VerbaApp: App {
         Settings {
             SettingsView()
                 .environmentObject(ModelsStore.shared)
+                .environment(\.locale, appLanguage.resolvedLocale)
         }
 
-        Window("用量统计", id: "usage") {
+        Window(L("用量统计"), id: "usage") {
             UsageStatsView()
+                .environment(\.locale, appLanguage.resolvedLocale)
         }
         .defaultSize(width: 780, height: 620)
 
-        Window("关于知言", id: "about") {
+        Window(L("关于 Verba"), id: "about") {
             AboutView()
+                .environment(\.locale, appLanguage.resolvedLocale)
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 340, height: 520)
 
-        WindowGroup("管理", id: "manager", for: String.self) { $tab in
+        WindowGroup(L("管理"), id: "manager", for: String.self) { $tab in
             ManagerWindow(tab: tab)
+                .environment(\.locale, appLanguage.resolvedLocale)
         }
         .defaultSize(width: 820, height: 640)
     }

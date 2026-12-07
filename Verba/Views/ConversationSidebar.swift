@@ -34,37 +34,37 @@ struct ConversationSidebar: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(AppTheme.Colors.sidebarBackground.ignoresSafeArea())
-        .navigationTitle("会话")
+        .navigationTitle(L("会话"))
         .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
-        .alert("重命名会话", isPresented: renameAlertBinding) {
-            TextField("标题", text: $renameText)
-            Button("取消", role: .cancel) { renamingID = nil }
-            Button("确定") {
+        .alert(L("重命名会话"), isPresented: renameAlertBinding) {
+            TextField(L("标题"), text: $renameText)
+            Button(L("取消"), role: .cancel) { renamingID = nil }
+            Button(L("确定")) {
                 if let id = renamingID {
                     store.rename(id: id, title: renameText)
                 }
                 renamingID = nil
             }
         }
-        .confirmationDialog("删除对话？", isPresented: deleteConfirmBinding, titleVisibility: .visible) {
-            Button("删除", role: .destructive) {
+        .confirmationDialog(L("删除对话？"), isPresented: deleteConfirmBinding, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
                 if let id = pendingDeleteID {
                     chatVM.removeGeneration(in: id)
                     store.delete(id: id)
                 }
                 pendingDeleteID = nil
             }
-            Button("取消", role: .cancel) { pendingDeleteID = nil }
+            Button(L("取消"), role: .cancel) { pendingDeleteID = nil }
         } message: {
-            Text("此操作无法撤销")
+            Text(L("此操作无法撤销"))
         }
-        .confirmationDialog("删除全部会话？", isPresented: $isDeletingAll, titleVisibility: .visible) {
-            Button("全部删除", role: .destructive) {
+        .confirmationDialog(L("删除全部会话？"), isPresented: $isDeletingAll, titleVisibility: .visible) {
+            Button(L("全部删除"), role: .destructive) {
                 store.deleteAll()
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         } message: {
-            Text("将删除全部 \(store.conversations.count) 个会话，此操作无法撤销")
+            Text(String(format: L("将删除全部 %d 个会话，此操作无法撤销"), store.conversations.count))
         }
     }
 
@@ -78,7 +78,7 @@ struct ConversationSidebar: View {
                 HStack(spacing: 6) {
                     Image(systemName: "trash")
                         .font(.system(size: 11))
-                    Text("删除全部会话")
+                    Text(L("删除全部会话"))
                         .font(AppTheme.Typography.small)
                     Spacer(minLength: 0)
                 }
@@ -88,7 +88,7 @@ struct ConversationSidebar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("删除全部会话")
+            .help(L("删除全部会话"))
         }
     }
 
@@ -99,7 +99,7 @@ struct ConversationSidebar: View {
             Image(systemName: "bubble.left.and.bubble.right")
                 .font(.system(size: 26))
                 .foregroundStyle(.tertiary)
-            Text("暂无会话")
+            Text(L("暂无会话"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }
@@ -143,7 +143,7 @@ struct ConversationSidebar: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(L(title))
             .font(AppTheme.Typography.small)
             .foregroundStyle(AppTheme.Colors.secondaryText)
             .padding(.horizontal, 8)
@@ -184,7 +184,7 @@ struct ConversationSidebar: View {
             .opacity(hovered ? 1 : 0)
             .allowsHitTesting(hovered)
             .animation(AppTheme.AnimatedTokens.quick, value: hovered)
-            .help("删除")
+            .help(L("删除"))
         }
         .padding(.horizontal, 8)
         .frame(height: AppTheme.Spacing.sidebarRowHeight)
@@ -195,11 +195,11 @@ struct ConversationSidebar: View {
         .onHover { hovering in hoveredID = hovering ? conversation.id : nil }
         .help(timestampString(conversation.updatedAt))
         .contextMenu {
-            Button("重命名") {
+            Button(L("重命名")) {
                 renamingID = conversation.id
                 renameText = conversation.title
             }
-            Button("删除", role: .destructive) {
+            Button(L("删除"), role: .destructive) {
                 pendingDeleteID = conversation.id
             }
         }

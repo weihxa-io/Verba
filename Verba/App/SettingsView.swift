@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var models: ModelsStore
     @ObservedObject private var searchConfig: SearchConfigStore
     @ObservedObject private var skillStore = SkillStore.shared
+    @ObservedObject private var appLanguage = AppLanguage.shared
     @Environment(\.openWindow) private var openWindow
 
     @State private var testQuery = "hello world"
@@ -34,6 +35,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            languageSection
             searchSection
             builtinToolsSection
             skillsSection
@@ -67,42 +69,55 @@ struct SettingsView: View {
             }
         }
         .confirmationDialog(
-            "删除服务商？",
+            L("删除服务商？"),
             isPresented: deleteProviderBinding,
             titleVisibility: .visible
         ) {
-            Button("删除", role: .destructive) {
+            Button(L("删除"), role: .destructive) {
                 if let provider = pendingDeleteProvider {
                     models.removeProvider(provider.id)
                 }
                 pendingDeleteProvider = nil
             }
-            Button("取消", role: .cancel) { pendingDeleteProvider = nil }
+            Button(L("取消"), role: .cancel) { pendingDeleteProvider = nil }
         } message: {
-            Text("将同时删除该服务商下的所有模型，并影响正在使用它们的会话。此操作无法撤销。")
+            Text(L("将同时删除该服务商下的所有模型，并影响正在使用它们的会话。此操作无法撤销。"))
         }
         .confirmationDialog(
-            "删除模型？",
+            L("删除模型？"),
             isPresented: deleteModelBinding,
             titleVisibility: .visible
         ) {
-            Button("删除", role: .destructive) {
+            Button(L("删除"), role: .destructive) {
                 if let model = pendingDeleteModel {
                     models.removeModel(model.id)
                 }
                 pendingDeleteModel = nil
             }
-            Button("取消", role: .cancel) { pendingDeleteModel = nil }
+            Button(L("取消"), role: .cancel) { pendingDeleteModel = nil }
         } message: {
-            Text("将影响正在使用该模型的会话。此操作无法撤销。")
+            Text(L("将影响正在使用该模型的会话。此操作无法撤销。"))
+        }
+    }
+
+    // MARK: - 语言
+
+    private var languageSection: some View {
+        Section(L("语言")) {
+            Picker(L("显示语言"), selection: $appLanguage.selection) {
+                Text(L("跟随系统")).tag("system")
+                Text(L("中文")).tag("zh-Hans")
+                Text("English").tag("en")
+            }
+            note(L("可跟随系统，或固定为中文/英文。界面即时切换；菜单栏与应用名在下次启动生效。"))
         }
     }
 
     // MARK: - 联网搜索
 
     private var searchSection: some View {
-        Section("联网搜索") {
-            Picker("搜索服务商", selection: $searchConfig.providerKind) {
+        Section(L("联网搜索")) {
+            Picker(L("搜索服务商"), selection: $searchConfig.providerKind) {
                 ForEach(SearchProviderKind.allCases) { kind in
                     Text(kind.displayName).tag(kind)
                 }
@@ -116,9 +131,9 @@ struct SettingsView: View {
             case .firecrawl:
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        SecureField("填写 Firecrawl API Key", text: $searchConfig.firecrawlAPIKey)
+                        SecureField(L("填写 Firecrawl API Key"), text: $searchConfig.firecrawlAPIKey)
                             .textFieldStyle(.roundedBorder)
-                        Button("获取 Key") {
+                        Button(L("获取 Key")) {
                             if let url = URL(string: "https://firecrawl.dev") {
                                 NSWorkspace.shared.open(url)
                             }
@@ -130,9 +145,9 @@ struct SettingsView: View {
                 note("免配置；部分地区需代理，超时可改用 Bing 或配置系统代理。")
             case .tavily:
                 HStack {
-                    SecureField("填写 Tavily API Key", text: $searchConfig.tavilyAPIKey)
+                    SecureField(L("填写 Tavily API Key"), text: $searchConfig.tavilyAPIKey)
                         .textFieldStyle(.roundedBorder)
-                    Button("获取 Key") {
+                    Button(L("获取 Key")) {
                         if let url = URL(string: "https://tavily.com") {
                             NSWorkspace.shared.open(url)
                         }
@@ -140,13 +155,13 @@ struct SettingsView: View {
                 }
             case .searxng:
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("自建实例地址（需开启 JSON 输出）", text: $searchConfig.searxngBaseURL)
+                    TextField(L("自建实例地址（需开启 JSON 输出）"), text: $searchConfig.searxngBaseURL)
                         .textFieldStyle(.roundedBorder)
                     note("需实例开启 JSON 输出（settings.yml 的 search.formats 含 json）。")
                 }
             case .custom:
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("自定义搜索地址（含 {query}、{count}）", text: $searchConfig.customURLTemplate)
+                    TextField(L("自定义搜索地址（含 {query}、{count}）"), text: $searchConfig.customURLTemplate)
                         .textFieldStyle(.roundedBorder)
                     note("用 {query}/{count} 占位；接口返回 {\"results\":[{\"title\",\"url\",\"content\"}]} JSON。例：http://127.0.0.1:53102/search?q={query}&limit={count}")
                 }
@@ -154,7 +169,7 @@ struct SettingsView: View {
 
             Stepper(value: $searchConfig.resultCount, in: SearchConfigStore.resultCountRange) {
                 HStack {
-                    Text("结果条数")
+                    Text(L("结果条数"))
                     Spacer()
                     Text("\(searchConfig.resultCount)")
                         .monospacedDigit()
@@ -163,7 +178,7 @@ struct SettingsView: View {
             }
             note("每次搜索返回给模型的条数，所有引擎通用。")
 
-            Picker("搜索触发方式", selection: $searchConfig.triggerMode) {
+            Picker(L("搜索触发方式"), selection: $searchConfig.triggerMode) {
                 ForEach(SearchTriggerMode.allCases) { mode in
                     Text(mode.displayName).tag(mode)
                 }
@@ -172,7 +187,7 @@ struct SettingsView: View {
 
             // 内置引擎（starry）已返回正文，隐藏该项避免重复抓取
             if searchConfig.providerKind != .bundled {
-                Toggle("对搜索结果做正文抓取（更慢，但能拿到页面具体内容）", isOn: $fetchBodyEnabled)
+                Toggle(L("对搜索结果做正文抓取（更慢，但能拿到页面具体内容）"), isOn: $fetchBodyEnabled)
             }
 
             searchTestArea
@@ -181,7 +196,7 @@ struct SettingsView: View {
 
     /// 统一的小号说明文字
     private func note(_ text: String) -> some View {
-        Text(text)
+        Text(L(text))
             .font(AppTheme.Typography.small)
             .foregroundStyle(AppTheme.Colors.secondaryText)
     }
@@ -191,12 +206,12 @@ struct SettingsView: View {
         Divider()
 
         HStack {
-            TextField("测试关键词", text: $testQuery)
+            TextField(L("测试关键词"), text: $testQuery)
                 .textFieldStyle(.roundedBorder)
             Button {
                 runTestSearch()
             } label: {
-                Text("测试")
+                Text(L("测试"))
                     .contentShape(Rectangle())
             }
             .disabled(isTesting || searchConfig.providerKind == .none || testQuery.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -206,7 +221,7 @@ struct SettingsView: View {
             HStack(spacing: AppTheme.Spacing.bubbleHorizontal) {
                 ProgressView()
                     .controlSize(.small)
-                Text("搜索中…")
+                Text(L("搜索中…"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
@@ -268,8 +283,8 @@ struct SettingsView: View {
     // MARK: - 内置工具
 
     private var builtinToolsSection: some View {
-        Section("工具") {
-            Button("打开工具管理…") { openWindow(id: "manager", value: "tools") }
+        Section(L("工具")) {
+            Button(L("打开工具管理…")) { openWindow(id: "manager", value: "tools") }
             note("内置 / 自定义 / MCP 工具的开关与审批策略都在「工具管理」里配置。")
         }
     }
@@ -277,11 +292,11 @@ struct SettingsView: View {
     // MARK: - 技能
 
     private var skillsSection: some View {
-        Section("技能") {
-            Toggle("启用智能体技能", isOn: $skillStore.isEnabled)
+        Section(L("技能")) {
+            Toggle(L("启用智能体技能"), isOn: $skillStore.isEnabled)
             if skillStore.isEnabled {
                 if skillStore.skills.isEmpty {
-                    Text("暂无技能")
+                    Text(L("暂无技能"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {
@@ -289,8 +304,8 @@ struct SettingsView: View {
                         Toggle(skill.name, isOn: skillEnabledBinding(for: skill))
                     }
                 }
-                Button("打开技能目录") { openSkillsFolder() }
-                Toggle("允许运行技能脚本（逐次仍需确认）", isOn: $skillStore.allowScripts)
+                Button(L("打开技能目录")) { openSkillsFolder() }
+                Toggle(L("允许运行技能脚本（逐次仍需确认）"), isOn: $skillStore.allowScripts)
                 note("技能是可复用的指令包（SKILL.md）。支持工具调用的模型可自动调用；其他模型可在输入栏手动选择。")
             }
         }
@@ -312,9 +327,9 @@ struct SettingsView: View {
     // MARK: - 服务商
 
     private var providerSection: some View {
-        Section("服务商") {
+        Section(L("服务商")) {
             if models.providers.isEmpty {
-                Text("还没有配置任何服务商")
+                Text(L("还没有配置任何服务商"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             } else {
@@ -325,7 +340,7 @@ struct SettingsView: View {
             Button {
                 showingAddProvider = true
             } label: {
-                Label("添加服务商", systemImage: "plus")
+                Label(L("添加服务商"), systemImage: "plus")
             }
         }
     }
@@ -348,7 +363,7 @@ struct SettingsView: View {
                     Image(systemName: "pencil")
                 }
                 .buttonStyle(.borderless)
-                .help("编辑")
+                .help(L("编辑"))
                 Button {
                     pendingDeleteProvider = provider
                 } label: {
@@ -356,7 +371,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(AppTheme.Colors.danger)
-                .help("删除")
+                .help(L("删除"))
             }
         }
         .contentShape(Rectangle())
@@ -368,9 +383,9 @@ struct SettingsView: View {
     // MARK: - 模型
 
     private var modelSection: some View {
-        Section("模型") {
+        Section(L("模型")) {
             if models.models.isEmpty {
-                Text("还没有配置任何模型")
+                Text(L("还没有配置任何模型"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             } else {
@@ -386,21 +401,21 @@ struct SettingsView: View {
                     }
                 }
             }
-            Picker("摘要模型", selection: summaryModelSelection) {
-                Text("无（跟随会话模型）").tag(UUID?.none)
+            Picker(L("摘要模型"), selection: summaryModelSelection) {
+                Text(L("无（跟随会话模型）")).tag(UUID?.none)
                 ForEach(models.models(for: .chat)) { model in
                     Text(model.displayName).tag(UUID?.some(model.id))
                 }
             }
             .disabled(models.models(for: .chat).isEmpty)
-            Text("用于压缩较早对话（滚动摘要）的模型。不选则使用当前会话模型。")
+            Text(L("用于压缩较早对话（滚动摘要）的模型。不选则使用当前会话模型。"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
 
             Button {
                 showingAddModel = true
             } label: {
-                Label("添加模型", systemImage: "plus")
+                Label(L("添加模型"), systemImage: "plus")
             }
         }
     }
@@ -431,7 +446,7 @@ struct SettingsView: View {
                     Image(systemName: "pencil")
                 }
                 .buttonStyle(.borderless)
-                .help("编辑")
+                .help(L("编辑"))
                 Button {
                     pendingDeleteModel = model
                 } label: {
@@ -439,7 +454,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(AppTheme.Colors.danger)
-                .help("删除")
+                .help(L("删除"))
             }
         }
         .contentShape(Rectangle())
@@ -503,16 +518,16 @@ private struct ProviderEditorSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.messageGap) {
-            Text(existing == nil ? "添加服务商" : "编辑服务商")
+            Text(existing == nil ? L("添加服务商") : L("编辑服务商"))
                 .font(.headline)
 
             Form {
-                TextField("名称", text: $name)
+                TextField(L("名称"), text: $name)
                     .textFieldStyle(.roundedBorder)
                 VStack(alignment: .leading, spacing: 4) {
                     TextField("Base URL", text: $baseURL)
                         .textFieldStyle(.roundedBorder)
-                    Text("只填根地址，如 https://api.openai.com，不要带 /v1/chat/completions")
+                    Text(L("只填根地址，如 https://api.openai.com，不要带 /v1/chat/completions"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(isBaseURLValid || baseURL.isEmpty ? AppTheme.Colors.secondaryText : AppTheme.Colors.danger)
                 }
@@ -537,9 +552,9 @@ private struct ProviderEditorSheet: View {
 
             HStack {
                 Spacer()
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("保存") {
+                Button(L("保存")) {
                     onSave(
                         name.trimmingCharacters(in: .whitespacesAndNewlines),
                         baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -593,44 +608,44 @@ private struct ModelEditorSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.messageGap) {
-            Text(existing == nil ? "添加模型" : "编辑模型")
+            Text(existing == nil ? L("添加模型") : L("编辑模型"))
                 .font(.headline)
 
             if providers.isEmpty {
-                Text("请先添加服务商")
+                Text(L("请先添加服务商"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             } else {
                 Form {
-                    TextField("显示名称", text: $displayName)
+                    TextField(L("显示名称"), text: $displayName)
                         .textFieldStyle(.roundedBorder)
-                    Picker("服务商", selection: $providerID) {
+                    Picker(L("服务商"), selection: $providerID) {
                         ForEach(providers) { provider in
                             Text(provider.name).tag(Optional(provider.id))
                         }
                     }
-                    TextField("模型 ID", text: $modelID)
+                    TextField(L("模型 ID"), text: $modelID)
                         .textFieldStyle(.roundedBorder)
-                    Picker("类型", selection: $kind) {
-                        Text("对话").tag(ModelKind.chat)
-                        Text("图片").tag(ModelKind.image)
-                        Text("向量").tag(ModelKind.embedding)
+                    Picker(L("类型"), selection: $kind) {
+                        Text(L("对话")).tag(ModelKind.chat)
+                        Text(L("图片")).tag(ModelKind.image)
+                        Text(L("向量")).tag(ModelKind.embedding)
                     }
                     .pickerStyle(.segmented)
-                    Toggle("支持工具调用", isOn: $supportsTools)
+                    Toggle(L("支持工具调用"), isOn: $supportsTools)
 
                     if kind == .chat {
-                        Section("生成参数") {
-                            TextField("Temperature", text: $temperatureText, prompt: Text("留空使用服务端默认"))
+                        Section(L("生成参数")) {
+                            TextField("Temperature", text: $temperatureText, prompt: Text(L("留空使用服务端默认")))
                                 .textFieldStyle(.roundedBorder)
-                            TextField("Top P", text: $topPText, prompt: Text("留空使用服务端默认"))
+                            TextField("Top P", text: $topPText, prompt: Text(L("留空使用服务端默认")))
                                 .textFieldStyle(.roundedBorder)
-                            TextField("Max Tokens", text: $maxTokensText, prompt: Text("留空使用服务端默认"))
+                            TextField("Max Tokens", text: $maxTokensText, prompt: Text(L("留空使用服务端默认")))
                                 .textFieldStyle(.roundedBorder)
-                            TextField("最大上下文字符数", text: $maxContextCharactersText)
+                            TextField(L("最大上下文字符数"), text: $maxContextCharactersText)
                                 .textFieldStyle(.roundedBorder)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("系统提示词")
+                                Text(L("系统提示词"))
                                     .font(AppTheme.Typography.small)
                                     .foregroundStyle(AppTheme.Colors.secondaryText)
                                 TextEditor(text: $systemPrompt)
@@ -648,9 +663,9 @@ private struct ModelEditorSheet: View {
 
             HStack {
                 Spacer()
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("保存") {
+                Button(L("保存")) {
                     if let providerID {
                         onSave(buildModel(providerID: providerID))
                     }

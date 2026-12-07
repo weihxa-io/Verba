@@ -1,75 +1,76 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" width="120" alt="知言 Logo" />
+<img src="docs/assets/logo.png" width="120" alt="Verba logo" />
 
 # 知言（Verba）
 
-**原生 macOS 大模型对话客户端**
+**原生 macOS 大模型对话客户端 · Native macOS LLM chat client**
 
-调用任意 OpenAI 兼容接口，支持多服务商、联网搜索与内置工具。
+调用任意 OpenAI 兼容接口，支持多服务商、联网搜索、内置工具、技能、智能体、MCP 等。
+Works with any OpenAI-compatible API, with multi-provider, web search, built-in tools, skills, agents, MCP, and more.
 
 [![Platform](https://img.shields.io/badge/platform-macOS%2013.7%2B-black)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange)](https://swift.org)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[下载](https://github.com/weihxa-io/Verba/releases/latest) · [主页](https://weihxa-io.github.io/Verba) · [问题反馈](https://github.com/weihxa-io/Verba/issues)
+**语言 / Language：** [中文](#中文) · [English](#english)
+
+[下载 Download](https://github.com/weihxa-io/Verba/releases/latest) ·
+[主页 Homepage](https://weihxa-io.github.io/Verba) ·
+[问题反馈 Issues](https://github.com/weihxa-io/Verba/issues)
 
 </div>
 
 ---
 
-## 简介
+# 中文
 
-知言是一款用 SwiftUI 编写的原生 macOS 对话客户端。它不绑定任何厂商，只要目标服务提供 **OpenAI 兼容**的接口，就能接入并流式对话；同时内置联网搜索与一组常用工具，让模型能查、能算、能读写文件。
+知言是一款用 SwiftUI 编写的原生 macOS 对话客户端。它不绑定任何厂商，只要目标服务提供 **OpenAI 兼容**接口，就能接入并流式对话；同时内置联网搜索、常用工具、技能、智能体、工作流与本地知识库，让模型能查、能算、能读写文件，也能按你的方式工作。
 
-原生 SwiftUI 实现，轻量小巧 —— **安装包仅约 13 MB，无需 Electron 运行时**。
+**原生 SwiftUI，轻量小巧 —— 安装包仅约 13 MB，无需 Electron 运行时。**
+
+> 完整使用文档见 [文档页](https://weihxa-io.github.io/Verba/docs.html)；项目主页见 [主页](https://weihxa-io.github.io/Verba)。
 
 ## 功能特性
 
-- **流式对话**：逐块实时输出，支持停止生成、重新生成、重新搜索并回答
-- **多服务商 / 多模型**：自由添加服务商与模型，Key 存于系统钥匙串
-- **联网搜索**：内置本地搜索 [starry](https://weihxa-io.github.io/starry/)，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口
-- **触发方式**：自动（按需）或每题必搜；结果条数可调
-- **内置工具**：联网搜索、网页抓取、计算器、单位换算、时区换算、保存文件、读取文件、打开链接或文件（工具调用轮数可配）
-- **图片能力**：调用图片模型生成图片；粘贴图片可离线 OCR 提取文字（基于 Apple Vision）
-- **长对话压缩**：滚动摘要，自动压缩较早的历史
-- **用量统计**：按天、按服务商、按模型查看 token 用量
-- **多会话并发生成**：不同会话可同时生成
-- **深浅色模式**：跟随系统自动适配
-- **更新提示**：检测 GitHub Releases 新版本并提醒
+- **流式对话**：逐块实时输出；支持停止生成、编辑并重发、重新回答
+- **多服务商 / 多模型**：自由添加服务商与模型（对话 / 向量），Key 存于系统钥匙串
+- **联网搜索**：内置本地搜索 [starry](https://weihxa-io.github.io/starry/)，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口；触发方式与结果条数可配
+- **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、保存/读取文件、打开链接或文件、运行工作流
+- **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具
+- **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
+- **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
+- **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
+- **工作流**：多步骤流水线（模型步骤 + 人工确认），可编排、可运行
+- **本地知识库（RAG）**：导入文档、本地向量检索、注入上下文
+- **自定义工具**：无代码创建 HTTP 请求或本地命令工具
+- **图片 OCR**：粘贴图片可离线提取文字（Apple Vision）
+- **长对话压缩 / 用量统计 / 多会话并发 / 深浅色 / 中英双语 / 更新提示**
 
 ## 截图
 
 > 点击图片可查看原图。
 
 <p align="center">
-  <a href="docs/assets/screenshot-chat.png"><img src="docs/assets/screenshot-chat.png" width="260" alt="对话界面" /></a>
+  <a href="docs/assets/screenshot-chat.png"><img src="docs/assets/screenshot-chat.png" width="260" alt="对话" /></a>
   <a href="docs/assets/screenshot-search.png"><img src="docs/assets/screenshot-search.png" width="260" alt="联网搜索" /></a>
   <a href="docs/assets/screenshot-settings.png"><img src="docs/assets/screenshot-settings.png" width="260" alt="设置" /></a>
 </p>
 
 ## 下载安装
 
-前往 [Releases](https://github.com/weihxa-io/Verba/releases/latest)，按你的芯片下载对应安装包：
+前往 [Releases](https://github.com/weihxa-io/Verba/releases/latest)，按芯片下载：
 
 - **Apple 芯片（M 系列）** → `Verba-<版本>-arm64.dmg`
 - **Intel 芯片** → `Verba-<版本>-intel.dmg`
 
-> 不确定芯片？点左上角  →「关于本机」，看"芯片"一栏：`Apple M1/M2/M3/M4…` 选 **arm64**；`Intel` 选 **intel**。
+> 不确定芯片？点左上角  →「关于本机」看"芯片"：`Apple M1/M2/M3/M4…` 选 **arm64**；`Intel` 选 **intel**。
 
-1. 打开 DMG，将 **知言** 拖入「应用程序」
+1. 打开 DMG，将「知言」拖入「应用程序」。
 
-> **首次打开被系统拦截？**
-> 本应用为 **ad-hoc 签名、未公证**，macOS 会提示"无法验证开发者"。任选其一：
->
+> **首次打开被系统拦截？** 本应用为 **ad-hoc 签名、未公证**，macOS 会提示"无法验证开发者"。任选其一：
 > - **右键法**：在「应用程序」里 **右键点击「知言」→ 打开 → 再次点「打开」**
-> - **命令法**：在终端执行
->
->   ```bash
->   xattr -dr com.apple.quarantine /Applications/知言.app
->   ```
->
-> 之后即可正常双击启动。
+> - **命令法**：终端执行 `xattr -dr com.apple.quarantine /Applications/知言.app`
 
 **系统要求**：macOS 13.7 或更高（同时支持 Intel 与 Apple Silicon）。
 
@@ -83,77 +84,38 @@ cd Verba
 open Verba.xcodeproj
 ```
 
-在 Xcode 中选择 `Verba` scheme 直接运行即可。仓库已内置 `starry` 运行时（`Verba/Resources/Starry/`，含 `arm64` 与 `amd64`），无需额外配置。
-
-命令行构建（通用二进制）：
+选择 `Verba` scheme 直接运行即可。仓库已内置 `starry` 运行时（含 `arm64` 与 `amd64`）。命令行构建通用二进制并打包 DMG：
 
 ```bash
-xcodebuild -project Verba.xcodeproj -scheme Verba \
-  -configuration Release \
-  ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-  CODE_SIGN_IDENTITY="-" build
+./scripts/package.sh              # 通用
+ARCH=arm64 ./scripts/package.sh   # 仅 Apple 芯片
+ARCH=intel ./scripts/package.sh   # 仅 Intel
+# 产物输出到 dist/
 ```
 
-打包为 DMG：
+## 配置速览
 
-```bash
-./scripts/package.sh
-```
-
-产物输出到 `dist/`。
-
-## 配置
-
-### 服务商与模型
-
-在 **设置 → 服务商 / 模型** 中添加。Base URL 只填根地址，不要带 `/v1/chat/completions`。已验证兼容：
-
-| 服务商 | Base URL |
-| --- | --- |
-| OpenAI | `https://api.openai.com` |
-| DeepSeek | `https://api.deepseek.com` |
-| Moonshot | `https://api.moonshot.cn` |
-| Ollama | `http://127.0.0.1:11434` |
-
-### 联网搜索
-
-在 **设置 → 联网搜索** 中选择服务商：
-
-- **内置搜索（本地）**：免配置，首次搜索时自动启动内置的 starry 运行时
-- **Firecrawl / Tavily**：需填入 API Key
-- **DuckDuckGo**：免配置；部分地区需代理
-- **SearXNG**：填写自建实例地址（需开启 JSON 输出）
-- **自定义**：填写含 `{query}`、`{count}` 占位符的地址，返回 `{"results":[...]}` JSON
-
-### 内置工具
-
-在 **设置 → 内置工具** 中按需开启。开启后，支持工具调用的模型会自动调用；不支持工具调用的模型则走「预检索」（先用问题检索一次再回答）。
+- **服务商 / 模型**（设置）：Base URL 只填根地址，不要带 `/v1/chat/completions`。
+  - OpenAI `https://api.openai.com` · DeepSeek `https://api.deepseek.com` · Moonshot `https://api.moonshot.cn` · Ollama `http://127.0.0.1:11434`
+- **联网搜索**（设置）：内置搜索免配置；其它需填 Key 或地址。
+- **工具 / 技能 / 智能体 / MCP / 护栏 / 工作流 / 知识库**：集中在 **工具与管理** 窗口（工具栏扳手图标）。
 
 ## 数据与隐私
 
-- **API Key** 保存在系统 **钥匙串（Keychain）**，不写入配置文件
-- **对话与配置** 保存在 `~/Library/Application Support/com.verba.verba/`
-- **日志** 使用 macOS 统一日志系统（subsystem `com.verba.verba`），可在「帮助 → 导出诊断日志…」导出
-- 所有请求直连你配置的服务商，应用本身不收集、不上传任何数据
-
-## 更新检查
-
-应用启动时会查询本仓库的 GitHub Releases 并提示新版本（也可通过菜单「知言 → 检查更新…」手动检查）。**仅提示，不自动下载或安装。**
+- **API Key** 存于系统 **钥匙串（Keychain）**，不写入配置文件。
+- **对话与配置** 存于 `~/Library/Application Support/com.verba.verba/`。
+- **日志** 走 macOS 统一日志系统（subsystem `com.verba.verba`），可用「帮助 → 导出诊断日志…」导出。
+- 所有请求直连你配置的服务商，应用本身不收集、不上传任何数据。
 
 ## 内置搜索 starry
 
-[starry（繁星）](https://weihxa-io.github.io/starry/) 是随本应用分发的本地搜索运行时（https://github.com/weihxa-io/starry）；本应用在首次使用「内置搜索」时以子进程方式拉起它。
+[starry（繁星）](https://weihxa-io.github.io/starry/) 是随本应用分发的本地搜索运行时；首次使用「内置搜索」时以子进程方式拉起。
 
 ## 常见问题
 
-**Q：发消息提示未配置模型 / API Key？**
-A：先在「设置」里添加服务商与模型，并填写可用的 API Key。
-
-**Q：内置搜索第一次较慢？**
-A：首次使用会启动本地搜索运行时，之后复用，速度很快。
-
-**Q：如何反馈问题？**
-A：请到 [Issues](https://github.com/weihxa-io/Verba/issues) 提交，并尽量附上「帮助 → 导出诊断日志…」生成的文件。
+- **提示未配置模型 / API Key？** 先在「设置」添加服务商与模型并填写 Key。
+- **内置搜索第一次较慢？** 首次会启动本地搜索运行时，之后复用。
+- **如何反馈问题？** 到 [Issues](https://github.com/weihxa-io/Verba/issues) 提交，并附上「帮助 → 导出诊断日志…」生成的文件。
 
 ## 参与贡献
 
@@ -162,3 +124,107 @@ A：请到 [Issues](https://github.com/weihxa-io/Verba/issues) 提交，并尽�
 ## 许可证
 
 本项目基于 [MIT License](LICENSE) 开源，© 2026 weihxa-io。
+
+---
+
+# English
+
+Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: any service exposing an **OpenAI-compatible** API works with streaming chat. It also bundles web search, common tools, skills, agents, workflows, and a local knowledge base — so the model can search, compute, read/write files, and work the way you want.
+
+**Native SwiftUI, small and light — the installer is only ~13 MB, no Electron runtime.**
+
+> Full usage guide: [Docs](https://weihxa-io.github.io/Verba/docs.html) · [Homepage](https://weihxa-io.github.io/Verba).
+
+## Features
+
+- **Streaming chat**: chunked real-time output; stop, edit & resend, re-answer
+- **Multi-provider / multi-model**: add providers and models (chat / embedding); keys in the system Keychain
+- **Web search**: built-in local search [starry](https://weihxa-io.github.io/starry/), plus Firecrawl, DuckDuckGo, Tavily, SearXNG, and custom endpoints; trigger mode and result count configurable
+- **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, save/read file, open link/file, run workflow
+- **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping
+- **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff
+- **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
+- **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
+- **Workflows**: multi-step pipelines (model steps + manual approval), editable and runnable
+- **Local knowledge base (RAG)**: import documents, local vector retrieval, inject context
+- **Custom tools**: no-code HTTP request or local-command tools
+- **Image OCR**: paste images for offline OCR (Apple Vision)
+- **Rolling summary / usage stats / concurrent chats / dark & light / bilingual (中文·English) / update check**
+
+## Screenshots
+
+> Click to view full size.
+
+<p align="center">
+  <a href="docs/assets/screenshot-chat.png"><img src="docs/assets/screenshot-chat.png" width="260" alt="Chat" /></a>
+  <a href="docs/assets/screenshot-search.png"><img src="docs/assets/screenshot-search.png" width="260" alt="Web search" /></a>
+  <a href="docs/assets/screenshot-settings.png"><img src="docs/assets/screenshot-settings.png" width="260" alt="Settings" /></a>
+</p>
+
+## Download & Install
+
+Go to [Releases](https://github.com/weihxa-io/Verba/releases/latest) and pick by chip:
+
+- **Apple silicon (M series)** → `Verba-<version>-arm64.dmg`
+- **Intel** → `Verba-<version>-intel.dmg`
+
+> Not sure?  → "About This Mac" → "Chip": `Apple M1/M2/M3/M4…` → **arm64**; `Intel` → **intel**.
+
+1. Open the DMG and drag **知言 (Verba)** into Applications.
+
+> **Blocked on first launch?** The app is **ad-hoc signed, not notarized**, so macOS warns "unverified developer". Either:
+> - **Right-click**: in Applications, **right-click "知言" → Open → Open** again
+> - **Terminal**: `xattr -dr com.apple.quarantine /Applications/知言.app`
+
+**Requirements**: macOS 13.7 or later (Intel & Apple silicon).
+
+## Build from Source
+
+Requires **Xcode 15+**.
+
+```bash
+git clone https://github.com/weihxa-io/Verba.git
+cd Verba
+open Verba.xcodeproj
+```
+
+Run the `Verba` scheme directly. The `starry` runtime (arm64 + amd64) is bundled. Command-line universal build + DMG:
+
+```bash
+./scripts/package.sh              # universal
+ARCH=arm64 ./scripts/package.sh   # Apple silicon only
+ARCH=intel ./scripts/package.sh   # Intel only
+# output in dist/
+```
+
+## Configuration
+
+- **Providers / Models** (Settings): enter the root URL only, without `/v1/chat/completions`.
+  - OpenAI `https://api.openai.com` · DeepSeek `https://api.deepseek.com` · Moonshot `https://api.moonshot.cn` · Ollama `http://127.0.0.1:11434`
+- **Web search** (Settings): the built-in search needs no setup; others require a key or URL.
+- **Tools / Skills / Agents / MCP / Guardrails / Workflows / Knowledge Base**: in the **Tools & Manage** window (toolbar wrench icon).
+
+## Data & Privacy
+
+- **API keys** are stored in the system **Keychain**, not in config files.
+- **Chats & settings** live in `~/Library/Application Support/com.verba.verba/`.
+- **Logs** use macOS Unified Logging (subsystem `com.verba.verba`); export via Help → Export Diagnostic Log.
+- Requests go directly to your provider; the app collects and uploads nothing.
+
+## Built-in search: starry
+
+[starry](https://weihxa-io.github.io/starry/) is a local search runtime shipped with the app; launched as a subprocess on first use.
+
+## FAQ
+
+- **"No model / API key configured"?** Add a provider and model in Settings and fill in the key.
+- **Built-in search slow the first time?** The local runtime starts once, then is reused.
+- **How to report issues?** Open an [Issue](https://github.com/weihxa-io/Verba/issues), attaching the file from Help → Export Diagnostic Log.
+
+## Contributing
+
+Issues and PRs are welcome. Please run through [`REGRESSION-TEST.md`](REGRESSION-TEST.md) before submitting.
+
+## License
+
+Released under the [MIT License](LICENSE), © 2026 weihxa-io.

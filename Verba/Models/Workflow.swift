@@ -9,8 +9,8 @@ enum WorkflowStepKind: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .llm: return "模型步骤"
-        case .approval: return "人工确认"
+        case .llm: return L("模型步骤")
+        case .approval: return L("人工确认")
         }
     }
 }
@@ -68,17 +68,23 @@ struct Workflow: Identifiable, Codable, Equatable {
 
 /// 内置工作流预设
 enum WorkflowPresets {
-    static let draft = Workflow(
+    static var draft: Workflow { Workflow(
         id: UUID(uuidString: "B0A1C000-0000-4000-8000-000000000001")!,
-        name: "写作流水线",
-        description: "起草 → 润色 → 审校（可直接改提示词或步骤）",
+        name: L("写作流水线"),
+        description: L("起草 → 润色 → 审校（可直接改提示词或步骤）"),
         steps: [
-            WorkflowStep(title: "起草", prompt: "请围绕下面的主题起草一篇文章的初稿，结构清晰、内容充实：\n\n{{input}}"),
-            WorkflowStep(title: "润色", prompt: "请对下面的稿件做中文润色，保持原意，去掉冗余、让表达更自然：\n\n{{prev}}"),
-            WorkflowStep(title: "审校", prompt: "请以审校者视角检查下面文字的事实、逻辑与语病，给出修改后的最终稿（只输出成稿）：\n\n{{prev}}")
+            WorkflowStep(title: L("起草"),
+                         prompt: toolText("请围绕下面的主题起草一篇文章的初稿，结构清晰、内容充实：\n\n{{input}}",
+                                          "Draft an article on the topic below: clear structure and substantial content.\n\n{{input}}")),
+            WorkflowStep(title: L("润色"),
+                         prompt: toolText("请对下面的稿件做润色，保持原意，去掉冗余、让表达更自然：\n\n{{prev}}",
+                                          "Polish the following draft, preserving meaning, removing redundancy, and making the prose more natural:\n\n{{prev}}")),
+            WorkflowStep(title: L("审校"),
+                         prompt: toolText("请以审校者视角检查下面文字的事实、逻辑与语病，给出修改后的最终稿（只输出成稿）：\n\n{{prev}}",
+                                          "As a proofreader, check the facts, logic, and grammar of the text below and output only the final revised version:\n\n{{prev}}"))
         ],
         isBuiltin: true
-    )
+    ) }
 
     static var builtin: [Workflow] { [draft] }
 }

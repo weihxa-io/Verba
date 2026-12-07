@@ -8,9 +8,9 @@ enum TodoStatus: String {
 
     var displayName: String {
         switch self {
-        case .pending: return "待办"
-        case .inProgress: return "进行中"
-        case .completed: return "已完成"
+        case .pending: return L("待办")
+        case .inProgress: return L("进行中")
+        case .completed: return L("已完成")
         }
     }
 

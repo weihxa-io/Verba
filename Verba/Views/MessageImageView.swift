@@ -45,7 +45,7 @@ struct MessageImageView: View {
         VStack(spacing: 10) {
             ProgressView()
                 .controlSize(.small)
-            Text("正在生成图片……")
+            Text(L("正在生成图片……"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }
@@ -71,11 +71,11 @@ struct MessageImageView: View {
                 .sheet(isPresented: $isZoomed) {
                     ImageViewer(image: image, sizeInfo: sizeInfo) { isZoomed = false }
                 }
-                .confirmationDialog("删除图片？", isPresented: $showDeleteConfirm) {
-                    Button("删除", role: .destructive) { onDelete?() }
-                    Button("取消", role: .cancel) {}
+                .confirmationDialog(L("删除图片？"), isPresented: $showDeleteConfirm) {
+                    Button(L("删除"), role: .destructive) { onDelete?() }
+                    Button(L("取消"), role: .cancel) {}
                 } message: {
-                    Text("此操作无法撤销")
+                    Text(L("此操作无法撤销"))
                 }
         } else if isLoading {
             placeholderLoading
@@ -95,7 +95,7 @@ struct MessageImageView: View {
     /// 已标记完成但文件缺失（例如被手动删除）
     private var missingView: some View {
         Label {
-            Text(message.content.isEmpty ? "[图片已丢失]" : message.content)
+            Text(message.content.isEmpty ? L("[图片已丢失]") : message.content)
         } icon: {
             Image(systemName: "photo.badge.exclamationmark")
         }
@@ -109,7 +109,7 @@ struct MessageImageView: View {
     private var failureView: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label {
-                Text(message.content.isEmpty ? "图片生成失败" : message.content)
+                Text(message.content.isEmpty ? L("图片生成失败") : message.content)
             } icon: {
                 Image(systemName: "exclamationmark.triangle")
             }
@@ -118,7 +118,7 @@ struct MessageImageView: View {
             .textSelection(.enabled)
 
             if let onRetry {
-                Button("重试", action: onRetry)
+                Button(L("重试"), action: onRetry)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
@@ -130,11 +130,11 @@ struct MessageImageView: View {
 
     @ViewBuilder
     private func contextMenuItems(_ image: NSImage) -> some View {
-        Button("复制图片") { copyImage(image) }
-        Button("另存为…") { saveAs() }
-        Button("在 Finder 中显示") { revealInFinder() }
+        Button(L("复制图片")) { copyImage(image) }
+        Button(L("另存为…")) { saveAs() }
+        Button(L("在 Finder 中显示")) { revealInFinder() }
         Divider()
-        Button("删除图片", role: .destructive) { showDeleteConfirm = true }
+        Button(L("删除图片"), role: .destructive) { showDeleteConfirm = true }
     }
 
     // MARK: - 操作
@@ -160,7 +160,7 @@ struct MessageImageView: View {
     private var defaultFileName: String {
         let prefix = String((imagePrompt ?? "").prefix(20))
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return prefix.isEmpty ? "图片.png" : prefix + ".png"
+        return prefix.isEmpty ? L("图片.png") : prefix + ".png"
     }
 
     private func revealInFinder() {
@@ -226,7 +226,7 @@ private struct ImageViewer: View {
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.cancelAction)
-                .help("关闭")
+                .help(L("关闭"))
                 .padding(12)
             }
 
@@ -245,19 +245,19 @@ private struct ImageViewer: View {
                 }
                 .buttonStyle(.borderless)
                 .keyboardShortcut("-", modifiers: .command)
-                .help("缩小 (⌘-)")
+                .help(L("缩小 (⌘-)"))
                 Button { scale = 1 } label: {
                     Image(systemName: "1.magnifyingglass")
                 }
                 .buttonStyle(.borderless)
                 .keyboardShortcut("0", modifiers: .command)
-                .help("重置 (⌘0)")
+                .help(L("重置 (⌘0)"))
                 Button { scale = clamp(scale * 1.25) } label: {
                     Image(systemName: "plus.magnifyingglass")
                 }
                 .buttonStyle(.borderless)
                 .keyboardShortcut("=", modifiers: .command)
-                .help("放大 (⌘=)")
+                .help(L("放大 (⌘=)"))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)

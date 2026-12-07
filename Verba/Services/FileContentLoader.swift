@@ -23,10 +23,10 @@ enum FileContentLoader {
 
         var errorDescription: String? {
             switch self {
-            case .unsupported: return "暂不支持该文件类型（仅支持文本类文件）"
-            case .tooLarge: return "文件过大（超过 20MB），无法读取"
-            case .empty: return "文件内容为空"
-            case .unreadable: return "无法读取文件内容"
+            case .unsupported: return L("暂不支持该文件类型（仅支持文本类文件）")
+            case .tooLarge: return L("文件过大（超过 20MB），无法读取")
+            case .empty: return L("文件内容为空")
+            case .unreadable: return L("无法读取文件内容")
             }
         }
     }

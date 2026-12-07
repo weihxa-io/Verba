@@ -10,9 +10,9 @@ enum UsageDimension: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .total: return "总计"
-        case .provider: return "按服务商"
-        case .model: return "按模型"
+        case .total: return L("总计")
+        case .provider: return L("按服务商")
+        case .model: return L("按模型")
         }
     }
 }
@@ -28,10 +28,10 @@ enum UsageRange: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .d7: return "近 7 天"
-        case .d30: return "近 30 天"
-        case .d90: return "近 90 天"
-        case .all: return "全部"
+        case .d7: return L("近 7 天")
+        case .d30: return L("近 30 天")
+        case .d90: return L("近 90 天")
+        case .all: return L("全部")
         }
     }
 
@@ -137,7 +137,7 @@ final class UsageStore: ObservableObject {
         let seriesNames: [String]
         switch dimension {
         case .total:
-            seriesNames = ["总计"]
+            seriesNames = [L("总计")]
         case .provider:
             seriesNames = Array(Set(filtered.map(\.providerName))).sorted()
         case .model:
@@ -178,7 +178,7 @@ final class UsageStore: ObservableObject {
 
     private func seriesName(of record: UsageRecord, dimension: UsageDimension) -> String {
         switch dimension {
-        case .total: return "总计"
+        case .total: return L("总计")
         case .provider: return record.providerName
         case .model: return record.modelName
         }

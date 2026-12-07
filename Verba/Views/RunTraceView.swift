@@ -19,7 +19,7 @@ struct RunTraceView: View {
                     Image(systemName: "clock.badge.questionmark")
                         .font(.system(size: 26))
                         .foregroundStyle(AppTheme.Colors.secondaryText)
-                    Text("没有可用的运行记录（可能已过期）")
+                    Text(L("没有可用的运行记录（可能已过期）"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
@@ -28,7 +28,7 @@ struct RunTraceView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("关闭") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("关闭")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
             .padding(12)
         }
@@ -39,7 +39,7 @@ struct RunTraceView: View {
         HStack(spacing: 10) {
             Image(systemName: "chart.bar.doc.horizontal")
                 .foregroundStyle(AppTheme.Colors.assistantAccent)
-            Text("运行详情").font(.headline)
+            Text(L("运行详情")).font(.headline)
             Spacer()
             if let trace {
                 if trace.isRunning {
@@ -129,6 +129,6 @@ struct RunTraceView: View {
     }
 
     private static func duration(from start: Date, to end: Date) -> String {
-        String(format: "总耗时 %.1fs", end.timeIntervalSince(start))
+        String(format: L("总耗时 %.1fs"), end.timeIntervalSince(start))
     }
 }

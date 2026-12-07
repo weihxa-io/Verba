@@ -46,23 +46,23 @@ final class CustomToolStore: ObservableObject {
 
     func callTool(exposedName: String, argumentsJSON: String) async -> String {
         guard let tool = tools.first(where: { $0.exposedName == exposedName }) else {
-            return "未找到自定义工具：\(exposedName)"
+            return String(format: L("未找到自定义工具：%@"), exposedName)
         }
-        guard tool.enabled else { return "自定义工具《\(tool.name)》已停用。" }
+        guard tool.enabled else { return String(format: L("自定义工具《%@》已停用。"), tool.name) }
         let args = ToolArguments.object(argumentsJSON)
         switch tool.kind {
         case .http:
-            guard isEnabled else { return "HTTP 自定义工具未启用。" }
+            guard isEnabled else { return L("HTTP 自定义工具未启用。") }
             return await runHTTP(tool, args: args)
         case .shell:
-            guard allowShell else { return "本地命令工具未启用（可在「工具」中开启）。" }
+            guard allowShell else { return L("本地命令工具未启用（可在「工具」中开启）。") }
             return await runShell(tool, args: args)
         }
     }
 
     private func runHTTP(_ tool: CustomTool, args: [String: Any]) async -> String {
         let urlString = substitute(tool.urlTemplate, args: args)
-        guard let url = URL(string: urlString) else { return "URL 无效：\(urlString)" }
+        guard let url = URL(string: urlString) else { return String(format: L("URL 无效：%@"), urlString) }
         var request = URLRequest(url: url)
         request.httpMethod = tool.method.isEmpty ? "GET" : tool.method.uppercased()
         request.timeoutInterval = 30
@@ -83,18 +83,18 @@ final class CustomToolStore: ObservableObject {
             let clipped = body.count > 8000 ? String(body.prefix(8000)) + "\n…（已截断）" : body
             return "HTTP \(status)\n\(clipped)"
         } catch {
-            return "HTTP 请求失败：\(error.localizedDescription)"
+            return String(format: L("HTTP 请求失败：%@"), error.localizedDescription)
         }
     }
 
     private func runShell(_ tool: CustomTool, args: [String: Any]) async -> String {
         let argsList = tool.argsTemplate.map { substitute($0, args: args) }
         let allowed = await ToolConfirmation.shared.request(
-            title: "运行自定义命令",
-            message: "即将执行：\n\n\(tool.command) \(argsList.joined(separator: " "))\n\n该命令会在本机执行，请确认来源可信。",
-            confirmTitle: "运行"
+            title: L("运行自定义命令"),
+            message: String(format: L("即将执行：\n\n%@ %@\n\n该命令会在本机执行，请确认来源可信。"), tool.command, argsList.joined(separator: " ")),
+            confirmTitle: L("运行")
         )
-        guard allowed else { return "已取消运行。" }
+        guard allowed else { return L("已取消运行。") }
         let command = tool.command
         let output = await Task.detached(priority: .userInitiated) {
             Self.runProcess(command: command, args: argsList)
@@ -118,7 +118,7 @@ final class CustomToolStore: ObservableObject {
         do {
             try process.run()
         } catch {
-            return "命令启动失败：\(error.localizedDescription)"
+            return String(format: L("命令启动失败：%@"), error.localizedDescription)
         }
         let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
         DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: killer)
@@ -126,8 +126,10 @@ final class CustomToolStore: ObservableObject {
         process.waitUntilExit()
         killer.cancel()
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        let clipped = text.count > 8000 ? String(text.prefix(8000)) + "\n…（已截断）" : text
-        return clipped.isEmpty ? "命令执行完成（退出码 \(process.terminationStatus)，无输出）" : "退出码 \(process.terminationStatus)：\n\(clipped)"
+        let clipped = text.count > 8000 ? String(text.prefix(8000)) + L("\n…（已截断）") : text
+        return clipped.isEmpty
+            ? String(format: L("命令执行完成（退出码 %d，无输出）"), process.terminationStatus)
+            : String(format: L("退出码 %d：\n%@"), process.terminationStatus, clipped)
     }
 
     private func substitute(_ template: String, args: [String: Any]) -> String {

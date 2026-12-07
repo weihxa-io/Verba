@@ -44,7 +44,7 @@ final class StarryService: ObservableObject {
             return try await task.value
         }
         let task = Task { [weak self] () throws -> Int in
-            guard let self else { throw SearchError.missingConfig("搜索暂不可用") }
+            guard let self else { throw SearchError.missingConfig(toolText("搜索暂不可用", "Search is unavailable")) }
             return try await self.launch()
         }
         startTask = task
@@ -90,7 +90,7 @@ final class StarryService: ObservableObject {
         do {
             try process.run()
         } catch {
-            throw SearchError.missingConfig("无法启动本地搜索：\(error.localizedDescription)")
+            throw SearchError.missingConfig(String(format: toolText("无法启动本地搜索：%@", "Could not start local search: %@"), error.localizedDescription))
         }
         self.process = process
         VerbaLog.starry.notice("启动本地搜索进程 pid=\(String(process.processIdentifier), privacy: .public)")
@@ -138,7 +138,7 @@ final class StarryService: ObservableObject {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: resource.path)
             return resource
         }
-        throw SearchError.missingConfig("未找到内置搜索运行时（\(name)）")
+        throw SearchError.missingConfig(String(format: toolText("未找到内置搜索运行时（%@）", "Built-in search runtime not found (%@)"), name))
     }
 
     /// 清理旧版本遗留的 starry 日志文件（现已改为转发到 os_log）

@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		ED0DE61030B997B8006A44DB /* VerbaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60030B997B8006A44DB /* VerbaApp.swift */; };
 		ED0DE76430B997BB006A44DB /* VerbaLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE76530B997BB006A44DB /* VerbaLog.swift */; };
+		ED0DE7D830B997BB006A44DB /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D930B997BB006A44DB /* AppLanguage.swift */; };
+		ED0DE7DE30B997BB006A44DB /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = ED0DE7DB30B997BB006A44DB /* Localizable.strings */; };
 		ED0DE61130B997B8006A44DB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60130B997B8006A44DB /* SettingsView.swift */; };
 		ED0DE61230B997B8006A44DB /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60230B997B8006A44DB /* Message.swift */; };
 		ED0DE61330B997B8006A44DB /* Conversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60330B997B8006A44DB /* Conversation.swift */; };
@@ -125,6 +127,10 @@
 		ED0DE50C30B997B8006A44DB /* Verba.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Verba.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED0DE60030B997B8006A44DB /* VerbaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerbaApp.swift; sourceTree = "<group>"; };
 		ED0DE76530B997BB006A44DB /* VerbaLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerbaLog.swift; sourceTree = "<group>"; };
+		ED0DE7D930B997BB006A44DB /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
+		ED0DE7DA30B997BB006A44DB /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		ED0DE7DC30B997BB006A44DB /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		ED0DE7DD30B997BB006A44DB /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		ED0DE60130B997B8006A44DB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		ED0DE60230B997B8006A44DB /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
 		ED0DE60330B997B8006A44DB /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
@@ -319,6 +325,7 @@
 				ED0DE62430B997B8006A44DB /* Views */,
 				ED0DE51330B997BB006A44DB /* Assets.xcassets */,
 				ED0DE6B930B997B8006A44DB /* InfoPlist.strings */,
+				ED0DE7DB30B997BB006A44DB /* Localizable.strings */,
 				ED0DE51830B997BB006A44DB /* Verba.entitlements */,
 				ED0DE6B730B997B8006A44DB /* AppIcon.icns */,
 				ED0DE51530B997BB006A44DB /* Preview Content */,
@@ -330,6 +337,7 @@
 			isa = PBXGroup;
 			children = (
 				ED0DE60030B997B8006A44DB /* VerbaApp.swift */,
+				ED0DE7D930B997BB006A44DB /* AppLanguage.swift */,
 				ED0DE76530B997BB006A44DB /* VerbaLog.swift */,
 				ED0DE60130B997B8006A44DB /* SettingsView.swift */,
 				ED0DE60B30B997B8006A44DB /* AppSettings.swift */,
@@ -546,7 +554,7 @@
 			};
 			buildConfigurationList = ED0DE50730B997B8006A44DB /* Build configuration list for PBXProject "Verba" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -570,8 +578,18 @@
 			isa = PBXVariantGroup;
 			children = (
 				ED0DE6B830B997B8006A44DB /* zh-Hans */,
+				ED0DE7DA30B997BB006A44DB /* en */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		ED0DE7DB30B997BB006A44DB /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				ED0DE7DD30B997BB006A44DB /* zh-Hans */,
+				ED0DE7DC30B997BB006A44DB /* en */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -618,6 +636,7 @@
 				ED0DE51430B997BB006A44DB /* Assets.xcassets in Resources */,
 				ED0DE6C730B997B8006A44DB /* AppIcon.icns in Resources */,
 				ED0DE6C830B997B8006A44DB /* InfoPlist.strings in Resources */,
+				ED0DE7DE30B997BB006A44DB /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -630,6 +649,7 @@
 			files = (
 				ED0DE61030B997B8006A44DB /* VerbaApp.swift in Sources */,
 				ED0DE76430B997BB006A44DB /* VerbaLog.swift in Sources */,
+				ED0DE7D830B997BB006A44DB /* AppLanguage.swift in Sources */,
 				ED0DE61130B997B8006A44DB /* SettingsView.swift in Sources */,
 				ED0DE61230B997B8006A44DB /* Message.swift in Sources */,
 				ED0DE61330B997B8006A44DB /* Conversation.swift in Sources */,
@@ -869,17 +889,17 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "知言";
+				INFOPLIST_KEY_CFBundleDisplayName = "Verba";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 weihxa-io";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";
 				PRODUCT_MODULE_NAME = Verba;
@@ -898,17 +918,17 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "知言";
+				INFOPLIST_KEY_CFBundleDisplayName = "Verba";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 weihxa-io";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";

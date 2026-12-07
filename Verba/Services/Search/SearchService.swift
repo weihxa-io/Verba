@@ -28,19 +28,19 @@ enum SearchError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "搜索地址无效"
+            return L("搜索地址无效")
         case .httpError(let code, let body):
             if code == 0 {
                 return body
             }
             if body.isEmpty {
-                return "搜索请求失败（HTTP \(code)）"
+                return String(format: L("搜索请求失败（HTTP %d）"), code)
             }
-            return "搜索请求失败（HTTP \(code)）：\(body)"
+            return String(format: L("搜索请求失败（HTTP %d）：%@"), code, body)
         case .parseFailed:
-            return "搜索结果解析失败，页面结构可能已变化"
+            return L("搜索结果解析失败，页面结构可能已变化")
         case .emptyResults:
-            return "没有找到相关结果"
+            return L("没有找到相关结果")
         case .missingConfig(let message):
             return message
         }
@@ -81,10 +81,10 @@ private enum SearchHTTP {
             case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
                 return SearchError.httpError(0, "无法连接服务器，请检查网络或地址")
             default:
-                return SearchError.httpError(0, "网络错误：\(urlError.localizedDescription)")
+                return SearchError.httpError(0, String(format: L("网络错误：%@"), urlError.localizedDescription))
             }
         }
-        return SearchError.httpError(0, "网络错误：\(error.localizedDescription)")
+        return SearchError.httpError(0, String(format: L("网络错误：%@"), error.localizedDescription))
     }
 
     /// 校验 HTTP 状态码，非 2xx 抛 httpError

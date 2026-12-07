@@ -3,17 +3,20 @@ import Foundation
 /// 内置工具：查询本地知识库（RAG）
 struct SearchKnowledgeTool: BuiltinTool {
     let name = "search_knowledge"
-    let displayName = "查本地知识库"
+    var displayName: String { L("查本地知识库") }
     let defaultsKey = "tools.search_knowledge"
     let enabledByDefault = true
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: """
+            description: toolText("""
             在用户导入的本地知识库中检索相关内容。当问题可能涉及用户的本地文档/资料时调用。
             传入检索用的查询语句（可用用户问题的关键信息）。
-            """,
+            """, """
+            Retrieve relevant content from the user's imported local knowledge base. Call it when the question may involve
+            the user's own documents/materials. Pass a query (the key information from the user's question is fine).
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -32,7 +35,7 @@ struct SearchKnowledgeTool: BuiltinTool {
         guard let query = ToolArguments.string(arguments, "query") else {
             return "检索失败：查询为空"
         }
-        await report("正在检索本地知识库…")
+        await report(toolText("正在检索本地知识库…", "Searching the knowledge base…"))
         let context = await RAGStore.shared.context(for: query)
         await report(nil)
         guard let context else {

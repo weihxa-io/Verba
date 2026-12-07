@@ -5,14 +5,15 @@ import Foundation
 /// 改为自写递归下降解析器，仅支持 + - * /、括号、一元正负与小数。
 struct CalculatorTool: BuiltinTool {
     let name = "calculate"
-    let displayName = "数学计算"
+    var displayName: String { L("数学计算") }
     let defaultsKey = "tools.calculate"
     let enabledByDefault = true
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: "当你需要进行精确的数学运算（加减乘除、括号、小数）时调用本工具，避免心算出错。expression 只能包含数字与 + - * / ( ) 及空格。",
+            description: toolText("当你需要进行精确的数学运算（加减乘除、括号、小数）时调用本工具，避免心算出错。expression 只能包含数字与 + - * / ( ) 及空格。",
+                                 "Call this tool when you need accurate arithmetic (+, -, *, /, parentheses, decimals) to avoid mental-math errors. expression may contain only numbers and + - * / ( ) and spaces."),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -29,18 +30,19 @@ struct CalculatorTool: BuiltinTool {
     func execute(arguments: String,
                  report: @MainActor @Sendable (String?) -> Void) async -> String {
         guard let expression = ToolArguments.string(arguments, "expression") else {
-            return "计算失败：表达式参数为空"
+            return toolText("计算失败：表达式参数为空", "Calculation failed: empty expression")
         }
 
         let allowed = CharacterSet(charactersIn: "0123456789+-*/(). ")
         guard expression.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
-            return "计算失败：表达式含不支持的字符，仅允许数字与 + - * / ( )"
+            return toolText("计算失败：表达式含不支持的字符，仅允许数字与 + - * / ( )",
+                            "Calculation failed: unsupported characters (only numbers and + - * / ( ))")
         }
 
         guard let value = CalculatorTool.evaluate(expression) else {
-            return "计算失败：表达式无法解析"
+            return toolText("计算失败：表达式无法解析", "Calculation failed: could not parse expression")
         }
-        return "计算结果：\(CalculatorTool.format(value))"
+        return String(format: toolText("计算结果：%@", "Result: %@"), CalculatorTool.format(value))
     }
 
     /// 解析并求值；输入非法或除零时返回 nil

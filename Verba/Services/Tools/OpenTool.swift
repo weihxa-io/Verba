@@ -4,17 +4,20 @@ import AppKit
 /// 内置工具：用系统默认程序打开网址或本地文件
 struct OpenTool: BuiltinTool {
     let name = "open"
-    let displayName = "打开链接或文件"
+    var displayName: String { L("打开链接或文件") }
     let defaultsKey = "tools.open"
     let enabledByDefault = false
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
-            description: """
+            description: toolText("""
             用系统默认程序打开一个网址或本地文件（如打开网页、打开已保存的文件）。
             当用户要求"打开""在浏览器里看""把这个文件打开"时调用。
-            """,
+            """, """
+            Open a URL or local file with the system's default app (e.g., open a web page, open a saved file).
+            Call it when the user asks to "open", "view in the browser", or "open this file".
+            """),
             parameters: .object([
                 "type": .string("object"),
                 "properties": .object([
@@ -47,7 +50,7 @@ struct OpenTool: BuiltinTool {
             url = URL(fileURLWithPath: path)
         }
 
-        await report("正在打开…")
+        await report(toolText("正在打开…", "Opening…"))
         let opened = await MainActor.run { NSWorkspace.shared.open(url) }
         await report(nil)
         VerbaLog.tools.notice("打开目标=\(target, privacy: .public) 成功=\(opened, privacy: .public)")

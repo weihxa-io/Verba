@@ -19,9 +19,9 @@ final class UpdateChecker: ObservableObject {
 
         var title: String {
             switch self {
-            case .available(let release): return "发现新版本 \(release.displayVersion)"
-            case .upToDate: return "已是最新版本"
-            case .failed: return "检查更新失败"
+            case .available(let release): return String(format: L("发现新版本 %@"), release.displayVersion)
+            case .upToDate: return L("已是最新版本")
+            case .failed: return L("检查更新失败")
             }
         }
 
@@ -29,10 +29,10 @@ final class UpdateChecker: ObservableObject {
             switch self {
             case .available(let release):
                 let note = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                let summary = note.isEmpty ? "有新版本可用，是否前往下载？" : String(note.prefix(300))
+                let summary = note.isEmpty ? L("有新版本可用，是否前往下载？") : String(note.prefix(300))
                 return summary
             case .upToDate(let version):
-                return "当前版本 \(version) 已是最新。"
+                return String(format: L("当前版本 %@ 已是最新。"), version)
             case .failed(let reason):
                 return reason
             }

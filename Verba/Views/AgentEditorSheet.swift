@@ -48,27 +48,27 @@ struct AgentEditorSheet: View {
             footer
         }
         .frame(width: 600, height: 620)
-        .alert("操作失败", isPresented: errorBinding) {
-            Button("好", role: .cancel) {}
+        .alert(L("操作失败"), isPresented: errorBinding) {
+            Button(L("好"), role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
-        .confirmationDialog("删除智能体？", isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) { performDelete() }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog(L("删除智能体？"), isPresented: $pendingDelete, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) { performDelete() }
+            Button(L("取消"), role: .cancel) {}
         } message: {
-            Text("该操作无法撤销；引用它的会话将回退为普通对话。")
+            Text(L("该操作无法撤销；引用它的会话将回退为普通对话。"))
         }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
             Image(systemName: draft.symbol)
-            Text(existing == nil ? "新建智能体" : (current?.isBuiltin == true ? "查看内置智能体" : "编辑智能体"))
+            Text(existing == nil ? L("新建智能体") : (current?.isBuiltin == true ? L("查看内置智能体") : L("编辑智能体")))
                 .font(.headline)
             Spacer()
             if current?.isBuiltin == true {
-                Text("内置只读").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                Text(L("内置只读")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             }
         }
         .padding(14)
@@ -78,7 +78,7 @@ struct AgentEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 field("名称") {
-                    TextField("智能体名称", text: $draft.name)
+                    TextField(L("智能体名称"), text: $draft.name)
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                 }
@@ -113,7 +113,7 @@ struct AgentEditorSheet: View {
                 }
                 field("绑定模型") {
                     Picker("", selection: $draft.modelConfigID) {
-                        Text("跟随会话模型").tag(UUID?.none)
+                        Text(L("跟随会话模型")).tag(UUID?.none)
                         ForEach(chatModels) { model in
                             Text(model.displayName).tag(UUID?.some(model.id))
                         }
@@ -131,18 +131,18 @@ struct AgentEditorSheet: View {
 
     private var behaviorSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle("规划（todo_write）：先列任务计划，进度显示在会话顶部", isOn: $draft.planning)
+            Toggle(L("规划（todo_write）：先列任务计划，进度显示在会话顶部"), isOn: $draft.planning)
                 .disabled(!editable)
-            Toggle("委派（delegate）：可把子任务交给子代理", isOn: $draft.delegation)
+            Toggle(L("委派（delegate）：可把子任务交给子代理"), isOn: $draft.delegation)
                 .disabled(!editable)
-            Toggle("覆盖模型提示词（用上面提示词替换模型的 systemPrompt）", isOn: $draft.overrideModelPrompt)
+            Toggle(L("覆盖模型提示词（用上面提示词替换模型的 systemPrompt）"), isOn: $draft.overrideModelPrompt)
                 .disabled(!editable)
         }
     }
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("限定工具（只收窄，不能授予；关闭则不限制）", isOn: $draft.limitTools)
+            Toggle(L("限定工具（只收窄，不能授予；关闭则不限制）"), isOn: $draft.limitTools)
                 .disabled(!editable)
             if draft.limitTools {
                 ForEach(BuiltinToolRegistry.all, id: \.name) { tool in
@@ -155,11 +155,11 @@ struct AgentEditorSheet: View {
 
     private var skillsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("限定技能（关闭则不限制）", isOn: $draft.limitSkills)
+            Toggle(L("限定技能（关闭则不限制）"), isOn: $draft.limitSkills)
                 .disabled(!editable)
             if draft.limitSkills {
                 if skillStore.skills.isEmpty {
-                    Text("（暂无技能）").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                    Text(L("（暂无技能）")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {
                     ForEach(skillStore.skills) { skill in
                         Toggle(skill.name, isOn: binding(for: skill.id, in: $draft.skillIDs))
@@ -172,7 +172,7 @@ struct AgentEditorSheet: View {
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }
@@ -191,13 +191,13 @@ struct AgentEditorSheet: View {
             Button(editable ? "取消" : "关闭") { dismiss() }
             Spacer()
             if let current, !current.isBuiltin {
-                Button(role: .destructive) { pendingDelete = true } label: { Text("删除") }
+                Button(role: .destructive) { pendingDelete = true } label: { Text(L("删除")) }
             }
             if current?.isBuiltin == true {
-                Button("导出…") { export(current!) }
-                Button("复制为自定义") { duplicate(current!) }.keyboardShortcut(.defaultAction)
+                Button(L("导出…")) { export(current!) }
+                Button(L("复制为自定义")) { duplicate(current!) }.keyboardShortcut(.defaultAction)
             } else {
-                Button("保存") { save() }
+                Button(L("保存")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }

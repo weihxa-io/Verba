@@ -24,7 +24,7 @@ enum LogExporter {
             let outputURL = dir.appendingPathComponent("知言-\(stamp).log")
 
             var content = header(stamp: stamp, subsystem: subsystem)
-            content += collectLogContents(subsystem: subsystem) ?? "（未能读取系统日志，请查看实时日志）\n"
+            content += collectLogContents(subsystem: subsystem) ?? L("（未能读取系统日志，请查看实时日志）\n")
 
             do {
                 try content.write(to: outputURL, atomically: true, encoding: .utf8)
@@ -80,11 +80,11 @@ enum LogExporter {
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
         return """
-        知言 诊断日志
-        导出时间：\(stamp)
-        版本：\(version)(\(build))
-        系统：\(osVersion)
-        subsystem：\(subsystem)
+        \(L("Verba 诊断日志"))
+        \(L("导出时间："))\(stamp)
+        \(L("版本："))\(version)(\(build))
+        \(L("系统："))\(osVersion)
+        subsystem: \(subsystem)
 
         ----------------------------------------
 

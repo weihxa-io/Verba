@@ -29,19 +29,19 @@ struct MCPManagerView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Toggle("启用 MCP", isOn: $manager.isEnabled)
+            Toggle(L("启用 MCP"), isOn: $manager.isEnabled)
                 .toggleStyle(.switch)
             Spacer()
             Button {
                 editing = EditorMode(existing: nil)
             } label: {
-                Label("添加服务器", systemImage: "plus")
+                Label(L("添加服务器"), systemImage: "plus")
             }
             Button {
                 isRefreshing = true
                 Task { await manager.refresh(); isRefreshing = false }
             } label: {
-                if isRefreshing { ProgressView().controlSize(.small) } else { Label("刷新", systemImage: "arrow.clockwise") }
+                if isRefreshing { ProgressView().controlSize(.small) } else { Label(L("刷新"), systemImage: "arrow.clockwise") }
             }
             .disabled(!manager.isEnabled)
         }
@@ -55,9 +55,9 @@ struct MCPManagerView: View {
                 Image(systemName: "server.rack")
                     .font(.system(size: 28))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("还没有 MCP 服务器")
+                Text(L("还没有 MCP 服务器"))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Text("可添加本地命令（stdio）或 HTTP 接口形式的 MCP 服务器，把它的工具接入模型。")
+                Text(L("可添加本地命令（stdio）或 HTTP 接口形式的 MCP 服务器，把它的工具接入模型。"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                     .multilineTextAlignment(.center)
@@ -76,7 +76,7 @@ struct MCPManagerView: View {
         let tools = manager.tools.filter { $0.serverID == server.id }
         return DisclosureGroup(isExpanded: expansionBinding(server.id)) {
             if tools.isEmpty {
-                Text(manager.statuses[server.id] ?? "未连接")
+                Text(manager.statuses[server.id] ?? L("未连接"))
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             } else {
@@ -110,12 +110,12 @@ struct MCPManagerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(server.name.isEmpty ? defaultLabel(server) : server.name)
                         .font(AppTheme.Typography.body)
-                    Text("\(server.transport.displayName) · \(manager.statuses[server.id] ?? "未连接")")
+                    Text("\(server.transport.displayName) · \(manager.statuses[server.id] ?? L("未连接"))")
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
                 Spacer(minLength: 0)
-                Button("编辑") { editing = EditorMode(existing: server) }
+                Button(L("编辑")) { editing = EditorMode(existing: server) }
                     .buttonStyle(.borderless)
             }
             .contentShape(Rectangle())
@@ -179,7 +179,7 @@ private struct MCPEditorSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Image(systemName: "server.rack")
-                Text(existing == nil ? "添加 MCP 服务器" : "编辑 MCP 服务器").font(.headline)
+                Text(existing == nil ? L("添加 MCP 服务器") : L("编辑 MCP 服务器")).font(.headline)
                 Spacer()
             }
             .padding(14)
@@ -188,7 +188,7 @@ private struct MCPEditorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     field("名称") {
-                        TextField("如 filesystem / remote", text: $name).textFieldStyle(.roundedBorder)
+                        TextField(L("如 filesystem / remote"), text: $name).textFieldStyle(.roundedBorder)
                     }
                     field("接入形式") {
                         Picker("", selection: $transport) {
@@ -198,7 +198,7 @@ private struct MCPEditorSheet: View {
 
                     if transport == .stdio {
                         field("命令") {
-                            TextField("如 npx / uvx / python3 / /path/to/server", text: $command).textFieldStyle(.roundedBorder)
+                            TextField(L("如 npx / uvx / python3 / /path/to/server"), text: $command).textFieldStyle(.roundedBorder)
                         }
                         field("参数（每行一个）") {
                             monoEditor($argsText, height: 80)
@@ -215,8 +215,8 @@ private struct MCPEditorSheet: View {
                         }
                     }
 
-                    Toggle("启用", isOn: $enabled)
-                    Text("安全提示：MCP 服务器是可执行的外部程序或外部接口，请只添加可信来源。")
+                    Toggle(L("启用"), isOn: $enabled)
+                    Text(L("安全提示：MCP 服务器是可执行的外部程序或外部接口，请只添加可信来源。"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
@@ -225,25 +225,25 @@ private struct MCPEditorSheet: View {
             Divider()
 
             HStack {
-                Button("取消") { dismiss() }
+                Button(L("取消")) { dismiss() }
                 Spacer()
                 if existing != nil {
-                    Button(role: .destructive) { pendingDelete = true } label: { Text("删除") }
+                    Button(role: .destructive) { pendingDelete = true } label: { Text(L("删除")) }
                 }
-                Button("保存") { save() }
+                Button(L("保存")) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSave)
             }
             .padding(14)
         }
         .frame(width: 560, height: 560)
-        .confirmationDialog("删除该 MCP 服务器？", isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) {
+        .confirmationDialog(L("删除该 MCP 服务器？"), isPresented: $pendingDelete, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
                 if let existing { manager.remove(existing.id) }
                 onSaved()
                 dismiss()
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
@@ -256,7 +256,7 @@ private struct MCPEditorSheet: View {
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L(title)).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
             content()
         }
     }
