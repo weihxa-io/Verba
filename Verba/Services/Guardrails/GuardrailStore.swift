@@ -51,7 +51,11 @@ final class GuardrailStore: ObservableObject {
 
     func policy(for toolName: String) -> ToolPolicy {
         let dict = UserDefaults.standard.dictionary(forKey: Self.policyKey) as? [String: String] ?? [:]
-        return dict[toolName].flatMap { ToolPolicy(rawValue: $0) } ?? .auto
+        if let raw = dict[toolName], let policy = ToolPolicy(rawValue: raw) {
+            return policy
+        }
+        // 回退到工具自带的默认策略（如写入/命令类默认「询问」）
+        return BuiltinToolRegistry.tool(named: toolName)?.defaultPolicy ?? .auto
     }
 
     func setPolicy(_ policy: ToolPolicy, for toolName: String) {

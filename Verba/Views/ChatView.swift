@@ -185,8 +185,10 @@ struct ChatDetail: View {
     @ObservedObject private var toolNotice = ToolNotice.shared
     /// 技能仓库（输入栏手动选择技能）
     @ObservedObject private var skillStore = SkillStore.shared
-    /// 运行轨迹仓库（运行详情）
-    @ObservedObject private var traceStore = TraceStore.shared
+    /// 工作区设置（最近工作区等）
+    @ObservedObject private var workspaceStore = WorkspaceStore.shared
+    /// 运行会话（底部运行面板）
+    @ObservedObject private var runStore = RunSessionStore.shared
 
     @State private var contentWidth: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
@@ -205,6 +207,8 @@ struct ChatDetail: View {
     @State private var scrollTargetID: UUID?
     /// 要查看的运行为（运行详情）
     @State private var traceTarget: TraceTarget?
+    /// 是否显示工作区设置浮层
+    @State private var showingWorkspaceSettings = false
 
     private struct TraceTarget: Identifiable {
         let id: UUID
@@ -233,6 +237,11 @@ struct ChatDetail: View {
                 .padding(.bottom, 8)
         }
         .background(AppTheme.Colors.messageBackground)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if runStore.session != nil {
+                RunPanelView()
+            }
+        }
         .navigationTitle(store.selectedConversation?.title ?? L("新对话"))
         .confirmationDialog(
             L("文件内容较长，选择保留方式"),
@@ -253,15 +262,14 @@ struct ChatDetail: View {
         } message: {
             Text(generation.attachmentNotice ?? "")
         }
-        .confirmationDialog(
-            toolConfirmation.pending?.title ?? L("确认操作"),
-            isPresented: toolConfirmBinding,
-            titleVisibility: .visible
-        ) {
-            Button(toolConfirmation.pending?.confirmTitle ?? L("确定")) { toolConfirmation.respond(true) }
-            Button(L("取消"), role: .cancel) { toolConfirmation.respond(false) }
-        } message: {
-            Text(toolConfirmation.pending?.message ?? "")
+        .sheet(isPresented: toolConfirmBinding) {
+            if let request = toolConfirmation.pending {
+                ToolConfirmSheet(
+                    request: request,
+                    onDecision: { toolConfirmation.respond($0) },
+                    onAllowAllSession: { toolConfirmation.allowAllForSession() }
+                )
+            }
         }
         .sheet(item: $editingUserMessage) { message in
             UserMessageEditSheet(original: message.content) { newText in
@@ -272,6 +280,9 @@ struct ChatDetail: View {
         .sheet(item: $traceTarget) { target in
             RunTraceView(runID: target.id)
         }
+        .sheet(isPresented: $showingWorkspaceSettings) {
+            WorkspaceSettingsSheet(path: conversation?.workspacePath ?? "")
+        }
         .onAppear {
             // 新建/空会话默认聚焦输入框
             if messages.isEmpty { isFocused = true }
@@ -281,7 +292,7 @@ struct ChatDetail: View {
     private var toolConfirmBinding: Binding<Bool> {
         Binding(
             get: { toolConfirmation.pending != nil },
-            set: { if !$0 { toolConfirmation.respond(false) } }
+            set: { if !$0 { toolConfirmation.respond(.deny) } }
         )
     }
 
@@ -364,57 +375,7 @@ struct ChatDetail: View {
                                    scrollToBottomTrigger: scrollToBottomTrigger)
                         .frame(width: 0, height: 0)
 
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        if visibleMessages.count > Self.historyFoldThreshold {
-                            historyFoldRow
-                                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                                .padding(.bottom, AppTheme.Spacing.messageGap)
-                        }
-
-                        ForEach(Array(displayedMessages.enumerated()), id: \.element.id) { index, message in
-                            MessageRow(
-                                message: message,
-                                isStreaming: isStreaming(message),
-                                maxBubbleWidth: maxBubbleWidth,
-                                isImage: kind == .image,
-                                maxImageHeight: viewportHeight * AppTheme.Sizes.imageMaxHeightRatio,
-                                imagePrompt: prompt(for: message, at: index),
-                                onRetryImage: {
-                                    guard let id = conversation?.id else { return }
-                                    imageVM.retry(assistantID: message.id, in: id)
-                                },
-                                onDeleteImage: {
-                                    guard let id = conversation?.id else { return }
-                                    imageVM.deleteImage(assistantID: message.id, in: id)
-                                },
-                                onEditUser: (kind == .chat && message.role == .user) ? {
-                                    editingUserMessage = message
-                                } : nil,
-                                onRetryUser: (kind == .chat && message.role == .user) ? {
-                                    retryUserMessage(message)
-                                } : nil,
-                                onJumpTo: { id in jumpToMessage(id) },
-                                link: linkInfo(for: message),
-                                canShowTrace: message.traceRunID != nil && traceStore.trace(message.traceRunID) != nil,
-                                onShowTrace: {
-                                    if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
-                                },
-                                isResponding: isGenerating,
-                                streamingStore: isStreaming(message) ? generation.streaming : nil,
-                                elapsedStart: isStreaming(message) ? generation.turnStart : nil
-                            )
-                            .padding(.top, gap(before: index))
-                            .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                            .id(message.id)
-                        }
-
-                        if let status = generation.toolStatus {
-                            toolStatusRow(status)
-                                .padding(.top, AppTheme.Spacing.messageGap)
-                                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                        }
-                    }
-                    .padding(.vertical, AppTheme.Spacing.messageAreaPadding)
+                    messageStack()
                 }
             }
         }
@@ -585,20 +546,81 @@ struct ChatDetail: View {
         scrollTargetID = id
     }
 
-    /// 计算某条消息的关联标注（来源 / 被派生）
-    private func linkInfo(for message: Message) -> MessageLink? {
-        guard kind == .chat else { return nil }
-        var link = MessageLink()
-        if let from = message.derivedFromMessageID, let derivation = message.derivation {
-            link.derivedFrom = from
-            link.derivedLabel = String(format: L("%@自上方消息"), derivation.displayName)
+    /// 消息栈：链接映射只算一次（O(n)），行内 O(1) 查，避免 O(n²)
+    private func messageStack() -> some View {
+        let linkMap = buildLinkMap()
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            if visibleMessages.count > Self.historyFoldThreshold {
+                historyFoldRow
+                    .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+                    .padding(.bottom, AppTheme.Spacing.messageGap)
+            }
+
+            ForEach(Array(displayedMessages.enumerated()), id: \.element.id) { index, message in
+                MessageRow(
+                    message: message,
+                    isStreaming: isStreaming(message),
+                    maxBubbleWidth: maxBubbleWidth,
+                    isImage: kind == .image,
+                    maxImageHeight: viewportHeight * AppTheme.Sizes.imageMaxHeightRatio,
+                    imagePrompt: prompt(for: message, at: index),
+                    onRetryImage: {
+                        guard let id = conversation?.id else { return }
+                        imageVM.retry(assistantID: message.id, in: id)
+                    },
+                    onDeleteImage: {
+                        guard let id = conversation?.id else { return }
+                        imageVM.deleteImage(assistantID: message.id, in: id)
+                    },
+                    onEditUser: (kind == .chat && message.role == .user) ? {
+                        editingUserMessage = message
+                    } : nil,
+                    onRetryUser: (kind == .chat && message.role == .user) ? {
+                        retryUserMessage(message)
+                    } : nil,
+                    onJumpTo: { id in jumpToMessage(id) },
+                    link: linkMap[message.id],
+                    canShowTrace: message.traceRunID != nil,
+                    onShowTrace: {
+                        if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
+                    },
+                    isResponding: isGenerating,
+                    streamingStore: isStreaming(message) ? generation.streaming : nil,
+                    elapsedStart: isStreaming(message) ? generation.turnStart : nil
+                )
+                .equatable()
+                .padding(.top, gap(before: index))
+                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+                .id(message.id)
+            }
+
+            if let status = generation.toolStatus {
+                toolStatusRow(status)
+                    .padding(.top, AppTheme.Spacing.messageGap)
+                    .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+            }
         }
-        if let child = messages.last(where: { $0.derivedFromMessageID == message.id }),
-           let derivation = child.derivation {
-            link.derivedChild = child.id
-            link.childLabel = String(format: L("已被%@"), derivation.displayName)
+        .padding(.vertical, AppTheme.Spacing.messageAreaPadding)
+    }
+
+    /// 构建「消息 id → 关联标注」映射（来源 / 被派生），O(n) 计算一次
+    private func buildLinkMap() -> [UUID: MessageLink] {
+        guard kind == .chat else { return [:] }
+        let all = messages
+        var map: [UUID: MessageLink] = [:]
+        for m in all {
+            guard let from = m.derivedFromMessageID, let derivation = m.derivation else { continue }
+            var selfLink = map[m.id] ?? MessageLink()
+            selfLink.derivedFrom = from
+            selfLink.derivedLabel = String(format: L("%@自上方消息"), derivation.displayName)
+            map[m.id] = selfLink
+
+            var parentLink = map[from] ?? MessageLink()
+            parentLink.derivedChild = m.id
+            parentLink.childLabel = String(format: L("已被%@"), derivation.displayName)
+            map[from] = parentLink
         }
-        return (link.derivedFrom == nil && link.derivedChild == nil) ? nil : link
+        return map
     }
 
     private func updateViewport(_ size: CGSize) {
@@ -828,8 +850,12 @@ struct ChatDetail: View {
             isSearchEnabled: chatVM.searchEnabled,
             showSkillButton: kind == .chat && skillStore.isEnabled && !skillStore.enabledSkills.isEmpty,
             selectedSkillID: generation.forcedSkillID,
+            workspaceName: kind == .chat ? conversation?.workspacePath.map { WorkspacePath.displayName($0) } : nil,
             isProcessingAttachment: generation.isProcessingAttachment,
             onToggleSearch: { chatVM.toggleSearchEnabled() },
+            onPickWorkspace: pickWorkspace,
+            onClearWorkspace: clearWorkspace,
+            onWorkspaceSettings: { showingWorkspaceSettings = true },
             onSelectSkill: { generation.forcedSkillID = $0 },
             onPickFile: pickFile,
             onPasteImage: kind == .chat ? { generation.ingestImage($0) } : nil,
@@ -848,6 +874,29 @@ struct ChatDetail: View {
         if panel.runModal() == .OK, let url = panel.url {
             generation.ingestFile(url)
         }
+    }
+
+    /// 选择/更换当前会话的工作区文件夹
+    private func pickWorkspace() {
+        guard let id = conversation?.id else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        panel.prompt = L("选择")
+        panel.message = L("选择要作为工作区的文件夹")
+        if panel.runModal() == .OK, let url = panel.url {
+            let path = url.standardizedFileURL.path
+            store.setWorkspace(id: id, path: path)
+            workspaceStore.remember(path)
+        }
+    }
+
+    /// 清除当前会话的工作区绑定
+    private func clearWorkspace() {
+        guard let id = conversation?.id else { return }
+        store.setWorkspace(id: id, path: nil)
     }
 
     private var canSend: Bool {
@@ -1020,8 +1069,13 @@ private struct InputBar: View {
     let isSearchEnabled: Bool
     let showSkillButton: Bool
     let selectedSkillID: String?
+    /// 当前会话工作区显示名；nil = 未选择
+    let workspaceName: String?
     let isProcessingAttachment: Bool
     let onToggleSearch: () -> Void
+    let onPickWorkspace: () -> Void
+    let onClearWorkspace: () -> Void
+    let onWorkspaceSettings: () -> Void
     let onSelectSkill: (String?) -> Void
     let onPickFile: () -> Void
     let onPasteImage: ((Data) -> Void)?
@@ -1151,6 +1205,36 @@ private struct InputBar: View {
         .help(L("选择文本文件"))
     }
 
+    /// 工作区芯片：显示当前会话绑定的文件夹，点击可选择/更换/清除
+    private var workspaceChip: some View {
+        Menu {
+            Button(L("选择工作区…")) { onPickWorkspace() }
+            if workspaceName != nil {
+                Divider()
+                Button(L("工作区设置…")) { onWorkspaceSettings() }
+                Button(L("更换工作区…")) { onPickWorkspace() }
+                Button(L("清除工作区")) { onClearWorkspace() }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "folder")
+                    .font(.system(size: 15))
+                if let workspaceName {
+                    Text(workspaceName)
+                        .font(AppTheme.Typography.small)
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(workspaceName != nil ? AppTheme.Colors.userBubble : AppTheme.Colors.secondaryText)
+            .opacity(workspaceName != nil ? 1 : 0.55)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(workspaceName.map { String(format: L("工作区：%@，点击管理"), $0) } ?? L("选择工作区（文件夹）"))
+    }
+
     private var inputField: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topLeading) {
@@ -1183,6 +1267,7 @@ private struct InputBar: View {
                 if showFileButton {
                     fileButton
                 }
+                workspaceChip
                 Spacer(minLength: 0)
                 sendButton
             }
@@ -1532,5 +1617,67 @@ final class IMEComposingTextView: NSTextView {
     override func paste(_ sender: Any?) {
         if let onPaste, onPaste(NSPasteboard.general) { return }
         super.paste(sender)
+    }
+}
+
+// MARK: - 工具审批确认（含 diff 预览）
+
+private struct ToolConfirmSheet: View {
+    let request: ToolConfirmation.Request
+    let onDecision: (ToolConfirmation.Decision) -> Void
+    let onAllowAllSession: () -> Void
+
+    @State private var rememberAllSession = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.messageGap) {
+            Text(request.title)
+                .font(.headline)
+
+            if !request.message.isEmpty {
+                Text(request.message)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let diff = request.diff {
+                ScrollView {
+                    DiffTextView(text: diff)
+                }
+                .frame(maxHeight: 320)
+                .padding(8)
+                .background(AppTheme.Colors.codeBlockBackground)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius)
+                        .strokeBorder(AppTheme.Colors.separator, lineWidth: 1)
+                )
+            }
+
+            Toggle(L("本会话允许所有工具操作"), isOn: $rememberAllSession)
+                .font(AppTheme.Typography.small)
+
+            HStack(spacing: 8) {
+                Button(L("取消"), role: .cancel) { onDecision(.deny) }
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                if request.toolName != nil {
+                    Button(L("本会话始终允许")) { onDecision(.allowSession) }
+                    Button(L("始终允许")) { onDecision(.allowAlways) }
+                }
+                Button(request.confirmTitle) {
+                    if rememberAllSession {
+                        onAllowAllSession()
+                    } else {
+                        onDecision(.allowOnce)
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding()
+        .frame(width: 620)
+        .interactiveDismissDisabled(true)
     }
 }

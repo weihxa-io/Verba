@@ -152,6 +152,12 @@ final class ChatViewModel: ObservableObject {
         }
         baseDefs.append(contentsOf: MCPManager.shared.toolDefinitions)
         baseDefs.append(contentsOf: CustomToolStore.shared.toolDefinitions)
+        // 工作区非 Git 仓库时移除 git 工具（避免模型调用无效工具）
+        let workspaceRoot = WorkspaceStore.shared.rootURL(for: conversation)
+        if let root = workspaceRoot, !WorkspacePath.isGitRepo(root) {
+            let gitToolNames: Set<String> = [GitStatusTool().name, GitDiffTool().name]
+            baseDefs.removeAll { gitToolNames.contains($0.function.name) }
+        }
         let useTools = model.supportsTools && (!baseDefs.isEmpty || agent != nil)
         let preRetrieval = searchEnabled && (alwaysSearch || !model.supportsTools)
 
@@ -196,9 +202,15 @@ final class ChatViewModel: ObservableObject {
         generatingConversationIDs.insert(conversationID)
         generation.task = Task { [weak self] in
             guard let self else { return }
+            let tKey = Date()
             // 读取 API Key 放到主线程之外：Keychain 访问在 ad-hoc 签名下可能弹窗/阻塞
             let apiKey = await self.apiKey(for: provider)
+            let tPre = Date()
             var contexts: [String] = []
+            if let root = workspaceRoot {
+                contexts.append(String(format: toolText("当前工作区根目录：%@。文件相关操作请使用相对路径。",
+                                                        "Current workspace root: %@. Use relative paths for file operations."), root.path))
+            }
             if let rag = await RAGStore.shared.context(for: text) {
                 contexts.append(rag)
             }
@@ -209,6 +221,7 @@ final class ChatViewModel: ObservableObject {
                 contexts.append(search)
             }
             let extraSystemContext: String? = contexts.isEmpty ? nil : contexts.joined(separator: "\n\n")
+            VerbaLog.chat.notice("准备阶段 读Key=\(String(format: "%.2f", tPre.timeIntervalSince(tKey)), privacy: .public)s 预检索/RAG=\(String(format: "%.2f", Date().timeIntervalSince(tPre)), privacy: .public)s")
             await self.runToolLoop(conversationID: conversationID,
                                    baseURL: baseURL,
                                    apiKey: apiKey,
@@ -319,6 +332,12 @@ final class ChatViewModel: ObservableObject {
                              generation: ConversationGeneration) async {
         let maxLoops = BuiltinToolRegistry.maxLoops
         let budget = ToolBudget()
+        // 工作区上下文：按当前会话绑定的工作区根目录 + 全局开关构建
+        let toolContext = ToolContext(
+            workspaceRoot: WorkspaceStore.shared.rootURL(for: store.conversation(id: conversationID)),
+            allowWrite: WorkspaceStore.shared.allowWrite,
+            allowShell: WorkspaceStore.shared.allowShell
+        )
         let forcedSkill = forcedSkillID.flatMap { SkillStore.shared.skill(id: $0) }
         // 工具收窄范围：强制技能或已载入技能的 tools: 声明（只收不授）
         var activeScope: Set<String>? = forcedSkill?.declaredTools.map(Set.init)
@@ -339,6 +358,7 @@ final class ChatViewModel: ObservableObject {
                 : nil
             let handoffCatalog = Self.handoffCatalog(currentAgent)
 
+            let buildStart = Date()
             let conversation = store.conversation(id: conversationID)
             let cutoff = conversation?.summaryCutoffMessageID
             let summary = conversation?.summary
@@ -355,6 +375,8 @@ final class ChatViewModel: ObservableObject {
                                        agentSystemPrompt: currentAgent?.systemPrompt,
                                        overrideModelPrompt: currentAgent?.overrideModelPrompt ?? false,
                                        handoffCatalog: handoffCatalog)
+            let payloadMs = Int(Date().timeIntervalSince(buildStart) * 1000)
+            let payloadChars = payload.reduce(0) { $0 + $1.content.count }
 
             let placeholder = Message(role: .assistant, content: "", status: .generating)
             store.appendMessages([placeholder], to: conversationID)
@@ -363,19 +385,29 @@ final class ChatViewModel: ObservableObject {
             generation.generatingMessageID = assistantID
 
             var generated = ""
+            var generatedReasoning = ""
             var generatedLength = 0
             var pendingDelta = ""
             var calls: [ToolCall] = []
             var lastFlush = Date()
             var roundPromptTokens = 0
             var roundCompletionTokens = 0
+            var roundReasoningTokens: Int?
             var hasRealUsage = false
+            var firstTokenAt: Date?
+            var finishReason: String?
             func flush() {
                 generation.streaming.append(pendingDelta)
                 pendingDelta = ""
             }
             func commit() {
                 store.updateMessage(id: assistantID, content: generated, in: conversationID)
+                if !generatedReasoning.isEmpty {
+                    store.updateMessage(id: assistantID, in: conversationID) {
+                        $0.reasoning = generatedReasoning
+                        $0.reasoningTokens = roundReasoningTokens
+                    }
+                }
                 if !pendingDelta.isEmpty {
                     generation.streaming.append(pendingDelta)
                     pendingDelta = ""
@@ -434,6 +466,8 @@ final class ChatViewModel: ObservableObject {
                     try Task.checkCancellation()
                     switch event {
                     case .content(let token):
+                        if firstTokenAt == nil { firstTokenAt = Date() }
+                        if generation.toolStatus != nil { generation.toolStatus = nil }
                         generated += token
                         generatedLength += token.count
                         pendingDelta += token
@@ -442,12 +476,20 @@ final class ChatViewModel: ObservableObject {
                             flush()
                             lastFlush = now
                         }
+                    case .reasoning(let text):
+                        generatedReasoning += text
+                        if generation.toolStatus == nil {
+                            generation.toolStatus = toolText("思考中…", "Thinking…")
+                        }
                     case .toolCall(let call):
                         calls.append(call)
-                    case .usage(let prompt, let completion):
+                    case .usage(let prompt, let completion, let reasoningTokens):
                         roundPromptTokens = prompt
                         roundCompletionTokens = completion
+                        if let reasoningTokens { roundReasoningTokens = reasoningTokens }
                         hasRealUsage = true
+                    case .finished(let reason):
+                        finishReason = reason
                     }
                 }
             } catch is CancellationError {
@@ -478,12 +520,25 @@ final class ChatViewModel: ObservableObject {
                 durationMs: Int(Date().timeIntervalSince(roundStart) * 1000),
                 tokens: hasRealUsage ? (roundPromptTokens + roundCompletionTokens) : nil
             ))
+            let firstTokenText = firstTokenAt.map { String(format: "%.2f", $0.timeIntervalSince(roundStart)) } ?? "-"
+            VerbaLog.chat.notice("第 \(round + 1) 轮 构建=\(payloadMs)ms 消息=\(payload.count) 字数=\(payloadChars) 工具=\(roundTools?.count ?? 0) 首字=\(firstTokenText)s 总=\(String(format: "%.2f", Date().timeIntervalSince(roundStart)))s tokens=\(hasRealUsage ? roundPromptTokens + roundCompletionTokens : 0) 正文=\(generated.count) 推理=\(generatedReasoning.count) finish=\(finishReason ?? "无")")
             commit()
             recordUsage()
 
             if calls.isEmpty {
                 store.updateMessage(id: assistantID, in: conversationID) {
-                    if $0.content.isEmpty { $0.content = "（无内容返回）" }
+                    if $0.content.isEmpty {
+                        if generatedReasoning.isEmpty {
+                            $0.content = finishReason == "length"
+                                ? L("（模型达到输出上限，未返回正文。可提高 Max Tokens 后重试。）")
+                                : L("（模型未返回内容：可能被服务端中断或被安全策略拦截。）")
+                        }
+                        // 有推理内容时不填占位：由「思考过程」区块展示
+                    } else if finishReason == "length" {
+                        $0.content += L("\n\n（输出达到上限被截断，可提高 Max Tokens。）")
+                    }
+                    $0.reasoning = generatedReasoning.isEmpty ? nil : generatedReasoning
+                    $0.reasoningTokens = generatedReasoning.isEmpty ? nil : roundReasoningTokens
                     $0.status = .done
                 }
                 return
@@ -494,9 +549,13 @@ final class ChatViewModel: ObservableObject {
                 $0.status = .done
             }
             for call in calls {
+                // 执行前计算展示详情（改动 diff / 命令），用于审批弹窗与会话内联展示
+                let detail = await ToolPresentation.detail(for: call, context: toolContext)
                 let result = await executeTool(call,
                                                budget: budget,
                                                contextLimit: model.maxContextCharacters,
+                                               toolContext: toolContext,
+                                               detail: detail,
                                                baseURL: baseURL,
                                                apiKey: apiKey,
                                                model: model,
@@ -506,7 +565,8 @@ final class ChatViewModel: ObservableObject {
                 let toolMessage = Message(role: .tool,
                                           content: result,
                                           toolCallID: call.id,
-                                          name: call.name)
+                                          name: call.name,
+                                          toolDetail: detail)
                 store.appendMessages([toolMessage], to: conversationID)
             }
             // 载入技能后按其 tools: 声明收窄后续可用工具
@@ -535,6 +595,8 @@ final class ChatViewModel: ObservableObject {
     private func executeTool(_ call: ToolCall,
                              budget: ToolBudget,
                              contextLimit: Int,
+                             toolContext: ToolContext,
+                             detail: String?,
                              baseURL: String,
                              apiKey: String,
                              model: ModelConfig,
@@ -548,12 +610,15 @@ final class ChatViewModel: ObservableObject {
         if policy == .deny {
             return String(format: L("工具 %@ 已被策略禁止。"), call.name)
         }
-        if policy == .ask {
+        if policy == .ask, !ToolConfirmation.shared.isApproved(call.name) {
             let argsHint = call.arguments.count > 200 ? String(call.arguments.prefix(200)) + "…" : call.arguments
+            let base = String(format: L("模型请求调用工具：%@\n\n参数：%@"), call.name, argsHint.isEmpty ? L("（无）") : argsHint)
             let allowed = await ToolConfirmation.shared.request(
                 title: L("工具审批"),
-                message: String(format: L("模型请求调用工具：%@\n\n参数：%@"), call.name, argsHint.isEmpty ? L("（无）") : argsHint),
-                confirmTitle: L("允许")
+                message: detail == nil ? base : String(format: L("模型请求调用工具：%@"), call.name),
+                confirmTitle: L("允许"),
+                diff: detail,
+                toolName: call.name
             )
             guard allowed else { return String(format: L("已拒绝执行 %@。"), call.name) }
         }
@@ -643,12 +708,15 @@ final class ChatViewModel: ObservableObject {
                 return L("运行脚本失败：参数不完整或技能不存在。")
             }
             let args = ToolArguments.string(call.arguments, "args") ?? ""
-            let allowed = await ToolConfirmation.shared.request(
-                title: L("运行技能脚本"),
-                message: String(format: L("即将运行技能《%@》中的脚本：\n\n%@ %@\n\n该脚本会在本机执行，可能访问你的文件或网络。请确认来源可信后再运行。"), skill.name, file, args),
-                confirmTitle: L("运行")
-            )
-            guard allowed else { return L("已取消运行脚本。") }
+            if !ToolConfirmation.shared.isApproved(call.name) {
+                let allowed = await ToolConfirmation.shared.request(
+                    title: L("运行技能脚本"),
+                    message: String(format: L("即将运行技能《%@》中的脚本：\n\n%@ %@\n\n该脚本会在本机执行，可能访问你的文件或网络。请确认来源可信后再运行。"), skill.name, file, args),
+                    confirmTitle: L("运行"),
+                    toolName: call.name
+                )
+                guard allowed else { return L("已取消运行脚本。") }
+            }
             let scriptStart = Date()
             TraceStore.shared.record(traceRunID, TraceEvent(
                 kind: .toolCall, title: toolText("运行技能脚本", "Run skill script"), detail: "\(skill.name) / \(file)", status: .running))
@@ -721,7 +789,8 @@ final class ChatViewModel: ObservableObject {
         let result = await BuiltinToolRegistry.execute(
             call,
             report: { [weak generation] query in generation?.toolStatus = query },
-            contextLimit: contextLimit
+            contextLimit: contextLimit,
+            context: toolContext
         )
         VerbaLog.tools.notice("工具=\(call.name, privacy: .public) 耗时=\(String(format: "%.2f", Date().timeIntervalSince(start)), privacy: .public)s 结果=\(result.count, privacy: .public) 字")
         TraceStore.shared.record(traceRunID, TraceEvent(

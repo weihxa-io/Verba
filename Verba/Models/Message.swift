@@ -53,6 +53,12 @@ struct Message: Identifiable, Codable, Equatable {
     var derivation: DerivationKind?
     /// 本轮生成对应的运行轨迹 id（仅本次会话内存中有对应轨迹）
     var traceRunID: UUID?
+    /// 工具结果的展示详情（如改动 diff / 命令）；仅用于界面展示，不发送给模型
+    var toolDetail: String?
+    /// 推理模型的思考内容（reasoning_content / reasoning）；仅用于界面展示，不发送给模型
+    var reasoning: String?
+    /// 推理消耗的 token 数（若服务端提供）
+    var reasoningTokens: Int?
 
     init(id: UUID = UUID(),
          role: MessageRole,
@@ -68,7 +74,10 @@ struct Message: Identifiable, Codable, Equatable {
          duration: TimeInterval? = nil,
          derivedFromMessageID: UUID? = nil,
          derivation: DerivationKind? = nil,
-         traceRunID: UUID? = nil) {
+         traceRunID: UUID? = nil,
+         toolDetail: String? = nil,
+         reasoning: String? = nil,
+         reasoningTokens: Int? = nil) {
         self.id = id
         self.role = role
         self.content = content
@@ -84,12 +93,15 @@ struct Message: Identifiable, Codable, Equatable {
         self.derivedFromMessageID = derivedFromMessageID
         self.derivation = derivation
         self.traceRunID = traceRunID
+        self.toolDetail = toolDetail
+        self.reasoning = reasoning
+        self.reasoningTokens = reasoningTokens
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, role, content, toolCalls, toolCallID, name, createdAt
         case imageLocalPath, imageWidth, imageHeight, status, duration
-        case derivedFromMessageID, derivation, traceRunID
+        case derivedFromMessageID, derivation, traceRunID, toolDetail, reasoning, reasoningTokens
     }
 
     // 容错解码：旧文件默认 assistant / 空内容 / 已完成状态
@@ -112,5 +124,8 @@ struct Message: Identifiable, Codable, Equatable {
         derivedFromMessageID = try c.decodeIfPresent(UUID.self, forKey: .derivedFromMessageID)
         derivation = try c.decodeIfPresent(DerivationKind.self, forKey: .derivation)
         traceRunID = try c.decodeIfPresent(UUID.self, forKey: .traceRunID)
+        toolDetail = try c.decodeIfPresent(String.self, forKey: .toolDetail)
+        reasoning = try c.decodeIfPresent(String.self, forKey: .reasoning)
+        reasoningTokens = try c.decodeIfPresent(Int.self, forKey: .reasoningTokens)
     }
 }

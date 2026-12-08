@@ -34,6 +34,12 @@ enum AppTheme {
         static let selectionFill = Color.accentColor.opacity(0.15)
         /// 危险操作（停止生成、删除）
         static let danger = Color.red
+        /// diff 新增行
+        static let diffAddition = Color.green
+        /// diff 删除行
+        static let diffDeletion = Color.red
+        /// diff 折叠/上下文标记
+        static let diffContext = Color.secondary
         /// 次要按钮 / 行的 hover 背景
         static let hoverColor = Color.secondary.opacity(0.1)
         /// 对话类模型徽标色

@@ -4,6 +4,7 @@ enum LLMServiceError: LocalizedError {
     case invalidURL
     case missingAPIKey
     case httpStatus(Int, String)
+    case streamError(String)
 
     var errorDescription: String? {
         switch self {
@@ -14,16 +15,22 @@ enum LLMServiceError: LocalizedError {
         case .httpStatus(let code, let body):
             let detail = body.isEmpty ? "" : "：\(body)"
             return String(format: L("服务器返回错误（HTTP %d）%@"), code, detail)
+        case .streamError(let message):
+            return String(format: L("模型返回错误：%@"), message)
         }
     }
 }
 
 struct LLMService {
-    /// 流式事件：文本增量、一次完整的工具调用，或服务端返回的 token 用量
+    /// 流式事件：文本增量、推理内容增量、一次完整的工具调用、token 用量，或流结束标记
     enum StreamEvent {
         case content(String)
+        /// 推理模型返回的思考内容（reasoning_content / reasoning）
+        case reasoning(String)
         case toolCall(ToolCall)
-        case usage(promptTokens: Int, completionTokens: Int)
+        case usage(promptTokens: Int, completionTokens: Int, reasoningTokens: Int?)
+        /// 流结束：携带服务端的 finish_reason（如 stop / length / tool_calls）
+        case finished(reason: String?)
     }
 
     /// 模型支持工具时注入的应用层规范，约束模型如何组织工具结果。
@@ -130,18 +137,30 @@ struct LLMService {
                     let function: Function?
                 }
                 let content: String?
+                /// 推理模型的思考内容（不同服务商字段名不同，均已兼容）
+                let reasoning_content: String?
+                let reasoning: String?
+                let thinking: String?
                 let tool_calls: [ToolCallDelta]?
             }
             let delta: Delta
             let finish_reason: String?
         }
         struct Usage: Decodable {
+            struct CompletionDetails: Decodable { let reasoning_tokens: Int? }
             let prompt_tokens: Int?
             let completion_tokens: Int?
             let total_tokens: Int?
+            let completion_tokens_details: CompletionDetails?
+        }
+        struct APIError: Decodable {
+            let message: String?
+            let type: String?
         }
         let choices: [Choice]
         let usage: Usage?
+        /// 部分服务商以 200 + error 对象的形式在流内返回错误
+        let error: APIError?
     }
 
     /// 发起流式对话请求，逐段产出 delta 文本或工具调用。
@@ -203,6 +222,9 @@ struct LLMService {
 
                     // 按 index 累积工具调用，流结束后一次性产出
                     var toolAccumulators: [Int: (id: String, name: String, arguments: String)] = [:]
+                    var sawDone = false
+                    var sawReasoning = false
+                    var lastFinishReason: String?
 
                     // 逐行解析 SSE
                     for try await line in bytes.lines {
@@ -210,18 +232,32 @@ struct LLMService {
                         guard line.hasPrefix("data:") else { continue }
                         let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
                         if data.isEmpty { continue }
-                        if data == "[DONE]" { break }
+                        if data == "[DONE]" { sawDone = true; break }
                         guard let chunkData = data.data(using: .utf8) else { continue }
                         guard let chunk = try? JSONDecoder().decode(StreamChunk.self, from: chunkData) else { continue }
+                        // 流内错误对象（部分服务商 200 + error 返回）
+                        if let error = chunk.error {
+                            throw LLMServiceError.streamError(error.message ?? error.type ?? L("未知错误"))
+                        }
                         // usage 可能随空 choices 的末块到达，需在 delta 判空之前处理
                         if let usage = chunk.usage,
                            usage.prompt_tokens != nil || usage.completion_tokens != nil {
                             continuation.yield(.usage(promptTokens: usage.prompt_tokens ?? 0,
-                                                      completionTokens: usage.completion_tokens ?? 0))
+                                                      completionTokens: usage.completion_tokens ?? 0,
+                                                      reasoningTokens: usage.completion_tokens_details?.reasoning_tokens))
+                        }
+                        if let choice = chunk.choices.first {
+                            if let reason = choice.finish_reason { lastFinishReason = reason }
                         }
                         guard let delta = chunk.choices.first?.delta else { continue }
                         if let content = delta.content, !content.isEmpty {
                             continuation.yield(.content(content))
+                        }
+                        // 兼容 reasoning_content / reasoning / thinking 三种字段名
+                        let reasoningText = delta.reasoning_content ?? delta.reasoning ?? delta.thinking
+                        if let reasoning = reasoningText, !reasoning.isEmpty {
+                            sawReasoning = true
+                            continuation.yield(.reasoning(reasoning))
                         }
                         for call in delta.tool_calls ?? [] {
                             var acc = toolAccumulators[call.index] ?? (id: "", name: "", arguments: "")
@@ -236,6 +272,8 @@ struct LLMService {
                         let acc = toolAccumulators[index]!
                         continuation.yield(.toolCall(ToolCall(id: acc.id, name: acc.name, arguments: acc.arguments)))
                     }
+                    VerbaLog.chat.notice("流结束 finish=\(lastFinishReason ?? "无", privacy: .public) DONE=\(sawDone, privacy: .public) 有推理=\(sawReasoning, privacy: .public) 工具=\(toolAccumulators.count, privacy: .public)")
+                    continuation.yield(.finished(reason: lastFinishReason))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

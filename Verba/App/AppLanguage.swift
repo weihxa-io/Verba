@@ -2,8 +2,8 @@ import Foundation
 import SwiftUI
 
 /// 应用语言：首次跟随系统，用户可切换（持久化）。
-/// - SwiftUI 视图：通过根视图注入 `.environment(\.locale, resolvedLocale)` 实时切换。
-/// - 非视图字符串（errorDescription/提示词等）：用全局 `L(_:)` 按当前语言解析。
+/// - SwiftUI 视图：显式用 `L(...)` 包裹，切语言即时生效。
+/// - 为提升性能：启动时把两种语言的 `.strings` 一次性读成字典，`L()` 只做 O(1) 查表（不再每次访问 Bundle/文件系统）。
 final class AppLanguage: ObservableObject {
     static let shared = AppLanguage()
 
@@ -19,8 +19,15 @@ final class AppLanguage: ObservableObject {
 
     static let key = "app.language"
 
+    /// langCode → (key → value)，初始化后只读
+    private let tables: [String: [String: String]]
+
     private init() {
         selection = UserDefaults.standard.string(forKey: Self.key) ?? "system"
+        tables = [
+            "en": Self.loadTable("en"),
+            "zh-Hans": Self.loadTable("zh-Hans")
+        ]
     }
 
     /// 解析后的语言代码（用于加载 .lproj）
@@ -38,11 +45,19 @@ final class AppLanguage: ObservableObject {
 
     var isEnglish: Bool { resolvedCode == "en" }
 
-    /// 按当前语言查表；找不到返回原 key（中文）
+    /// 按当前语言 O(1) 查表；找不到返回原 key（中文）
     func string(_ key: String) -> String {
-        guard let path = Bundle.main.path(forResource: resolvedCode, ofType: "lproj"),
-              let bundle = Bundle(path: path) else { return key }
-        return bundle.localizedString(forKey: key, value: key, table: nil)
+        tables[resolvedCode]?[key] ?? key
+    }
+
+    private static func loadTable(_ code: String) -> [String: String] {
+        guard let path = Bundle.main.path(forResource: code, ofType: "lproj"),
+              let bundle = Bundle(path: path),
+              let url = bundle.url(forResource: "Localizable", withExtension: "strings"),
+              let dict = NSDictionary(contentsOf: url) as? [String: String] else {
+            return [:]
+        }
+        return dict
     }
 }
 

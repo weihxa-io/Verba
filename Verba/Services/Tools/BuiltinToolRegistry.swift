@@ -11,7 +11,16 @@ enum BuiltinToolRegistry {
         UnitConvertTool(),
         TimeZoneConvertTool(),
         SaveFileTool(),
+        ListDirTool(),
+        SearchTextTool(),
         ReadFileTool(),
+        EditFileTool(),
+        WriteFileTool(),
+        DeleteFileTool(),
+        RunCommandTool(),
+        RunTaskTool(),
+        GitStatusTool(),
+        GitDiffTool(),
         OpenTool(),
         RunWorkflowTool()
     ]
@@ -62,10 +71,14 @@ enum BuiltinToolRegistry {
     /// contextLimit 为当前模型的上下文字符预算，供需要控制返回大小的工具使用。
     static func execute(_ call: ToolCall,
                         report: @MainActor @Sendable (String?) -> Void,
-                        contextLimit: Int) async -> String {
+                        contextLimit: Int,
+                        context: ToolContext) async -> String {
         guard let tool = tool(named: call.name) else {
             return String(format: L("未知工具：%@"), call.name)
         }
-        return await tool.execute(arguments: call.arguments, report: report, contextLimit: contextLimit)
+        return await tool.execute(arguments: call.arguments,
+                                  report: report,
+                                  contextLimit: contextLimit,
+                                  context: context)
     }
 }

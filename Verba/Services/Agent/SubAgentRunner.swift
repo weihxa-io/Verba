@@ -59,7 +59,7 @@ enum SubAgentRunner {
                     switch event {
                     case .content(let token): content += token
                     case .toolCall(let call): calls.append(call)
-                    case .usage: break
+                    case .reasoning, .usage, .finished: break
                     }
                 }
             } catch is CancellationError {
@@ -83,7 +83,8 @@ enum SubAgentRunner {
                 let result = await BuiltinToolRegistry.execute(
                     call,
                     report: { status in report(status.map { String(format: L("子代理：%@"), $0) }) },
-                    contextLimit: model.maxContextCharacters
+                    contextLimit: model.maxContextCharacters,
+                    context: .none
                 )
                 messages.append(Message(role: .tool, content: result, toolCallID: call.id, name: call.name))
                 toolCallCount += 1

@@ -44,6 +44,8 @@
         <li><a href="#s13"><span class="lang-zh">13. 自定义工具</span><span class="lang-en">13. Custom tools</span></a></li>
         <li><a href="#s14"><span class="lang-zh">14. 用量统计</span><span class="lang-en">14. Usage</span></a></li>
         <li><a href="#s15"><span class="lang-zh">15. 语言、更新与日志</span><span class="lang-en">15. Language, updates &amp; logs</span></a></li>
+        <li><a href="#s16"><span class="lang-zh">16. 工作区（读写文件）</span><span class="lang-en">16. Workspace (read &amp; write files)</span></a></li>
+        <li><a href="#s17"><span class="lang-zh">17. 思考过程与工具展示</span><span class="lang-en">17. Reasoning &amp; tool display</span></a></li>
       </ul>
     </aside>
 
@@ -168,6 +170,24 @@ parameters:  {"type":"object","properties":{"city":{"type":"string"}},"required"
         <li><span class="lang-zh"><b>语言</b>（设置）：跟随系统 / 中文 / English。界面即时切换；菜单栏与应用名下次启动生效。</span><span class="lang-en"><b>Language</b> (Settings): System / 中文 / English. The UI switches instantly; the menu bar and app name update on next launch.</span></li>
         <li><span class="lang-zh"><b>更新</b>：启动检查 GitHub Releases 并提示；菜单「检查更新…」手动检查。仅提示，不自动安装。</span><span class="lang-en"><b>Updates</b>: checks GitHub Releases on launch and prompts; manual check via the menu. Notification only, never auto-installs.</span></li>
         <li><span class="lang-zh"><b>日志</b>：帮助 → 导出诊断日志… / 打开日志文件夹。</span><span class="lang-en"><b>Logs</b>: Help → Export Diagnostic Log / Open Logs Folder.</span></li>
+      </ul>
+
+      <h2 id="s16"><span class="lang-zh">16. 工作区（读写文件）</span><span class="lang-en">16. Workspace (read &amp; write files)</span></h2>
+      <ul>
+        <li><span class="lang-zh">在输入栏点击 <b>文件夹图标</b> 选择一个目录作为本对话的 <b>工作区</b>。文件工具只能访问该目录内的内容（含符号链接越权校验）。</span><span class="lang-en">Click the <b>folder icon</b> in the composer to pick a folder as this conversation's <b>workspace</b>. File tools can only access content inside it (with symlink-escape checks).</span></li>
+        <li><span class="lang-zh">模型可在工作区内：列目录、检索文本、读取、编辑、写入、删除文件；也可运行构建 / 测试 / 运行 / 静态检查，或任意 shell 命令。</span><span class="lang-en">Inside the workspace the model can list, search, read, edit, write and delete files; run build / test / run / lint, or any shell command.</span></li>
+        <li><span class="lang-zh">改动前会弹出红绿 <b>diff 对比确认</b>。默认：读取自动放行；写入、删除与命令每次确认（可在 设置 → 工作区 关闭写入或命令）。</span><span class="lang-en">Edits show a red/green <b>diff preview</b> before applying. Defaults: reads are automatic; writes, deletes and commands are confirmed each time (writes/commands can be disabled in Settings → Workspace).</span></li>
+        <li><span class="lang-zh"><b>构建 / 测试</b>：<code>run_task</code> 会自动识别项目类型（Swift Package、Xcode、Node、Cargo、Go、Python、Make）并给出命令，可在「工作区设置」中修改；命令输出实时显示在底部 <b>运行面板</b>，可随时停止。</span><span class="lang-en"><b>Build / test</b>: <code>run_task</code> auto-detects the project type (Swift Package, Xcode, Node, Cargo, Go, Python, Make) and picks the command; edit it in Workspace Settings. Output streams into a bottom <b>run panel</b> and can be stopped anytime.</span></li>
+        <li><span class="lang-zh">当工作区是 <b>Git 仓库</b> 时，自动提供 <code>git_status</code> / <code>git_diff</code>，方便查看改动。</span><span class="lang-en">When the workspace is a <b>Git repository</b>, <code>git_status</code> / <code>git_diff</code> are provided automatically to inspect changes.</span></li>
+        <li><span class="lang-zh">每次改动会在会话里生成一张 <b>可展开的卡片</b>，展开即可看到<b>带行号的红绿 diff</b>（即使你已设置为不再弹窗确认）。</span><span class="lang-en">Each change produces an <b>expandable card</b> in the conversation; expand it to see the <b>line-numbered red/green diff</b> (even when you've turned off the confirmation prompt).</span></li>
+        <li><span class="lang-zh"><b>一次授权</b>：确认弹窗里可选「本会话始终允许 / 始终允许」，或勾选「本会话允许所有工具操作」，之后同类操作不再打扰。</span><span class="lang-en"><b>One-time authorization</b>: the confirm dialog offers "Always allow this session / Always allow", or a "Allow all tool actions for this session" checkbox, so repeated actions stop asking.</span></li>
+      </ul>
+
+      <h2 id="s17"><span class="lang-zh">17. 思考过程与工具展示</span><span class="lang-en">17. Reasoning &amp; tool display</span></h2>
+      <ul>
+        <li><span class="lang-zh">若模型是<b>推理模型</b>（返回 <code>reasoning</code> / <code>reasoning_content</code>），其思考内容会以可折叠的 <b>「思考过程」</b> 展示在回答上方（附推理 token 数），不会发送给模型。</span><span class="lang-en">If the model is a <b>reasoning model</b> (returns <code>reasoning</code> / <code>reasoning_content</code>), its thoughts appear as a collapsible <b>"Reasoning"</b> block above the answer (with reasoning token count), and are never sent back to the model.</span></li>
+        <li><span class="lang-zh">工具动作（改动 / 命令 / Git）内联为卡片，读取 / 搜索类内联为一行折叠提示；均可点击展开。</span><span class="lang-en">Tool actions (edit / command / git) appear as inline cards; read/search appear as one-line collapsible hints. All are clickable to expand.</span></li>
+        <li><span class="lang-zh">若模型只返回了推理内容或达到输出上限，会给出<b>明确提示</b>，不再笼统显示「无内容返回」。</span><span class="lang-en">If the model returned only reasoning or hit the output limit, a <b>clear notice</b> is shown instead of a vague "no content".</span></li>
       </ul>
     </main>
   </div>

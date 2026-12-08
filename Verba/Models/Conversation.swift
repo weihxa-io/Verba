@@ -18,6 +18,8 @@ struct Conversation: Identifiable, Codable, Equatable {
     var agentMode: Bool
     /// 当前会话使用的智能体；nil = 普通对话
     var agentID: UUID?
+    /// 本会话绑定的工作区根目录（绝对路径）；nil = 未选择工作区（文件工具不可用）
+    var workspacePath: String?
 
     init(id: UUID = UUID(),
          title: String = "新对话",
@@ -29,7 +31,8 @@ struct Conversation: Identifiable, Codable, Equatable {
          summary: String? = nil,
          summaryCutoffMessageID: UUID? = nil,
          agentMode: Bool = false,
-         agentID: UUID? = nil) {
+         agentID: UUID? = nil,
+         workspacePath: String? = nil) {
         self.id = id
         self.title = title
         self.messages = messages
@@ -41,11 +44,12 @@ struct Conversation: Identifiable, Codable, Equatable {
         self.summaryCutoffMessageID = summaryCutoffMessageID
         self.agentMode = agentMode
         self.agentID = agentID
+        self.workspacePath = workspacePath
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, messages, kind, modelConfigID, createdAt, updatedAt
-        case summary, summaryCutoffMessageID, agentMode, agentID
+        case summary, summaryCutoffMessageID, agentMode, agentID, workspacePath
     }
 
     // 全部字段容错解码：开发期允许旧文件缺字段
@@ -62,5 +66,6 @@ struct Conversation: Identifiable, Codable, Equatable {
         summaryCutoffMessageID = try c.decodeIfPresent(UUID.self, forKey: .summaryCutoffMessageID)
         agentMode = try c.decodeIfPresent(Bool.self, forKey: .agentMode) ?? false
         agentID = try c.decodeIfPresent(UUID.self, forKey: .agentID)
+        workspacePath = try c.decodeIfPresent(String.self, forKey: .workspacePath)
     }
 }

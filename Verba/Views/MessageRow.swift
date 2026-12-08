@@ -54,6 +54,12 @@ struct MessageRow: View, Equatable {
     @State private var isHovering = false
     /// 超长用户消息是否已展开
     @State private var isExpanded = false
+    /// 工具卡片是否展开
+    @State private var toolExpanded = false
+    /// 工具卡片头部悬停
+    @State private var toolHeaderHovering = false
+    /// 思考过程是否展开
+    @State private var reasoningExpanded = false
 
 
     /// 用户消息超过该字符数则默认折叠
@@ -73,9 +79,11 @@ struct MessageRow: View, Equatable {
             && lhs.elapsedStart == rhs.elapsedStart
             && lhs.link == rhs.link
             && lhs.canShowTrace == rhs.canShowTrace
+            && lhs.isResponding == rhs.isResponding
     }
 
     private var isUser: Bool { message.role == .user }
+    private var isTool: Bool { message.role == .tool }
 
     /// 用户消息是否超长需要折叠
     private var isLongUser: Bool {
@@ -98,11 +106,13 @@ struct MessageRow: View, Equatable {
     static func shouldRender(_ message: Message) -> Bool {
         switch message.role {
         case .tool:
-            return false
+            // 内联展示改动/命令类卡片 + 读取/搜索类一行提示；其余隐藏避免刷屏
+            return ToolPresentation.isShown(message.name)
         case .assistant:
             let hasContent = !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            // 有正文照常显示；无正文但带 toolCalls 属于中间态，隐藏
-            return hasContent || (message.toolCalls?.isEmpty ?? true)
+            let hasReasoning = !(message.reasoning ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            // 有正文或思考过程照常显示；否则带 toolCalls 属于中间态，隐藏
+            return hasContent || hasReasoning || (message.toolCalls?.isEmpty ?? true)
         default:
             return true
         }
@@ -111,8 +121,101 @@ struct MessageRow: View, Equatable {
     var body: some View {
         if isUser {
             userRow
+        } else if isTool {
+            toolRow
         } else {
             assistantRow
+        }
+    }
+
+    // MARK: - 工具卡片（改动 / 命令 / 读取）
+
+    private var toolRow: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Rectangle()
+                .fill(isToolAction ? AppTheme.Colors.assistantAccent : AppTheme.Colors.separator)
+                .frame(width: 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    withAnimation(AppTheme.AnimatedTokens.quick) { toolExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: toolExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                        Image(systemName: ToolPresentation.icon(message.name))
+                            .font(.system(size: 11))
+                            .foregroundStyle(isToolAction ? AppTheme.Colors.assistantAccent : AppTheme.Colors.secondaryText)
+                        Text(ToolPresentation.displayName(message.name))
+                            .font(AppTheme.Typography.small)
+                            .fontWeight(.medium)
+                        Text(toolSummary)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        Text(toolToggleHint)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.assistantAccent)
+                            .opacity(toolHeaderHovering ? 1 : 0.75)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(toolHeaderHovering ? AppTheme.Colors.hoverColor : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { toolHeaderHovering = $0 }
+                .help(toolExpanded ? L("收起") : L("展开查看"))
+
+                if toolExpanded {
+                    toolDetailView
+                        .padding(8)
+                        .background(AppTheme.Colors.codeBlockBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius)
+                                .strokeBorder(AppTheme.Colors.separator, lineWidth: 1)
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var isToolAction: Bool { ToolPresentation.isAction(message.name) }
+
+    /// 展开/收起按钮文案
+    private var toolToggleHint: String {
+        if toolExpanded { return L("收起") }
+        return isToolAction ? L("查看改动") : L("查看详情")
+    }
+
+    /// 折叠时的一行摘要：取详情/结果的首个非空行
+    private var toolSummary: String {
+        let source = (message.toolDetail?.isEmpty == false ? message.toolDetail : message.content) ?? ""
+        let line = source.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? source
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        return trimmed.count > 80 ? String(trimmed.prefix(80)) + "…" : trimmed
+    }
+
+    @ViewBuilder
+    private var toolDetailView: some View {
+        let text = (message.toolDetail?.isEmpty == false ? message.toolDetail : message.content) ?? ""
+        if DiffTextView.isDiffLike(text) {
+            ScrollView(.vertical) {
+                DiffTextView(text: text)
+            }
+            .frame(maxHeight: 360)
+        } else {
+            Text(text)
+                .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -337,13 +440,72 @@ struct MessageRow: View, Equatable {
             StreamingObserverView(store: store, messageID: message.id) { blocks, tail in
                 streamingBody(blocks: blocks, tail: tail)
             }
-        } else if message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            Text("…")
-                .font(AppTheme.Typography.body)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
         } else {
-            // 原生 Markdown 渲染（轻量，滚动不卡顿）
-            MarkdownText(text: message.content)
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
+                if hasReasoning {
+                    reasoningView(message.reasoning!)
+                }
+                if message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    if !hasReasoning {
+                        Text("…")
+                            .font(AppTheme.Typography.body)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
+                } else {
+                    // 原生 Markdown 渲染（轻量，滚动不卡顿）；Equatable：文本未变则跳过重解析
+                    MarkdownText(text: message.content)
+                        .equatable()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var hasReasoning: Bool {
+        guard let reasoning = message.reasoning else { return false }
+        return !reasoning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 「思考过程」标签；若服务端提供推理 token 数则一并显示
+    private var reasoningLabel: String {
+        if let tokens = message.reasoningTokens {
+            return String(format: L("思考过程 · %d tokens"), tokens)
+        }
+        return L("思考过程")
+    }
+
+    /// 推理模型的「思考过程」：默认折叠
+    private func reasoningView(_ reasoning: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                withAnimation(AppTheme.AnimatedTokens.quick) { reasoningExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "brain")
+                        .font(.system(size: 11))
+                    Text(reasoningLabel)
+                        .font(AppTheme.Typography.small)
+                    Image(systemName: reasoningExpanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(reasoningExpanded ? L("收起") : L("展开查看"))
+
+            if reasoningExpanded {
+                Text(reasoning)
+                    .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(8)
+                    .background(AppTheme.Colors.codeBlockBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.codeCornerRadius))
+            }
         }
     }
 
@@ -550,6 +712,7 @@ struct CodeBlockView: View {
                     Text(code)
                         .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
                         .foregroundStyle(.primary)
+                        .fixedSize(horizontal: true, vertical: true)
                     if showCursor {
                         StreamingCursor()
                     }

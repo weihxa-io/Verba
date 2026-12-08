@@ -102,6 +102,27 @@
 		ED0DE75230B997BB006A44DB /* SaveFileTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE75330B997BB006A44DB /* SaveFileTool.swift */; };
 		ED0DE75430B997BB006A44DB /* ReadFileTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE75530B997BB006A44DB /* ReadFileTool.swift */; };
 		ED0DE75630B997BB006A44DB /* OpenTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE75730B997BB006A44DB /* OpenTool.swift */; };
+		EE0DE90230B997B8006A44DB /* WorkspaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90130B997B8006A44DB /* WorkspaceStore.swift */; };
+		EE0DE90430B997B8006A44DB /* WorkspacePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90330B997B8006A44DB /* WorkspacePath.swift */; };
+		EE0DE90630B997B8006A44DB /* ToolContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90530B997B8006A44DB /* ToolContext.swift */; };
+		EE0DE90830B997B8006A44DB /* ListDirTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90730B997B8006A44DB /* ListDirTool.swift */; };
+		EE0DE90A30B997B8006A44DB /* SearchTextTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90930B997B8006A44DB /* SearchTextTool.swift */; };
+		EE0DE90C30B997B8006A44DB /* TextDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90B30B997B8006A44DB /* TextDiff.swift */; };
+		EE0DE90E30B997B8006A44DB /* EditFileTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90D30B997B8006A44DB /* EditFileTool.swift */; };
+		EE0DE91030B997B8006A44DB /* WriteFileTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE90F30B997B8006A44DB /* WriteFileTool.swift */; };
+		EE0DE91230B997B8006A44DB /* DeleteFileTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91130B997B8006A44DB /* DeleteFileTool.swift */; };
+		EE0DE91430B997B8006A44DB /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91330B997B8006A44DB /* ProcessRunner.swift */; };
+		EE0DE91630B997B8006A44DB /* RunSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91530B997B8006A44DB /* RunSessionStore.swift */; };
+		EE0DE91830B997B8006A44DB /* WorkspaceShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91730B997B8006A44DB /* WorkspaceShell.swift */; };
+		EE0DE91A30B997B8006A44DB /* WorkspaceCommandConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91930B997B8006A44DB /* WorkspaceCommandConfig.swift */; };
+		EE0DE91C30B997B8006A44DB /* RunCommandTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91B30B997B8006A44DB /* RunCommandTool.swift */; };
+		EE0DE91E30B997B8006A44DB /* RunTaskTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91D30B997B8006A44DB /* RunTaskTool.swift */; };
+		EE0DE92030B997B8006A44DB /* RunPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE91F30B997B8006A44DB /* RunPanelView.swift */; };
+		EE0DE92230B997B8006A44DB /* WorkspaceSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */; };
+		EE0DE92430B997B8006A44DB /* GitStatusTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92330B997B8006A44DB /* GitStatusTool.swift */; };
+		EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92530B997B8006A44DB /* GitDiffTool.swift */; };
+		EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92730B997B8006A44DB /* ToolPresentation.swift */; };
+		EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92930B997B8006A44DB /* DiffTextView.swift */; };
 		ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69330B997B8006A44DB /* WebFetchTool.swift */; };
 		ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69430B997B8006A44DB /* CalculatorTool.swift */; };
 		ED0DE68530B997B8006A44DB /* UnitConvertTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69530B997B8006A44DB /* UnitConvertTool.swift */; };
@@ -277,6 +298,27 @@
 		ED0DE75330B997BB006A44DB /* SaveFileTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveFileTool.swift; sourceTree = "<group>"; };
 		ED0DE75530B997BB006A44DB /* ReadFileTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadFileTool.swift; sourceTree = "<group>"; };
 		ED0DE75730B997BB006A44DB /* OpenTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTool.swift; sourceTree = "<group>"; };
+		EE0DE90130B997B8006A44DB /* WorkspaceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceStore.swift; sourceTree = "<group>"; };
+		EE0DE90330B997B8006A44DB /* WorkspacePath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspacePath.swift; sourceTree = "<group>"; };
+		EE0DE90530B997B8006A44DB /* ToolContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolContext.swift; sourceTree = "<group>"; };
+		EE0DE90730B997B8006A44DB /* ListDirTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListDirTool.swift; sourceTree = "<group>"; };
+		EE0DE90930B997B8006A44DB /* SearchTextTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTextTool.swift; sourceTree = "<group>"; };
+		EE0DE90B30B997B8006A44DB /* TextDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextDiff.swift; sourceTree = "<group>"; };
+		EE0DE90D30B997B8006A44DB /* EditFileTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditFileTool.swift; sourceTree = "<group>"; };
+		EE0DE90F30B997B8006A44DB /* WriteFileTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteFileTool.swift; sourceTree = "<group>"; };
+		EE0DE91130B997B8006A44DB /* DeleteFileTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteFileTool.swift; sourceTree = "<group>"; };
+		EE0DE91330B997B8006A44DB /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
+		EE0DE91530B997B8006A44DB /* RunSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunSessionStore.swift; sourceTree = "<group>"; };
+		EE0DE91730B997B8006A44DB /* WorkspaceShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceShell.swift; sourceTree = "<group>"; };
+		EE0DE91930B997B8006A44DB /* WorkspaceCommandConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceCommandConfig.swift; sourceTree = "<group>"; };
+		EE0DE91B30B997B8006A44DB /* RunCommandTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunCommandTool.swift; sourceTree = "<group>"; };
+		EE0DE91D30B997B8006A44DB /* RunTaskTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTaskTool.swift; sourceTree = "<group>"; };
+		EE0DE91F30B997B8006A44DB /* RunPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunPanelView.swift; sourceTree = "<group>"; };
+		EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceSettingsSheet.swift; sourceTree = "<group>"; };
+		EE0DE92330B997B8006A44DB /* GitStatusTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitStatusTool.swift; sourceTree = "<group>"; };
+		EE0DE92530B997B8006A44DB /* GitDiffTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiffTool.swift; sourceTree = "<group>"; };
+		EE0DE92730B997B8006A44DB /* ToolPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolPresentation.swift; sourceTree = "<group>"; };
+		EE0DE92930B997B8006A44DB /* DiffTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffTextView.swift; sourceTree = "<group>"; };
 		ED0DE69330B997B8006A44DB /* WebFetchTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFetchTool.swift; sourceTree = "<group>"; };
 		ED0DE69430B997B8006A44DB /* CalculatorTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorTool.swift; sourceTree = "<group>"; };
 		ED0DE69530B997B8006A44DB /* UnitConvertTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitConvertTool.swift; sourceTree = "<group>"; };
@@ -367,6 +409,7 @@
 				ED0DE7A830B997BB006A44DB /* MCPServerConfig.swift */,
 				ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */,
 				ED0DE7B830B997BB006A44DB /* Workflow.swift */,
+				EE0DE91930B997B8006A44DB /* WorkspaceCommandConfig.swift */,
 				ED0DE7CC30B997BB006A44DB /* CustomTool.swift */,
 				ED0DE6B230B997B8006A44DB /* PasteTruncationMode.swift */,
 				ED0DE6B330B997B8006A44DB /* UsageRecord.swift */,
@@ -401,9 +444,23 @@
 				ED0DE7BF30B997BB006A44DB /* Workflow */,
 				ED0DE7C630B997BB006A44DB /* RAG */,
 				ED0DE7D330B997BB006A44DB /* CustomTools */,
+				EE0DE90030B997B8006A44DB /* Workspace */,
 				ED0DE6A030B997B8006A44DB /* Tools */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		EE0DE90030B997B8006A44DB /* Workspace */ = {
+			isa = PBXGroup;
+			children = (
+				EE0DE90130B997B8006A44DB /* WorkspaceStore.swift */,
+				EE0DE90330B997B8006A44DB /* WorkspacePath.swift */,
+				EE0DE90B30B997B8006A44DB /* TextDiff.swift */,
+				EE0DE91730B997B8006A44DB /* WorkspaceShell.swift */,
+				EE0DE91330B997B8006A44DB /* ProcessRunner.swift */,
+				EE0DE91530B997B8006A44DB /* RunSessionStore.swift */,
+			);
+			path = Workspace;
 			sourceTree = "<group>";
 		};
 		ED0DE66430B997B8006A44DB /* Search */ = {
@@ -425,6 +482,17 @@
 				ED0DE69230B997B8006A44DB /* SearchWebTool.swift */,
 				ED0DE75330B997BB006A44DB /* SaveFileTool.swift */,
 				ED0DE75530B997BB006A44DB /* ReadFileTool.swift */,
+				EE0DE90530B997B8006A44DB /* ToolContext.swift */,
+				EE0DE90730B997B8006A44DB /* ListDirTool.swift */,
+				EE0DE90930B997B8006A44DB /* SearchTextTool.swift */,
+				EE0DE90D30B997B8006A44DB /* EditFileTool.swift */,
+				EE0DE90F30B997B8006A44DB /* WriteFileTool.swift */,
+				EE0DE91130B997B8006A44DB /* DeleteFileTool.swift */,
+				EE0DE91B30B997B8006A44DB /* RunCommandTool.swift */,
+				EE0DE91D30B997B8006A44DB /* RunTaskTool.swift */,
+				EE0DE92330B997B8006A44DB /* GitStatusTool.swift */,
+				EE0DE92530B997B8006A44DB /* GitDiffTool.swift */,
+				EE0DE92730B997B8006A44DB /* ToolPresentation.swift */,
 				ED0DE75730B997BB006A44DB /* OpenTool.swift */,
 				ED0DE69330B997B8006A44DB /* WebFetchTool.swift */,
 				ED0DE69430B997B8006A44DB /* CalculatorTool.swift */,
@@ -501,6 +569,9 @@
 				ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */,
 				ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */,
 				ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */,
+				EE0DE91F30B997B8006A44DB /* RunPanelView.swift */,
+				EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */,
+				EE0DE92930B997B8006A44DB /* DiffTextView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -739,6 +810,27 @@
 				ED0DE75830B997BB006A44DB /* ToolNotice.swift in Sources */,
 				ED0DE75230B997BB006A44DB /* SaveFileTool.swift in Sources */,
 				ED0DE75430B997BB006A44DB /* ReadFileTool.swift in Sources */,
+				EE0DE90230B997B8006A44DB /* WorkspaceStore.swift in Sources */,
+				EE0DE90430B997B8006A44DB /* WorkspacePath.swift in Sources */,
+				EE0DE90630B997B8006A44DB /* ToolContext.swift in Sources */,
+				EE0DE90830B997B8006A44DB /* ListDirTool.swift in Sources */,
+				EE0DE90A30B997B8006A44DB /* SearchTextTool.swift in Sources */,
+				EE0DE90C30B997B8006A44DB /* TextDiff.swift in Sources */,
+				EE0DE90E30B997B8006A44DB /* EditFileTool.swift in Sources */,
+				EE0DE91030B997B8006A44DB /* WriteFileTool.swift in Sources */,
+				EE0DE91230B997B8006A44DB /* DeleteFileTool.swift in Sources */,
+				EE0DE91430B997B8006A44DB /* ProcessRunner.swift in Sources */,
+				EE0DE91630B997B8006A44DB /* RunSessionStore.swift in Sources */,
+				EE0DE91830B997B8006A44DB /* WorkspaceShell.swift in Sources */,
+				EE0DE91A30B997B8006A44DB /* WorkspaceCommandConfig.swift in Sources */,
+				EE0DE91C30B997B8006A44DB /* RunCommandTool.swift in Sources */,
+				EE0DE91E30B997B8006A44DB /* RunTaskTool.swift in Sources */,
+				EE0DE92030B997B8006A44DB /* RunPanelView.swift in Sources */,
+				EE0DE92230B997B8006A44DB /* WorkspaceSettingsSheet.swift in Sources */,
+				EE0DE92430B997B8006A44DB /* GitStatusTool.swift in Sources */,
+				EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */,
+				EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */,
+				EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */,
 				ED0DE75630B997BB006A44DB /* OpenTool.swift in Sources */,
 				ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */,
 				ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */,
@@ -889,7 +981,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -899,7 +991,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";
 				PRODUCT_MODULE_NAME = Verba;
@@ -918,7 +1010,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -928,7 +1020,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";

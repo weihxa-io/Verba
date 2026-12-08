@@ -1,0 +1,108 @@
+import Foundation
+
+/// 内置工具：整文件写入（创建或覆盖）。修改前展示 diff 确认。
+struct WriteFileTool: BuiltinTool {
+    let name = "write_file"
+    var displayName: String { L("写入文件") }
+    let defaultsKey = "tools.write_file"
+    let enabledByDefault = true
+    var defaultPolicy: ToolPolicy { .ask }
+
+    var definition: ToolDefinition {
+        ToolDefinition(
+            name: name,
+            description: toolText("""
+            把内容写入工作区内的文件：文件不存在则创建，存在则整体覆盖。
+            路径相对工作区根目录；中间目录会自动创建。若只是小幅修改已有文件，优先用 edit_file。
+            """, """
+            Write content to a file in the workspace: create it if missing, otherwise overwrite it entirely.
+            Path is relative to the workspace root; intermediate folders are created automatically. For small edits to an
+            existing file, prefer edit_file.
+            """),
+            parameters: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "path": .object([
+                        "type": .string("string"),
+                        "description": .string("相对工作区根目录的文件路径")
+                    ]),
+                    "content": .object([
+                        "type": .string("string"),
+                        "description": .string("要写入的完整内容")
+                    ])
+                ]),
+                "required": .array([.string("path"), .string("content")])
+            ])
+        )
+    }
+
+    func execute(arguments: String,
+                 report: @MainActor @Sendable (String?) -> Void) async -> String {
+        L("写入文件需要在已选择工作区的会话中进行。")
+    }
+
+    func confirmationDetail(arguments: String, context: ToolContext) async -> String? {
+        guard case .ok(let url, let rel, let oldText, let content) = plan(arguments: arguments, context: context) else {
+            return nil
+        }
+        if FileManager.default.fileExists(atPath: url.path) {
+            return String(format: L("覆盖文件：%@\n\n%@"), rel, TextDiff.unified(old: oldText, new: content))
+        }
+        let preview = content.count > 800 ? String(content.prefix(800)) + "…" : content
+        return String(format: L("新建文件：%@\n\n%@"), rel, preview)
+    }
+
+    func execute(arguments: String,
+                 report: @MainActor @Sendable (String?) -> Void,
+                 contextLimit: Int,
+                 context: ToolContext) async -> String {
+        guard context.allowWrite else { return L("文件写入未启用（可在「设置 → 工作区」开启）。") }
+        switch plan(arguments: arguments, context: context) {
+        case .error(let message):
+            return message
+        case .ok(let url, let rel, let oldText, let content):
+            await report(toolText("正在写入…", "Writing…"))
+            do {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                        withIntermediateDirectories: true)
+                try content.write(to: url, atomically: true, encoding: .utf8)
+                let existed = !oldText.isEmpty
+                let s = existed ? TextDiff.summary(old: oldText, new: content) : (added: content.components(separatedBy: "\n").count, removed: 0)
+                VerbaLog.tools.notice("写入文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
+                return existed
+                    ? String(format: L("已写入《%@》（+%d / -%d 行）。"), rel, s.added, s.removed)
+                    : String(format: L("已创建《%@》。"), rel)
+            } catch {
+                return String(format: L("写入失败：%@"), error.localizedDescription)
+            }
+        }
+    }
+
+    private enum Plan {
+        case error(String)
+        case ok(path: URL, rel: String, old: String, content: String)
+    }
+
+    private func plan(arguments: String, context: ToolContext) -> Plan {
+        let root: URL
+        do { root = try context.requireRoot() }
+        catch { return .error((error as? LocalizedError)?.errorDescription ?? error.localizedDescription) }
+
+        guard let rawPath = ToolArguments.string(arguments, "path") else {
+            return .error(L("写入失败：路径为空"))
+        }
+        guard let content = ToolArguments.string(arguments, "content") else {
+            return .error(L("写入失败：content 为空"))
+        }
+        let url: URL
+        do { url = try WorkspacePath.resolve(rawPath, root: root) }
+        catch { return .error((error as? LocalizedError)?.errorDescription ?? error.localizedDescription) }
+
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            return .error(String(format: L("这是一个目录而非文件：%@"), rawPath))
+        }
+        let oldText = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        return .ok(path: url, rel: WorkspacePath.relative(url, root: root), old: oldText, content: content)
+    }
+}

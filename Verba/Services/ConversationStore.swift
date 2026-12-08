@@ -49,6 +49,13 @@ final class ConversationStore: ObservableObject {
         scheduleSave()
     }
 
+    /// 设置某会话绑定的工作区根目录（nil = 清除）
+    func setWorkspace(id: UUID, path: String?) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].workspacePath = path
+        scheduleSave()
+    }
+
     /// 摘要截止消息若已不存在（删消息/重新生成后），清空摘要以自愈
     func reconcileSummary(id: UUID) {
         guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }

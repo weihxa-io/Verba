@@ -36,6 +36,8 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **流式对话**：逐块实时输出；支持停止生成、编辑并重发、重新回答
 - **多服务商 / 多模型**：自由添加服务商与模型（对话 / 向量），Key 存于系统钥匙串
 - **联网搜索**：内置本地搜索 [starry](https://weihxa-io.github.io/starry/)，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口；触发方式与结果条数可配
+- **工作区（可读写文件）**：按对话绑定一个文件夹，模型可在其内列目录、检索文本、读取/编辑/写入/删除文件，并运行构建 / 测试 / 运行 / 静态检查等命令；改动前弹出**带行号的 diff 对比确认**，命令输出实时显示在底部**运行面板**，并内置 `git_status` / `git_diff`；支持**一次授权**（本会话/始终不再询问）
+- **思考过程**：兼容 `reasoning` / `reasoning_content`，推理模型的思考以可折叠区块展示（附 token 数）；每次工具改动在会话内内联成**可展开卡片**（含红绿 diff）
 - **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、保存/读取文件、打开链接或文件、运行工作流
 - **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具
 - **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
@@ -140,6 +142,8 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **Streaming chat**: chunked real-time output; stop, edit & resend, re-answer
 - **Multi-provider / multi-model**: add providers and models (chat / embedding); keys in the system Keychain
 - **Web search**: built-in local search [starry](https://weihxa-io.github.io/starry/), plus Firecrawl, DuckDuckGo, Tavily, SearXNG, and custom endpoints; trigger mode and result count configurable
+- **Workspace (read & write files)**: bind a folder per conversation; the model can list, search, read, edit, write and delete files inside it, and run build / test / run / lint commands. Edits are confirmed with a **line-numbered diff preview**, command output streams into a bottom **run panel**, and `git_status` / `git_diff` are built in; supports **one-time authorization** (this session / always)
+- **Reasoning**: supports `reasoning` / `reasoning_content`; a reasoning model's thoughts show as a collapsible block (with token count), and each tool change appears inline as an **expandable card** (with red/green diff)
 - **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, save/read file, open link/file, run workflow
 - **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping
 - **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff

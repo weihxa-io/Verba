@@ -89,47 +89,35 @@ final class CustomToolStore: ObservableObject {
 
     private func runShell(_ tool: CustomTool, args: [String: Any]) async -> String {
         let argsList = tool.argsTemplate.map { substitute($0, args: args) }
-        let allowed = await ToolConfirmation.shared.request(
-            title: L("运行自定义命令"),
-            message: String(format: L("即将执行：\n\n%@ %@\n\n该命令会在本机执行，请确认来源可信。"), tool.command, argsList.joined(separator: " ")),
-            confirmTitle: L("运行")
-        )
-        guard allowed else { return L("已取消运行。") }
+        if !ToolConfirmation.shared.isApproved(tool.exposedName) {
+            let allowed = await ToolConfirmation.shared.request(
+                title: L("运行自定义命令"),
+                message: String(format: L("即将执行：\n\n%@ %@\n\n该命令会在本机执行，请确认来源可信。"), tool.command, argsList.joined(separator: " ")),
+                confirmTitle: L("运行"),
+                toolName: tool.exposedName
+            )
+            guard allowed else { return L("已取消运行。") }
+        }
         let command = tool.command
-        let output = await Task.detached(priority: .userInitiated) {
-            Self.runProcess(command: command, args: argsList)
-        }.value
+        let executable: URL
+        let finalArgs: [String]
+        if command.hasPrefix("/") {
+            executable = URL(fileURLWithPath: command)
+            finalArgs = argsList
+        } else {
+            executable = URL(fileURLWithPath: "/usr/bin/env")
+            finalArgs = [command] + argsList
+        }
+        let display = ([command] + argsList).joined(separator: " ")
+        let home = NSHomeDirectory()
+        let output = await WorkspaceShell.run(executable: executable,
+                                              arguments: finalArgs,
+                                              directory: URL(fileURLWithPath: home),
+                                              displayDirectory: home,
+                                              displayCommand: display,
+                                              timeout: 60)
         VerbaLog.tools.notice("自定义命令 \(tool.name, privacy: .public)")
         return output
-    }
-
-    nonisolated private static func runProcess(command: String, args: [String]) -> String {
-        let process = Process()
-        if command.hasPrefix("/") {
-            process.executableURL = URL(fileURLWithPath: command)
-            process.arguments = args
-        } else {
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = [command] + args
-        }
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        do {
-            try process.run()
-        } catch {
-            return String(format: L("命令启动失败：%@"), error.localizedDescription)
-        }
-        let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: killer)
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        killer.cancel()
-        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        let clipped = text.count > 8000 ? String(text.prefix(8000)) + L("\n…（已截断）") : text
-        return clipped.isEmpty
-            ? String(format: L("命令执行完成（退出码 %d，无输出）"), process.terminationStatus)
-            : String(format: L("退出码 %d：\n%@"), process.terminationStatus, clipped)
     }
 
     private func substitute(_ template: String, args: [String: Any]) -> String {

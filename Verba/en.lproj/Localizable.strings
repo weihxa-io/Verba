@@ -842,3 +842,146 @@
 "用 {query}/{count} 占位；接口返回 {\"results\":[{\"title\",\"url\",\"content\"}]} JSON。例：http://127.0.0.1:53102/search?q={query}&limit={count}" = "Use {query}/{count} placeholders; the endpoint returns {\"results\":[{\"title\",\"url\",\"content\"}]} JSON. E.g. http://127.0.0.1:53102/search?q={query}&limit={count}";
 "自动：模型按需搜索；每题必搜：每题先联网检索再汇总。" = "Auto: the model searches as needed; Always: retrieve online before answering each turn.";
 "返回结构化结果，需 API Key。" = "Returns structured results; requires an API Key.";
+
+/* ── Workspace (Phase A) ── */
+"工作区" = "Workspace";
+"允许文件写入（逐次仍需确认）" = "Allow file writes (still confirmed each time)";
+"允许运行命令（逐次仍需确认）" = "Allow running commands (still confirmed each time)";
+"工作区按对话单独选择：在输入栏点击文件夹图标绑定项目或资料目录。文件工具只能访问该目录内的内容。" = "Workspace is chosen per conversation: click the folder icon in the input bar to bind a project or document folder. File tools can only access contents inside that folder.";
+"最近使用的工作区" = "Recent workspaces";
+"选择工作区…" = "Choose Workspace…";
+"更换工作区…" = "Change Workspace…";
+"清除工作区" = "Clear Workspace";
+"工作区：%@，点击管理" = "Workspace: %@, click to manage";
+"选择工作区（文件夹）" = "Choose a workspace (folder)";
+"选择" = "Choose";
+"选择要作为工作区的文件夹" = "Choose a folder to use as the workspace";
+
+"列出目录" = "List Directory";
+"列出目录需要在已选择工作区的会话中进行。" = "Listing a directory requires a conversation with a workspace selected.";
+"目录不存在：%@" = "Directory does not exist: %@";
+"目录为空：%@" = "Directory is empty: %@";
+"…（条目过多，已截断）" = "… (too many entries, truncated)";
+"目录 %@（%d 个子目录，%d 个文件）：" = "Directory %@ (%d folders, %d files):";
+
+"搜索文本" = "Search Text";
+"搜索文本需要在已选择工作区的会话中进行。" = "Text search requires a conversation with a workspace selected.";
+"搜索失败：query 为空" = "Search failed: query is empty";
+"在工作区中未找到匹配「%@」的内容（已扫描 %d 个文件）。" = "No matches for \"%@\" in the workspace (scanned %d files).";
+"在 %@ 中找到 %d 处匹配%@：" = "Found %d matches in %@%@:";
+"（结果过多，已截断）" = " (too many results, truncated)";
+
+"读取失败：未选择工作区时请提供绝对路径。" = "Read failed: provide an absolute path when no workspace is selected.";
+"（起始行超出文件范围）" = "(start line is beyond the file)";
+
+"尚未选择工作区。请先在输入栏选择要操作的文件夹。" = "No workspace selected yet. Choose a folder to operate on in the input bar first.";
+"路径超出工作区范围：%@" = "Path is outside the workspace: %@";
+"文件或目录不存在：%@" = "File or directory does not exist: %@";
+"这是一个目录而非文件：%@" = "This is a directory, not a file: %@";
+"不是一个目录：%@" = "Not a directory: %@";
+
+/* ── Workspace editing tools (Phase B) ── */
+"编辑文件" = "Edit File";
+"写入文件" = "Write File";
+"删除文件" = "Delete File";
+"文件写入未启用（可在「设置 → 工作区」开启）。" = "File writing is disabled (enable it in Settings → Workspace).";
+"编辑失败：路径为空" = "Edit failed: path is empty";
+"编辑失败：old_string 为空。如需覆盖整个文件请用 write_file。" = "Edit failed: old_string is empty. Use write_file to overwrite the whole file.";
+"文件不存在：%@。如需新建请用 write_file。" = "File does not exist: %@. Use write_file to create it.";
+"无法读取文件（可能不是 UTF-8 文本）：%@" = "Cannot read file (may not be UTF-8 text): %@";
+"编辑失败：old_string 在文件中未找到，请检查内容是否与文件完全一致。" = "Edit failed: old_string not found; make sure it matches the file exactly.";
+"编辑失败：old_string 匹配到 %d 处，请提供更多上下文，或设置 replace_all=true。" = "Edit failed: old_string matched %d places; provide more context or set replace_all=true.";
+"已修改《%@》（+%d / -%d 行）。" = "Edited %@ (+%d / -%d lines).";
+"写入失败：%@" = "Write failed: %@";
+"写入失败：路径为空" = "Write failed: path is empty";
+"写入失败：content 为空" = "Write failed: content is empty";
+"这是一个目录而非文件：%@" = "This is a directory, not a file: %@";
+"已写入《%@》（+%d / -%d 行）。" = "Wrote %@ (+%d / -%d lines).";
+"已创建《%@》。" = "Created %@.";
+"覆盖文件：%@\n\n%@" = "Overwrite file: %@\n\n%@";
+"新建文件：%@\n\n%@" = "New file: %@\n\n%@";
+"删除失败：路径为空" = "Delete failed: path is empty";
+"这是一个目录，不能这样删除：%@" = "This is a directory and cannot be deleted this way: %@";
+"将删除文件：%@（%@）\n此操作不可恢复。" = "Delete file: %@ (%@)\nThis cannot be undone.";
+"已删除《%@》。" = "Deleted %@.";
+"删除失败：%@" = "Delete failed: %@";
+"文件：%@\n\n%@" = "File: %@\n\n%@";
+"（无变化）" = "(no change)";
+"…（差异过长，已截断）" = "… (diff too long, truncated)";
+"模型请求调用工具：%@" = "The model requests to call tool: %@";
+"工具审批" = "Tool Approval";
+"允许" = "Allow";
+
+/* ── Workspace run/build/test (Phase C) ── */
+"运行命令" = "Run Command";
+"构建 / 测试 / 运行" = "Build / Test / Run";
+"运行命令需要在已选择工作区的会话中进行。" = "Running commands requires a conversation with a workspace selected.";
+"运行任务需要在已选择工作区的会话中进行。" = "Running tasks requires a conversation with a workspace selected.";
+"运行命令未启用（可在「设置 → 工作区」开启）。" = "Running commands is disabled (enable it in Settings → Workspace).";
+"运行失败：command 为空" = "Run failed: command is empty";
+"运行失败：action 必须是 build / test / run / lint 之一。" = "Run failed: action must be one of build / test / run / lint.";
+"未配置「%@」命令，也未探测到项目类型。请在「工作区设置」中填写命令。" = "No \"%@\" command configured and no project type detected. Set it in Workspace Settings.";
+"工作目录：%@\n\n命令：\n%@" = "Working directory: %@\n\nCommand:\n%@";
+"项目类型：%@\n动作：%@\n工作目录：%@\n\n命令：\n%@" = "Project type: %@\nAction: %@\nWorking directory: %@\n\nCommand:\n%@";
+"命令已执行（%@，无输出）。" = "Command finished (%@, no output).";
+"命令已执行（%@）：\n\n%@" = "Command finished (%@):\n\n%@";
+"…（输出较长，仅显示末尾）\n" = "… (output long; showing the tail)\n";
+"已取消" = "cancelled";
+"已超时" = "timed out";
+"退出码 %d" = "exit code %d";
+"命令启动失败：%@" = "Failed to launch command: %@";
+"运行中…" = "Running…";
+"完成" = "Done";
+"（无输出）" = "(no output)";
+"关闭面板" = "Close panel";
+"工作区设置" = "Workspace Settings";
+"工作区设置…" = "Workspace Settings…";
+"项目类型" = "Project type";
+"未探测到" = "Not detected";
+"构建命令" = "Build command";
+"测试命令" = "Test command";
+"静态检查命令" = "Lint command";
+"重新探测" = "Re-detect";
+"构建" = "Build";
+"静态检查" = "Lint";
+"未知" = "Unknown";
+"测试" = "Test";
+"运行" = "Run";
+
+/* ── Git tools + presets (Phase D) ── */
+"Git 状态" = "Git Status";
+"Git 差异" = "Git Diff";
+"Git 状态需要在已选择工作区的会话中进行。" = "Git status requires a conversation with a workspace selected.";
+"Git 差异需要在已选择工作区的会话中进行。" = "Git diff requires a conversation with a workspace selected.";
+"当前工作区不是 Git 仓库。" = "The current workspace is not a Git repository.";
+"工作区干净（无改动）。" = "Workspace is clean (no changes).";
+"Git 状态：\n\n" = "Git status:\n\n";
+"git 执行失败：%@" = "git failed: %@";
+"Git 差异：\n\n" = "Git diff:\n\n";
+"没有差异。" = "No differences.";
+"文件助手" = "Documents Assistant";
+"当前工作区根目录：%@。文件相关操作请使用相对路径。" = "Current workspace root: %@. Use relative paths for file operations.";
+
+/* ── Tool confirmation memory + read budget ── */
+"本会话允许所有工具操作" = "Allow all tool actions for this session";
+"本会话始终允许" = "Always allow this session";
+"始终允许" = "Always allow";
+"\n\n…（文件较长，已截断；全文共 %d 行。可用 offset/limit 继续读取。）" = "\n\n… (file is large and was truncated; %d lines total. Use offset/limit to read more.)";
+
+/* ── Inline tool cards ── */
+"展开 / 收起" = "Expand / collapse";
+"工具" = "Tool";
+"收起" = "Collapse";
+"展开查看" = "Expand to view";
+"查看改动" = "View changes";
+"查看详情" = "View details";
+
+/* ── Reasoning + empty/error handling ── */
+"思考过程" = "Reasoning";
+"（模型达到输出上限，未返回正文。可提高 Max Tokens 后重试。）" = "(The model hit the output limit and returned no answer. Try raising Max Tokens and retry.)";
+"（模型未返回内容：可能被服务端中断或被安全策略拦截。）" = "(The model returned nothing: the stream may have been interrupted or the content was blocked.)";
+"（输出达到上限被截断，可提高 Max Tokens。）" = "\n\n(Output was truncated at the limit; raise Max Tokens.)";
+"模型返回错误：%@" = "Model returned an error: %@";
+"未知错误" = "unknown error";
+"收起" = "Collapse";
+"思考过程 · %d tokens" = "Reasoning · %d tokens";
