@@ -267,12 +267,6 @@ final class ChatViewModel: ObservableObject {
                         $0.knowledgeImages = images.isEmpty ? nil : images
                     }
                 }
-                // 后台预热 Markdown 解析缓存：该行首次静态渲染即命中，无主线程解析峰值
-                let finalContent = self.store.messages(in: conversationID)
-                    .last(where: { $0.role == .assistant })?.content ?? last.content
-                if !finalContent.isEmpty {
-                    Task.detached(priority: .utility) { _ = MarkdownCache.blocks(for: finalContent) }
-                }
                 // 输出护栏
                 if let hit = GuardrailStore.shared.check(last.content, scope: .output) {
                     TraceStore.shared.record(runID, TraceEvent(
@@ -416,6 +410,7 @@ final class ChatViewModel: ObservableObject {
             let assistantID = placeholder.id
             generation.streaming.begin(messageID: assistantID)
             generation.generatingMessageID = assistantID
+            TranscriptController.shared.streamBegin(id: assistantID, start: Date())
 
             var generated = ""
             var generatedReasoning = ""
@@ -431,6 +426,7 @@ final class ChatViewModel: ObservableObject {
             var finishReason: String?
             func flush() {
                 generation.streaming.append(pendingDelta)
+                TranscriptController.shared.streamAppend(id: assistantID, text: pendingDelta)
                 pendingDelta = ""
             }
             func commit() {
@@ -443,11 +439,15 @@ final class ChatViewModel: ObservableObject {
                 }
                 if !pendingDelta.isEmpty {
                     generation.streaming.append(pendingDelta)
+                    TranscriptController.shared.streamAppend(id: assistantID, text: pendingDelta)
                     pendingDelta = ""
                 }
                 generation.streaming.finish(messageID: assistantID)
                 if generation.generatingMessageID == assistantID {
                     generation.generatingMessageID = nil
+                }
+                if let message = store.messages(in: conversationID).first(where: { $0.id == assistantID }) {
+                    TranscriptController.shared.streamFinalize(id: assistantID, message: message)
                 }
             }
             func recordUsage() {

@@ -22,7 +22,6 @@
 		ED0DE76030B997BB006A44DB /* ConversationGeneration.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE76130B997BB006A44DB /* ConversationGeneration.swift */; };
 		ED0DE73030B997BB006A44DB /* StreamingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE73130B997BB006A44DB /* StreamingStore.swift */; };
 		ED0DE61730B997B8006A44DB /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60730B997B8006A44DB /* ChatView.swift */; };
-		ED0DE61830B997B8006A44DB /* MessageRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60830B997B8006A44DB /* MessageRow.swift */; };
 		ED0DE61930B997B8006A44DB /* ConversationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60930B997B8006A44DB /* ConversationStore.swift */; };
 		ED0DE74030B997BB006A44DB /* ConversationSummarizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE74130B997BB006A44DB /* ConversationSummarizer.swift */; };
 		ED0DE61A30B997B8006A44DB /* ConversationSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60A30B997B8006A44DB /* ConversationSidebar.swift */; };
@@ -39,12 +38,9 @@
 		ED0DE65830B997B8006A44DB /* ImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64830B997B8006A44DB /* ImageService.swift */; };
 		ED0DE65930B997B8006A44DB /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64930B997B8006A44DB /* ImageStore.swift */; };
 		ED0DE76630B997BB006A44DB /* LogExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE76730B997BB006A44DB /* LogExporter.swift */; };
-		ED0DE61D30B997B8006A44DB /* MessageImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE60D30B997B8006A44DB /* MessageImageView.swift */; };
-		ED0DE76230B997BB006A44DB /* MarkdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE76330B997BB006A44DB /* MarkdownText.swift */; };
 		ED0DE66030B997B8006A44DB /* SearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE66230B997B8006A44DB /* SearchService.swift */; };
 		ED0DE66130B997B8006A44DB /* SearchConfigStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE66330B997B8006A44DB /* SearchConfigStore.swift */; };
 		ED0DE71030B997BB006A44DB /* StarryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE71130B997BB006A44DB /* StarryService.swift */; };
-		ED0DE72030B997BB006A44DB /* ScrollObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE72130B997BB006A44DB /* ScrollObserver.swift */; };
 		ED0DE66830B997B8006A44DB /* WebContentLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE66930B997B8006A44DB /* WebContentLoader.swift */; };
 		ED0DE68030B997B8006A44DB /* BuiltinTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69030B997B8006A44DB /* BuiltinTool.swift */; };
 		ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */; };
@@ -91,11 +87,15 @@
 		EE0DE93030B997B8006A44DB /* RAGSQLite.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92F30B997B8006A44DB /* RAGSQLite.swift */; };
 		EE0DE93330B997B8006A44DB /* VerbaDB.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93230B997B8006A44DB /* VerbaDB.swift */; };
 		EE0DE93530B997B8006A44DB /* PersistKV.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93430B997B8006A44DB /* PersistKV.swift */; };
-		EE0DE93730B997B8006A44DB /* KnowledgeImagesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */; };
 		EE0DE93930B997B8006A44DB /* SaveToKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93830B997B8006A44DB /* SaveToKnowledgeTool.swift */; };
 		EE0DE93B30B997B8006A44DB /* KnowledgeIngestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93A30B997B8006A44DB /* KnowledgeIngestStore.swift */; };
 		EE0DE93D30B997B8006A44DB /* KnowledgeIngestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */; };
-		EE0DE93F30B997B8006A44DB /* MarkdownCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */; };
+		EE0DE94230B997B8006A44DB /* TranscriptWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94130B997B8006A44DB /* TranscriptWebView.swift */; };
+		EE0DE94430B997B8006A44DB /* TranscriptController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94330B997B8006A44DB /* TranscriptController.swift */; };
+		EE0DE94630B997B8006A44DB /* TranscriptHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94530B997B8006A44DB /* TranscriptHTML.swift */; };
+		EE0DE94830B997B8006A44DB /* TranscriptCSS.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */; };
+		EE0DE94A30B997B8006A44DB /* FileSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */; };
+		EE0DE94C30B997B8006A44DB /* MarkdownHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */; };
 		ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */; };
 		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
 		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
@@ -130,7 +130,6 @@
 		EE0DE92430B997B8006A44DB /* GitStatusTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92330B997B8006A44DB /* GitStatusTool.swift */; };
 		EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92530B997B8006A44DB /* GitDiffTool.swift */; };
 		EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92730B997B8006A44DB /* ToolPresentation.swift */; };
-		EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92930B997B8006A44DB /* DiffTextView.swift */; };
 		EE0DE92C30B997B8006A44DB /* RAGRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92B30B997B8006A44DB /* RAGRoot.swift */; };
 		EE0DE92E30B997B8006A44DB /* RAGFileMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */; };
 		ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69330B997B8006A44DB /* WebFetchTool.swift */; };
@@ -173,8 +172,6 @@
 		ED0DE76130B997BB006A44DB /* ConversationGeneration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationGeneration.swift; sourceTree = "<group>"; };
 		ED0DE73130B997BB006A44DB /* StreamingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingStore.swift; sourceTree = "<group>"; };
 		ED0DE60730B997B8006A44DB /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
-		ED0DE60830B997B8006A44DB /* MessageRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageRow.swift; sourceTree = "<group>"; };
-		ED0DE76330B997BB006A44DB /* MarkdownText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownText.swift; sourceTree = "<group>"; };
 		ED0DE60930B997B8006A44DB /* ConversationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationStore.swift; sourceTree = "<group>"; };
 		ED0DE74130B997BB006A44DB /* ConversationSummarizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSummarizer.swift; sourceTree = "<group>"; };
 		ED0DE60A30B997B8006A44DB /* ConversationSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSidebar.swift; sourceTree = "<group>"; };
@@ -191,7 +188,6 @@
 		ED0DE64830B997B8006A44DB /* ImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageService.swift; sourceTree = "<group>"; };
 		ED0DE64930B997B8006A44DB /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
 		ED0DE76730B997BB006A44DB /* LogExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExporter.swift; sourceTree = "<group>"; };
-		ED0DE60D30B997B8006A44DB /* MessageImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageImageView.swift; sourceTree = "<group>"; };
 		ED0DE66230B997B8006A44DB /* SearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchService.swift; sourceTree = "<group>"; };
 		ED0DE67230B997B8006A44DB /* JSONValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValue.swift; sourceTree = "<group>"; };
 		ED0DE67330B997B8006A44DB /* ToolDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDefinition.swift; sourceTree = "<group>"; };
@@ -206,7 +202,6 @@
 		ED0DE6B730B997B8006A44DB /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		ED0DE66330B997B8006A44DB /* SearchConfigStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchConfigStore.swift; sourceTree = "<group>"; };
 		ED0DE71130B997BB006A44DB /* StarryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarryService.swift; sourceTree = "<group>"; };
-		ED0DE72130B997BB006A44DB /* ScrollObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollObserver.swift; sourceTree = "<group>"; };
 		ED0DE66930B997B8006A44DB /* WebContentLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebContentLoader.swift; sourceTree = "<group>"; };
 		ED0DE69030B997B8006A44DB /* BuiltinTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinTool.swift; sourceTree = "<group>"; };
 		ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinToolRegistry.swift; sourceTree = "<group>"; };
@@ -249,11 +244,15 @@
 		EE0DE92F30B997B8006A44DB /* RAGSQLite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGSQLite.swift; sourceTree = "<group>"; };
 		EE0DE93230B997B8006A44DB /* VerbaDB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerbaDB.swift; sourceTree = "<group>"; };
 		EE0DE93430B997B8006A44DB /* PersistKV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistKV.swift; sourceTree = "<group>"; };
-		EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeImagesView.swift; sourceTree = "<group>"; };
 		EE0DE93830B997B8006A44DB /* SaveToKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveToKnowledgeTool.swift; sourceTree = "<group>"; };
 		EE0DE93A30B997B8006A44DB /* KnowledgeIngestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIngestStore.swift; sourceTree = "<group>"; };
 		EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIngestView.swift; sourceTree = "<group>"; };
-		EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownCache.swift; sourceTree = "<group>"; };
+		EE0DE94130B997B8006A44DB /* TranscriptWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptWebView.swift; sourceTree = "<group>"; };
+		EE0DE94330B997B8006A44DB /* TranscriptController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptController.swift; sourceTree = "<group>"; };
+		EE0DE94530B997B8006A44DB /* TranscriptHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptHTML.swift; sourceTree = "<group>"; };
+		EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptCSS.swift; sourceTree = "<group>"; };
+		EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSchemeHandler.swift; sourceTree = "<group>"; };
+		EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownHTML.swift; sourceTree = "<group>"; };
 		ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKnowledgeTool.swift; sourceTree = "<group>"; };
 		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
 		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
@@ -338,7 +337,6 @@
 		EE0DE92330B997B8006A44DB /* GitStatusTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitStatusTool.swift; sourceTree = "<group>"; };
 		EE0DE92530B997B8006A44DB /* GitDiffTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiffTool.swift; sourceTree = "<group>"; };
 		EE0DE92730B997B8006A44DB /* ToolPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolPresentation.swift; sourceTree = "<group>"; };
-		EE0DE92930B997B8006A44DB /* DiffTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffTextView.swift; sourceTree = "<group>"; };
 		EE0DE92B30B997B8006A44DB /* RAGRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGRoot.swift; sourceTree = "<group>"; };
 		EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGFileMeta.swift; sourceTree = "<group>"; };
 		ED0DE69330B997B8006A44DB /* WebFetchTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFetchTool.swift; sourceTree = "<group>"; };
@@ -577,16 +575,25 @@
 			path = ViewModels;
 			sourceTree = "<group>";
 		};
+		EE0DE94030B997B8006A44DB /* Transcript */ = {
+			isa = PBXGroup;
+			children = (
+				EE0DE94130B997B8006A44DB /* TranscriptWebView.swift */,
+				EE0DE94330B997B8006A44DB /* TranscriptController.swift */,
+				EE0DE94530B997B8006A44DB /* TranscriptHTML.swift */,
+				EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */,
+				EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */,
+				EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */,
+			);
+			path = Transcript;
+			sourceTree = "<group>";
+		};
 		ED0DE62430B997B8006A44DB /* Views */ = {
 			isa = PBXGroup;
 			children = (
 				ED0DE60730B997B8006A44DB /* ChatView.swift */,
-				ED0DE60830B997B8006A44DB /* MessageRow.swift */,
-				ED0DE76330B997BB006A44DB /* MarkdownText.swift */,
-				ED0DE60D30B997B8006A44DB /* MessageImageView.swift */,
 				ED0DE60A30B997B8006A44DB /* ConversationSidebar.swift */,
 				ED0DE60C30B997B8006A44DB /* AppTheme.swift */,
-				ED0DE72130B997BB006A44DB /* ScrollObserver.swift */,
 				ED0DE6B630B997B8006A44DB /* UsageStatsView.swift */,
 				ED0DE76D30B997BB006A44DB /* AboutView.swift */,
 				ED0DE78130B997BB006A44DB /* SkillManagerView.swift */,
@@ -606,10 +613,8 @@
 				ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */,
 				EE0DE91F30B997B8006A44DB /* RunPanelView.swift */,
 				EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */,
-				EE0DE92930B997B8006A44DB /* DiffTextView.swift */,
-				EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */,
 				EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */,
-				EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */,
+				EE0DE94030B997B8006A44DB /* Transcript */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -634,6 +639,7 @@
 				ED0DE50A30B997B8006A44DB /* Resources */,
 				ED0DE71230B997BB006A44DB /* Copy Starry */,
 				ED0DE77B30B997BB006A44DB /* Copy Skills */,
+				EE0DE94F30B997B8006A44DB /* Copy Transcript */,
 			);
 			buildRules = (
 			);
@@ -734,6 +740,20 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\nSRC=\"$SRCROOT/Verba/Resources/Skills\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Skills\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no Skills at $SRC\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\nrsync -a \"$SRC/\" \"$DST/\"\n";
 		};
+		EE0DE94F30B997B8006A44DB /* Copy Transcript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Transcript";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"$SRCROOT/Verba/Resources/Transcript\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Transcript\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no Transcript at $SRC\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\nrsync -a \"$SRC/\" \"$DST/\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -771,7 +791,6 @@
 				ED0DE65630B997B8006A44DB /* ConversationListViewModel.swift in Sources */,
 				ED0DE65730B997B8006A44DB /* ImageViewModel.swift in Sources */,
 				ED0DE61730B997B8006A44DB /* ChatView.swift in Sources */,
-				ED0DE61830B997B8006A44DB /* MessageRow.swift in Sources */,
 				ED0DE61930B997B8006A44DB /* ConversationStore.swift in Sources */,
 				ED0DE74030B997BB006A44DB /* ConversationSummarizer.swift in Sources */,
 				ED0DE61B30B997B8006A44DB /* AppSettings.swift in Sources */,
@@ -787,8 +806,6 @@
 				ED0DE65930B997B8006A44DB /* ImageStore.swift in Sources */,
 				ED0DE76630B997BB006A44DB /* LogExporter.swift in Sources */,
 				ED0DE76A30B997BB006A44DB /* UpdateChecker.swift in Sources */,
-				ED0DE61D30B997B8006A44DB /* MessageImageView.swift in Sources */,
-				ED0DE76230B997BB006A44DB /* MarkdownText.swift in Sources */,
 				ED0DE66030B997B8006A44DB /* SearchService.swift in Sources */,
 				ED0DE66130B997B8006A44DB /* SearchConfigStore.swift in Sources */,
 				ED0DE71030B997BB006A44DB /* StarryService.swift in Sources */,
@@ -870,15 +887,18 @@
 				EE0DE92430B997B8006A44DB /* GitStatusTool.swift in Sources */,
 				EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */,
 				EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */,
-				EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */,
 				EE0DE92C30B997B8006A44DB /* RAGRoot.swift in Sources */,
 				EE0DE92E30B997B8006A44DB /* RAGFileMeta.swift in Sources */,
 				EE0DE93330B997B8006A44DB /* VerbaDB.swift in Sources */,
 				EE0DE93530B997B8006A44DB /* PersistKV.swift in Sources */,
-				EE0DE93730B997B8006A44DB /* KnowledgeImagesView.swift in Sources */,
 				EE0DE93930B997B8006A44DB /* SaveToKnowledgeTool.swift in Sources */,
 				EE0DE93D30B997B8006A44DB /* KnowledgeIngestView.swift in Sources */,
-				EE0DE93F30B997B8006A44DB /* MarkdownCache.swift in Sources */,
+				EE0DE94230B997B8006A44DB /* TranscriptWebView.swift in Sources */,
+				EE0DE94430B997B8006A44DB /* TranscriptController.swift in Sources */,
+				EE0DE94630B997B8006A44DB /* TranscriptHTML.swift in Sources */,
+				EE0DE94830B997B8006A44DB /* TranscriptCSS.swift in Sources */,
+				EE0DE94A30B997B8006A44DB /* FileSchemeHandler.swift in Sources */,
+				EE0DE94C30B997B8006A44DB /* MarkdownHTML.swift in Sources */,
 				ED0DE75630B997BB006A44DB /* OpenTool.swift in Sources */,
 				ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */,
 				ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */,
@@ -895,7 +915,6 @@
 				ED0DE6C530B997B8006A44DB /* TokenEstimator.swift in Sources */,
 				ED0DE6C630B997B8006A44DB /* UsageStatsView.swift in Sources */,
 				ED0DE76C30B997BB006A44DB /* AboutView.swift in Sources */,
-				ED0DE72030B997BB006A44DB /* ScrollObserver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

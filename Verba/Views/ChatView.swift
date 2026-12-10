@@ -191,22 +191,13 @@ struct ChatDetail: View {
     @ObservedObject private var runStore = RunSessionStore.shared
     /// 整理进知识库（后台任务）
     @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
+    /// 会话 WebView 驱动
+    private let transcript = TranscriptController.shared
 
-    @State private var contentWidth: CGFloat = 0
-    @State private var viewportHeight: CGFloat = 0
-    @State private var isPinnedToBottom = true
     @State private var isFocused = false
     @State private var hoveredQuestion: String?
-    /// 较早消息分组是否已展开（消息轮次过多时默认折叠）
-    @State private var isHistoryExpanded = false
-    /// 变化即请求滚动容器贴底（首次进入 / 切换会话 /「回到底部」）
-    @State private var scrollToBottomTrigger = 0
-    /// 是否已离底部足够远（决定「回到底部」按钮是否浮出）
-    @State private var isScrolledFromBottom = false
     /// 正在编辑的用户消息（非 nil 打开编辑弹窗）
     @State private var editingUserMessage: Message?
-    /// 请求跳转到的消息 id（一次性）
-    @State private var scrollTargetID: UUID?
     /// 要查看的运行为（运行详情）
     @State private var traceTarget: TraceTarget?
     /// 是否显示工作区设置浮层
@@ -215,11 +206,6 @@ struct ChatDetail: View {
     private struct TraceTarget: Identifiable {
         let id: UUID
     }
-
-    /// 可见消息数超过该值时折叠较早的部分
-    private static let historyFoldThreshold = 10
-    /// 折叠后始终保留展示的最近消息数
-    private static let historyRecentCount = 8
 
     var body: some View {
         VStack(spacing: 0) {
@@ -343,60 +329,39 @@ struct ChatDetail: View {
         store.selectedConversation?.messages ?? []
     }
 
-    /// 实际渲染的消息：过滤掉工具中间态（tool 消息与无正文的调用工具助手消息）。
-    /// 生成期间额外保留最后一条助手消息，避免"调用工具但暂无正文"的中间态被隐藏
-    /// 导致整行反复挂载/卸载而闪烁。
-    private var visibleMessages: [Message] {
-        let lastID = messages.last?.id
-        return messages.filter { message in
-            if MessageRow.shouldRender(message) { return true }
-            return isGenerating && message.role == .assistant && message.id == lastID
-        }
-    }
-
-    /// 气泡最大宽度：消息区宽度的 80%
-    private var maxBubbleWidth: CGFloat {
-        let available = contentWidth - AppTheme.Spacing.messageAreaPadding * 2
-        return max(120, available * AppTheme.Sizes.bubbleMaxWidthRatio)
-    }
-
     // MARK: - 消息区
 
     private var messageArea: some View {
-        ScrollViewReader { proxy in
-        ScrollView {
+        Group {
             if messages.isEmpty {
                 welcomeState
-                    .frame(maxWidth: .infinity, minHeight: viewportHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                // 观察者放在非懒的 VStack 里：若放进 LazyVStack，滚远后会被懒加载回收而失去观测。
-                // 自动跟随由观察者直接设置 NSScrollView 偏移完成（无 proxy.scrollTo）。
-                VStack(spacing: 0) {
-                    ScrollObserver(isPinnedToBottom: $isPinnedToBottom,
-                                   isScrolledFromBottom: $isScrolledFromBottom,
-                                   scrollToBottomTrigger: scrollToBottomTrigger)
-                        .frame(width: 0, height: 0)
-
-                    messageStack()
-                }
+                TranscriptWebView(
+                    controller: transcript,
+                    onEdit: { id in
+                        if let m = messages.first(where: { $0.id == id }) { editingUserMessage = m }
+                    },
+                    onRetry: { id in
+                        if let m = messages.first(where: { $0.id == id }) { retryUserMessage(m) }
+                    },
+                    onTrace: { id in
+                        if let m = messages.first(where: { $0.id == id }), let run = m.traceRunID {
+                            traceTarget = TraceTarget(id: run)
+                        }
+                    },
+                    onReveal: { path in
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                    },
+                    onOpenURL: { string in
+                        if let url = URL(string: string) { NSWorkspace.shared.open(url) }
+                    },
+                    onReady: {
+                        transcript.refreshTheme()
+                        transcript.load(messages: messages, conversationID: conversation?.id ?? UUID())
+                    }
+                )
             }
-        }
-        .background(
-            GeometryReader { geometry in
-                Color.clear
-                    .onAppear { updateViewport(geometry.size) }
-                    .onChange(of: geometry.size) { newSize in updateViewport(newSize) }
-            }
-        )
-        .overlay(alignment: .bottomTrailing) {
-            if isScrolledFromBottom && !messages.isEmpty {
-                backToBottomButton()
-            }
-        }
-        .onAppear {
-            isPinnedToBottom = true
-            isScrolledFromBottom = false
-            scrollToBottomTrigger += 1
         }
         .overlay(alignment: .topTrailing) {
             ZStack {
@@ -413,15 +378,11 @@ struct ChatDetail: View {
                 .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
                 .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
         }
-        .onChange(of: scrollTargetID) { target in
-            guard let target else { return }
-            // 跳转是一次性定位：先停止自动跟随，再瞬时滚动（无动画）
-            isPinnedToBottom = false
-            DispatchQueue.main.async {
-                proxy.scrollTo(target, anchor: .top)
-            }
-            scrollTargetID = nil
+        .onChange(of: messages) { newValue in
+            transcript.apply(messages: newValue, conversationID: conversation?.id ?? UUID())
         }
+        .onReceive(generation.$toolStatus) { status in
+            transcript.setStatus(status)
         }
     }
 
@@ -463,78 +424,7 @@ struct ChatDetail: View {
         .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
     }
 
-    /// 较早消息是否处于折叠状态
-    private var isHistoryFolded: Bool {
-        visibleMessages.count > Self.historyFoldThreshold && !isHistoryExpanded
-    }
-
-    /// 实际渲染的消息：折叠时只保留最近若干条
-    private var displayedMessages: [Message] {
-        isHistoryFolded ? Array(visibleMessages.suffix(Self.historyRecentCount)) : visibleMessages
-    }
-
-    /// 被折叠隐藏的消息条数
-    private var hiddenMessageCount: Int {
-        visibleMessages.count - displayedMessages.count
-    }
-
-    /// 顶部折叠条：点击展开/收起较早消息
-    private var historyFoldRow: some View {
-        Button {
-            withAnimation(AppTheme.AnimatedTokens.quick) {
-                isHistoryExpanded.toggle()
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: isHistoryExpanded ? "chevron.up" : "chevron.down")
-                Text(isHistoryExpanded ? L("收起较早消息") : String(format: L("已折叠 %d 条较早消息"), hiddenMessageCount))
-                Spacer(minLength: 0)
-            }
-            .font(AppTheme.Typography.small)
-            .foregroundStyle(AppTheme.Colors.secondaryText)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.Colors.separator)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-    }
-
-    /// 相邻消息间距：角色切换时额外增加
-    private func gap(before index: Int) -> CGFloat {
-        guard index > 0 else { return 0 }
-        let previous = displayedMessages[index - 1].role
-        let current = displayedMessages[index].role
-        if previous != current {
-            return AppTheme.Spacing.messageGap + AppTheme.Spacing.roleSwitchGap
-        }
-        return AppTheme.Spacing.messageGap
-    }
-
-    private func isStreaming(_ message: Message) -> Bool {
-        if kind == .image {
-            return imageVM.isGenerating && message.id == messages.last?.id
-        }
-        // 按"哪条消息在流式"判断，天然区分会话，且不随 token 变化
-        return generation.generatingMessageID == message.id
-    }
-
-    /// 图片重命名/另存默认名：取该助手消息往前最近的用户消息文本前 20 字
-    private func prompt(for message: Message, at index: Int) -> String? {
-        guard kind == .image, message.role == .assistant else { return nil }
-        for i in stride(from: index - 1, through: 0, by: -1) {
-            if displayedMessages[i].role == .user {
-                let text = displayedMessages[i].content.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty {
-                    return String(text.prefix(20))
-                }
-            }
-        }
-        return nil
-    }
-
-    // MARK: - 编辑 / 重新回答 / 跳转
+    // MARK: - 编辑 / 重新回答
 
     /// 重新回答某条用户消息：原文追加到末尾并生成
     private func retryUserMessage(_ message: Message) {
@@ -544,140 +434,8 @@ struct ChatDetail: View {
 
     /// 追加操作后的反馈：贴底 + 轻提示
     private func resendFeedback(_ text: String) {
-        isPinnedToBottom = true
-        isScrolledFromBottom = false
+        transcript.scrollToBottom()
         ToolNotice.shared.show(message: text)
-    }
-
-    /// 跳转到指定消息（一次性）
-    private func jumpToMessage(_ id: UUID) {
-        scrollTargetID = id
-    }
-
-    /// 消息栈：链接映射只算一次（O(n)），行内 O(1) 查，避免 O(n²)
-    private func messageStack() -> some View {
-        let linkMap = buildLinkMap()
-        return LazyVStack(alignment: .leading, spacing: 0) {
-            foldRowIfNeeded
-            ForEach(Array(displayedMessages.enumerated()), id: \.element.id) { index, message in
-                messageRow(message, index: index, linkMap: linkMap)
-            }
-            statusRowIfNeeded
-        }
-        .padding(.vertical, AppTheme.Spacing.messageAreaPadding)
-    }
-
-    @ViewBuilder
-    private var foldRowIfNeeded: some View {
-        if visibleMessages.count > Self.historyFoldThreshold {
-            historyFoldRow
-                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                .padding(.bottom, AppTheme.Spacing.messageGap)
-        }
-    }
-
-    @ViewBuilder
-    private var statusRowIfNeeded: some View {
-        if let status = generation.toolStatus {
-            toolStatusRow(status)
-                .padding(.top, AppTheme.Spacing.messageGap)
-                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-        }
-    }
-
-    private func messageRow(_ message: Message, index: Int, linkMap: [UUID: MessageLink]) -> some View {
-        MessageRow(
-            message: message,
-            isStreaming: isStreaming(message),
-            maxBubbleWidth: maxBubbleWidth,
-            isImage: kind == .image,
-            maxImageHeight: viewportHeight * AppTheme.Sizes.imageMaxHeightRatio,
-            imagePrompt: prompt(for: message, at: index),
-            onRetryImage: {
-                guard let id = conversation?.id else { return }
-                imageVM.retry(assistantID: message.id, in: id)
-            },
-            onDeleteImage: {
-                guard let id = conversation?.id else { return }
-                imageVM.deleteImage(assistantID: message.id, in: id)
-            },
-            onEditUser: (kind == .chat && message.role == .user) ? {
-                editingUserMessage = message
-            } : nil,
-            onRetryUser: (kind == .chat && message.role == .user) ? {
-                retryUserMessage(message)
-            } : nil,
-            onJumpTo: { id in jumpToMessage(id) },
-            link: linkMap[message.id],
-            canShowTrace: message.traceRunID != nil,
-            onShowTrace: {
-                if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
-            },
-            isResponding: isGenerating,
-            streamingStore: isStreaming(message) ? generation.streaming : nil,
-            elapsedStart: isStreaming(message) ? generation.turnStart : nil,
-            isLastMessage: index == displayedMessages.count - 1
-        )
-        .equatable()
-        .padding(.top, gap(before: index))
-        .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-        .id(message.id)
-    }
-
-    /// 构建「消息 id → 关联标注」映射（来源 / 被派生），O(n) 计算一次
-    private func buildLinkMap() -> [UUID: MessageLink] {
-        guard kind == .chat else { return [:] }
-        let all = messages
-        var map: [UUID: MessageLink] = [:]
-        for m in all {
-            guard let from = m.derivedFromMessageID, let derivation = m.derivation else { continue }
-            var selfLink = map[m.id] ?? MessageLink()
-            selfLink.derivedFrom = from
-            selfLink.derivedLabel = String(format: L("%@自上方消息"), derivation.displayName)
-            map[m.id] = selfLink
-
-            var parentLink = map[from] ?? MessageLink()
-            parentLink.derivedChild = m.id
-            parentLink.childLabel = String(format: L("已被%@"), derivation.displayName)
-            map[from] = parentLink
-        }
-        return map
-    }
-
-    private func updateViewport(_ size: CGSize) {
-        contentWidth = size.width
-        viewportHeight = size.height
-    }
-
-    /// 脱底时浮出的「回到底部」按钮：通知观察者直接滚到底部
-    private func backToBottomButton() -> some View {
-        Button {
-            isPinnedToBottom = true
-            isScrolledFromBottom = false
-            scrollToBottomTrigger += 1
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.down")
-                    .font(.system(size: AppTheme.Sizes.backToBottomIcon, weight: .semibold))
-                Text(L("回到底部"))
-                    .font(AppTheme.Typography.small)
-            }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, AppTheme.Spacing.bubbleHorizontal)
-            .padding(.vertical, 6)
-            .background(AppTheme.Colors.floatingBackground)
-            .clipShape(Capsule())
-            .overlay(
-                Capsule().strokeBorder(AppTheme.Colors.separator, lineWidth: 1)
-            )
-            .shadow(color: AppTheme.Colors.floatingShadow, radius: 4, y: 1)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help(L("回到底部"))
-        .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
-        .padding(.bottom, AppTheme.Spacing.bubbleVertical)
-        .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     // MARK: - 空状态
@@ -947,10 +705,7 @@ struct ChatDetail: View {
     }
 
     private func send() {
-        // 恢复跟随：新消息追加后由"内容增长自动贴底"在布局完成后滚到底，
-        // 不再强制触发一次可能越界的滚动（避免弹性/越界露白）
-        isPinnedToBottom = true
-        isScrolledFromBottom = false
+        transcript.setPinned(true)
         if kind == .image {
             imageVM.send()
         } else {
@@ -1707,7 +1462,10 @@ private struct ToolConfirmSheet: View {
 
             if let diff = request.diff {
                 ScrollView {
-                    DiffTextView(text: diff)
+                    Text(diff)
+                        .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 320)
                 .padding(8)
