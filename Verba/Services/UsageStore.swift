@@ -219,10 +219,20 @@ final class UsageStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.fileURL()) else { return }
+        if VerbaDB.shared.hasUsage() {
+            records = VerbaDB.shared.loadUsage()
+            return
+        }
+        // 迁移旧 JSON
+        let url = Self.fileURL()
+        guard let data = try? Data(contentsOf: url) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         records = (try? decoder.decode([UsageRecord].self, from: data)) ?? []
+        for record in records { VerbaDB.shared.upsertUsage(record) }
+        if FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.moveItem(at: url, to: url.appendingPathExtension("bak"))
+        }
     }
 
     private func scheduleSave() {
@@ -235,13 +245,6 @@ final class UsageStore: ObservableObject {
     }
 
     private func saveNow() {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(records) else { return }
-        let url = Self.fileURL()
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        for record in records { VerbaDB.shared.upsertUsage(record) }
     }
 }

@@ -88,6 +88,14 @@
 		ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */; };
 		ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C330B997BB006A44DB /* RAGStore.swift */; };
 		ED0DE7C430B997BB006A44DB /* RAGView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C530B997BB006A44DB /* RAGView.swift */; };
+		EE0DE93030B997B8006A44DB /* RAGSQLite.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92F30B997B8006A44DB /* RAGSQLite.swift */; };
+		EE0DE93330B997B8006A44DB /* VerbaDB.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93230B997B8006A44DB /* VerbaDB.swift */; };
+		EE0DE93530B997B8006A44DB /* PersistKV.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93430B997B8006A44DB /* PersistKV.swift */; };
+		EE0DE93730B997B8006A44DB /* KnowledgeImagesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */; };
+		EE0DE93930B997B8006A44DB /* SaveToKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93830B997B8006A44DB /* SaveToKnowledgeTool.swift */; };
+		EE0DE93B30B997B8006A44DB /* KnowledgeIngestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93A30B997B8006A44DB /* KnowledgeIngestStore.swift */; };
+		EE0DE93D30B997B8006A44DB /* KnowledgeIngestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */; };
+		EE0DE93F30B997B8006A44DB /* MarkdownCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */; };
 		ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */; };
 		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
 		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
@@ -123,6 +131,8 @@
 		EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92530B997B8006A44DB /* GitDiffTool.swift */; };
 		EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92730B997B8006A44DB /* ToolPresentation.swift */; };
 		EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92930B997B8006A44DB /* DiffTextView.swift */; };
+		EE0DE92C30B997B8006A44DB /* RAGRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92B30B997B8006A44DB /* RAGRoot.swift */; };
+		EE0DE92E30B997B8006A44DB /* RAGFileMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */; };
 		ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69330B997B8006A44DB /* WebFetchTool.swift */; };
 		ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69430B997B8006A44DB /* CalculatorTool.swift */; };
 		ED0DE68530B997B8006A44DB /* UnitConvertTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69530B997B8006A44DB /* UnitConvertTool.swift */; };
@@ -236,6 +246,14 @@
 		ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingService.swift; sourceTree = "<group>"; };
 		ED0DE7C330B997BB006A44DB /* RAGStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGStore.swift; sourceTree = "<group>"; };
 		ED0DE7C530B997BB006A44DB /* RAGView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGView.swift; sourceTree = "<group>"; };
+		EE0DE92F30B997B8006A44DB /* RAGSQLite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGSQLite.swift; sourceTree = "<group>"; };
+		EE0DE93230B997B8006A44DB /* VerbaDB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerbaDB.swift; sourceTree = "<group>"; };
+		EE0DE93430B997B8006A44DB /* PersistKV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistKV.swift; sourceTree = "<group>"; };
+		EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeImagesView.swift; sourceTree = "<group>"; };
+		EE0DE93830B997B8006A44DB /* SaveToKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveToKnowledgeTool.swift; sourceTree = "<group>"; };
+		EE0DE93A30B997B8006A44DB /* KnowledgeIngestStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIngestStore.swift; sourceTree = "<group>"; };
+		EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeIngestView.swift; sourceTree = "<group>"; };
+		EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownCache.swift; sourceTree = "<group>"; };
 		ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKnowledgeTool.swift; sourceTree = "<group>"; };
 		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
 		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
@@ -256,6 +274,8 @@
 			children = (
 				ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */,
 				ED0DE7C330B997BB006A44DB /* RAGStore.swift */,
+				EE0DE92F30B997B8006A44DB /* RAGSQLite.swift */,
+				EE0DE93A30B997B8006A44DB /* KnowledgeIngestStore.swift */,
 			);
 			path = RAG;
 			sourceTree = "<group>";
@@ -319,6 +339,8 @@
 		EE0DE92530B997B8006A44DB /* GitDiffTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiffTool.swift; sourceTree = "<group>"; };
 		EE0DE92730B997B8006A44DB /* ToolPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolPresentation.swift; sourceTree = "<group>"; };
 		EE0DE92930B997B8006A44DB /* DiffTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffTextView.swift; sourceTree = "<group>"; };
+		EE0DE92B30B997B8006A44DB /* RAGRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGRoot.swift; sourceTree = "<group>"; };
+		EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGFileMeta.swift; sourceTree = "<group>"; };
 		ED0DE69330B997B8006A44DB /* WebFetchTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFetchTool.swift; sourceTree = "<group>"; };
 		ED0DE69430B997B8006A44DB /* CalculatorTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorTool.swift; sourceTree = "<group>"; };
 		ED0DE69530B997B8006A44DB /* UnitConvertTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitConvertTool.swift; sourceTree = "<group>"; };
@@ -410,6 +432,8 @@
 				ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */,
 				ED0DE7B830B997BB006A44DB /* Workflow.swift */,
 				EE0DE91930B997B8006A44DB /* WorkspaceCommandConfig.swift */,
+				EE0DE92B30B997B8006A44DB /* RAGRoot.swift */,
+				EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */,
 				ED0DE7CC30B997BB006A44DB /* CustomTool.swift */,
 				ED0DE6B230B997B8006A44DB /* PasteTruncationMode.swift */,
 				ED0DE6B330B997B8006A44DB /* UsageRecord.swift */,
@@ -445,9 +469,19 @@
 				ED0DE7C630B997BB006A44DB /* RAG */,
 				ED0DE7D330B997BB006A44DB /* CustomTools */,
 				EE0DE90030B997B8006A44DB /* Workspace */,
+				EE0DE93130B997B8006A44DB /* Persistence */,
 				ED0DE6A030B997B8006A44DB /* Tools */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		EE0DE93130B997B8006A44DB /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				EE0DE93230B997B8006A44DB /* VerbaDB.swift */,
+				EE0DE93430B997B8006A44DB /* PersistKV.swift */,
+			);
+			path = Persistence;
 			sourceTree = "<group>";
 		};
 		EE0DE90030B997B8006A44DB /* Workspace */ = {
@@ -481,6 +515,7 @@
 				ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */,
 				ED0DE69230B997B8006A44DB /* SearchWebTool.swift */,
 				ED0DE75330B997BB006A44DB /* SaveFileTool.swift */,
+				EE0DE93830B997B8006A44DB /* SaveToKnowledgeTool.swift */,
 				ED0DE75530B997BB006A44DB /* ReadFileTool.swift */,
 				EE0DE90530B997B8006A44DB /* ToolContext.swift */,
 				EE0DE90730B997B8006A44DB /* ListDirTool.swift */,
@@ -572,6 +607,9 @@
 				EE0DE91F30B997B8006A44DB /* RunPanelView.swift */,
 				EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */,
 				EE0DE92930B997B8006A44DB /* DiffTextView.swift */,
+				EE0DE93630B997B8006A44DB /* KnowledgeImagesView.swift */,
+				EE0DE93C30B997B8006A44DB /* KnowledgeIngestView.swift */,
+				EE0DE93E30B997B8006A44DB /* MarkdownCache.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -797,6 +835,8 @@
 				ED0DE7BD30B997BB006A44DB /* WorkflowManagerView.swift in Sources */,
 				ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */,
 				ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */,
+				EE0DE93030B997B8006A44DB /* RAGSQLite.swift in Sources */,
+				EE0DE93B30B997B8006A44DB /* KnowledgeIngestStore.swift in Sources */,
 				ED0DE7C430B997BB006A44DB /* RAGView.swift in Sources */,
 				ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */,
 				ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */,
@@ -831,6 +871,14 @@
 				EE0DE92630B997B8006A44DB /* GitDiffTool.swift in Sources */,
 				EE0DE92830B997B8006A44DB /* ToolPresentation.swift in Sources */,
 				EE0DE92A30B997B8006A44DB /* DiffTextView.swift in Sources */,
+				EE0DE92C30B997B8006A44DB /* RAGRoot.swift in Sources */,
+				EE0DE92E30B997B8006A44DB /* RAGFileMeta.swift in Sources */,
+				EE0DE93330B997B8006A44DB /* VerbaDB.swift in Sources */,
+				EE0DE93530B997B8006A44DB /* PersistKV.swift in Sources */,
+				EE0DE93730B997B8006A44DB /* KnowledgeImagesView.swift in Sources */,
+				EE0DE93930B997B8006A44DB /* SaveToKnowledgeTool.swift in Sources */,
+				EE0DE93D30B997B8006A44DB /* KnowledgeIngestView.swift in Sources */,
+				EE0DE93F30B997B8006A44DB /* MarkdownCache.swift in Sources */,
 				ED0DE75630B997BB006A44DB /* OpenTool.swift in Sources */,
 				ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */,
 				ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */,

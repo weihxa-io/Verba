@@ -189,6 +189,8 @@ struct ChatDetail: View {
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
     /// 运行会话（底部运行面板）
     @ObservedObject private var runStore = RunSessionStore.shared
+    /// 整理进知识库（后台任务）
+    @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
 
     @State private var contentWidth: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
@@ -405,6 +407,12 @@ struct ChatDetail: View {
             }
             .animation(AppTheme.AnimatedTokens.quick, value: toolNotice.notice)
         }
+        .overlay(alignment: .topTrailing) {
+            KnowledgeIngestHUD()
+                .padding(.top, 6)
+                .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
+                .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
+        }
         .onChange(of: scrollTargetID) { target in
             guard let target else { return }
             // 跳转是一次性定位：先停止自动跟随，再瞬时滚动（无动画）
@@ -550,57 +558,70 @@ struct ChatDetail: View {
     private func messageStack() -> some View {
         let linkMap = buildLinkMap()
         return LazyVStack(alignment: .leading, spacing: 0) {
-            if visibleMessages.count > Self.historyFoldThreshold {
-                historyFoldRow
-                    .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                    .padding(.bottom, AppTheme.Spacing.messageGap)
-            }
-
+            foldRowIfNeeded
             ForEach(Array(displayedMessages.enumerated()), id: \.element.id) { index, message in
-                MessageRow(
-                    message: message,
-                    isStreaming: isStreaming(message),
-                    maxBubbleWidth: maxBubbleWidth,
-                    isImage: kind == .image,
-                    maxImageHeight: viewportHeight * AppTheme.Sizes.imageMaxHeightRatio,
-                    imagePrompt: prompt(for: message, at: index),
-                    onRetryImage: {
-                        guard let id = conversation?.id else { return }
-                        imageVM.retry(assistantID: message.id, in: id)
-                    },
-                    onDeleteImage: {
-                        guard let id = conversation?.id else { return }
-                        imageVM.deleteImage(assistantID: message.id, in: id)
-                    },
-                    onEditUser: (kind == .chat && message.role == .user) ? {
-                        editingUserMessage = message
-                    } : nil,
-                    onRetryUser: (kind == .chat && message.role == .user) ? {
-                        retryUserMessage(message)
-                    } : nil,
-                    onJumpTo: { id in jumpToMessage(id) },
-                    link: linkMap[message.id],
-                    canShowTrace: message.traceRunID != nil,
-                    onShowTrace: {
-                        if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
-                    },
-                    isResponding: isGenerating,
-                    streamingStore: isStreaming(message) ? generation.streaming : nil,
-                    elapsedStart: isStreaming(message) ? generation.turnStart : nil
-                )
-                .equatable()
-                .padding(.top, gap(before: index))
-                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-                .id(message.id)
+                messageRow(message, index: index, linkMap: linkMap)
             }
-
-            if let status = generation.toolStatus {
-                toolStatusRow(status)
-                    .padding(.top, AppTheme.Spacing.messageGap)
-                    .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-            }
+            statusRowIfNeeded
         }
         .padding(.vertical, AppTheme.Spacing.messageAreaPadding)
+    }
+
+    @ViewBuilder
+    private var foldRowIfNeeded: some View {
+        if visibleMessages.count > Self.historyFoldThreshold {
+            historyFoldRow
+                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+                .padding(.bottom, AppTheme.Spacing.messageGap)
+        }
+    }
+
+    @ViewBuilder
+    private var statusRowIfNeeded: some View {
+        if let status = generation.toolStatus {
+            toolStatusRow(status)
+                .padding(.top, AppTheme.Spacing.messageGap)
+                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+        }
+    }
+
+    private func messageRow(_ message: Message, index: Int, linkMap: [UUID: MessageLink]) -> some View {
+        MessageRow(
+            message: message,
+            isStreaming: isStreaming(message),
+            maxBubbleWidth: maxBubbleWidth,
+            isImage: kind == .image,
+            maxImageHeight: viewportHeight * AppTheme.Sizes.imageMaxHeightRatio,
+            imagePrompt: prompt(for: message, at: index),
+            onRetryImage: {
+                guard let id = conversation?.id else { return }
+                imageVM.retry(assistantID: message.id, in: id)
+            },
+            onDeleteImage: {
+                guard let id = conversation?.id else { return }
+                imageVM.deleteImage(assistantID: message.id, in: id)
+            },
+            onEditUser: (kind == .chat && message.role == .user) ? {
+                editingUserMessage = message
+            } : nil,
+            onRetryUser: (kind == .chat && message.role == .user) ? {
+                retryUserMessage(message)
+            } : nil,
+            onJumpTo: { id in jumpToMessage(id) },
+            link: linkMap[message.id],
+            canShowTrace: message.traceRunID != nil,
+            onShowTrace: {
+                if let run = message.traceRunID { traceTarget = TraceTarget(id: run) }
+            },
+            isResponding: isGenerating,
+            streamingStore: isStreaming(message) ? generation.streaming : nil,
+            elapsedStart: isStreaming(message) ? generation.turnStart : nil,
+            isLastMessage: index == displayedMessages.count - 1
+        )
+        .equatable()
+        .padding(.top, gap(before: index))
+        .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+        .id(message.id)
     }
 
     /// 构建「消息 id → 关联标注」映射（来源 / 被派生），O(n) 计算一次
@@ -756,6 +777,19 @@ struct ChatDetail: View {
             HStack(spacing: 8) {
                 ModelSwitcher(conversation: conversation, listVM: listVM)
                 Spacer(minLength: 0)
+                if RAGStore.shared.isEnabled, !conversation.messages.isEmpty {
+                    Button {
+                        KnowledgeIngestStore.shared.start(conversationID: conversation.id)
+                    } label: {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 13))
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isGenerating || ingestStore.isRunning)
+                    .help(L("把本会话整理进知识库"))
+                }
                 AgentPicker(conversation: conversation, listVM: listVM, chatVM: chatVM)
             }
             .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
@@ -848,11 +882,14 @@ struct ChatDetail: View {
             showSearchToggle: kind == .chat,
             showFileButton: kind == .chat,
             isSearchEnabled: chatVM.searchEnabled,
+            showKnowledgeToggle: kind == .chat && RAGStore.shared.isEnabled,
+            isKnowledgeEnabled: conversation?.knowledgeEnabled ?? false,
             showSkillButton: kind == .chat && skillStore.isEnabled && !skillStore.enabledSkills.isEmpty,
             selectedSkillID: generation.forcedSkillID,
             workspaceName: kind == .chat ? conversation?.workspacePath.map { WorkspacePath.displayName($0) } : nil,
             isProcessingAttachment: generation.isProcessingAttachment,
             onToggleSearch: { chatVM.toggleSearchEnabled() },
+            onToggleKnowledge: toggleKnowledge,
             onPickWorkspace: pickWorkspace,
             onClearWorkspace: clearWorkspace,
             onWorkspaceSettings: { showingWorkspaceSettings = true },
@@ -897,6 +934,12 @@ struct ChatDetail: View {
     private func clearWorkspace() {
         guard let id = conversation?.id else { return }
         store.setWorkspace(id: id, path: nil)
+    }
+
+    /// 切换当前会话的知识库自动检索
+    private func toggleKnowledge() {
+        guard let id = conversation?.id else { return }
+        store.setKnowledgeEnabled(id: id, !(conversation?.knowledgeEnabled ?? false))
     }
 
     private var canSend: Bool {
@@ -1067,12 +1110,15 @@ private struct InputBar: View {
     let showSearchToggle: Bool
     let showFileButton: Bool
     let isSearchEnabled: Bool
+    let showKnowledgeToggle: Bool
+    let isKnowledgeEnabled: Bool
     let showSkillButton: Bool
     let selectedSkillID: String?
     /// 当前会话工作区显示名；nil = 未选择
     let workspaceName: String?
     let isProcessingAttachment: Bool
     let onToggleSearch: () -> Void
+    let onToggleKnowledge: () -> Void
     let onPickWorkspace: () -> Void
     let onClearWorkspace: () -> Void
     let onWorkspaceSettings: () -> Void
@@ -1192,6 +1238,21 @@ private struct InputBar: View {
         .help(isSearchEnabled ? L("已开启联网搜索，点击关闭") : L("开启联网搜索"))
     }
 
+    /// 本地知识库开关：点亮=每条消息自动检索；熄灭=由模型按需调用工具
+    private var knowledgeToggle: some View {
+        Button {
+            onToggleKnowledge()
+        } label: {
+            Image(systemName: "books.vertical")
+                .font(.system(size: 15))
+                .foregroundStyle(isKnowledgeEnabled ? AppTheme.Colors.userBubble : AppTheme.Colors.secondaryText)
+                .opacity(isKnowledgeEnabled ? 1 : 0.55)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isKnowledgeEnabled ? L("本会话已开启知识库自动检索，点击关闭") : L("对本次会话开启知识库自动检索"))
+    }
+
     private var fileButton: some View {
         Button {
             onPickFile()
@@ -1263,6 +1324,9 @@ private struct InputBar: View {
                 }
                 if showSearchToggle {
                     searchToggle
+                }
+                if showKnowledgeToggle {
+                    knowledgeToggle
                 }
                 if showFileButton {
                     fileButton

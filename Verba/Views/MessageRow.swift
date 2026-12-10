@@ -47,6 +47,8 @@ struct MessageRow: View, Equatable {
     var streamingStore: StreamingStore? = nil
     /// 本轮开始时刻（非 nil 且处于流式时，展示实时跳动耗时）
     var elapsedStart: Date? = nil
+    /// 是否为当前列表最后一条消息（最后一条默认不折叠超长内容）
+    var isLastMessage: Bool = false
 
     /// 复制反馈：复制后短暂显示对勾
     @State private var copied = false
@@ -58,6 +60,8 @@ struct MessageRow: View, Equatable {
     @State private var toolExpanded = false
     /// 工具卡片头部悬停
     @State private var toolHeaderHovering = false
+    /// 超长助手正文是否已展开
+    @State private var longExpanded = false
     /// 思考过程是否展开
     @State private var reasoningExpanded = false
 
@@ -80,6 +84,7 @@ struct MessageRow: View, Equatable {
             && lhs.link == rhs.link
             && lhs.canShowTrace == rhs.canShowTrace
             && lhs.isResponding == rhs.isResponding
+            && lhs.isLastMessage == rhs.isLastMessage
     }
 
     private var isUser: Bool { message.role == .user }
@@ -436,12 +441,13 @@ struct MessageRow: View, Equatable {
     @ViewBuilder
     private var content: some View {
         if isStreaming, let store = streamingStore {
-            // 仅此子视图订阅流式容器：逐 token 只重绘该行，不触发整个消息区
-            StreamingObserverView(store: store, messageID: message.id) { blocks, tail in
-                streamingBody(blocks: blocks, tail: tail)
-            }
+            // 仅此子视图订阅流式容器：逐帧只重绘该行；已完成块按版本号跳过重排
+            StreamingMessageBody(store: store, messageID: message.id)
         } else {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
+                if let sources = message.knowledgeSources, !sources.isEmpty {
+                    knowledgeRow(sources, scores: message.knowledgeScores)
+                }
                 if hasReasoning {
                     reasoningView(message.reasoning!)
                 }
@@ -451,10 +457,21 @@ struct MessageRow: View, Equatable {
                             .font(AppTheme.Typography.body)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
                     }
+                } else if shouldFoldLong {
+                    // 超长历史消息：默认折叠为预览
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
+                        MarkdownText(text: longPreview)
+                            .equatable()
+                        longToggleButton(count: message.content.count)
+                    }
                 } else {
                     // 原生 Markdown 渲染（轻量，滚动不卡顿）；Equatable：文本未变则跳过重解析
                     MarkdownText(text: message.content)
                         .equatable()
+                    // 仅对"可折叠"的消息（超长且非最后一条）在展开态显示「收起」
+                    if isLongMessage && !isLastMessage {
+                        longToggleButton(count: message.content.count)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -464,6 +481,42 @@ struct MessageRow: View, Equatable {
     private var hasReasoning: Bool {
         guard let reasoning = message.reasoning else { return false }
         return !reasoning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - 超长消息折叠
+
+    private static let longMessageCharLimit = 6000
+    private static let longMessageLineLimit = 200
+    private static let longPreviewLength = 3000
+
+    private var isLongMessage: Bool {
+        message.content.count > Self.longMessageCharLimit
+            || message.content.components(separatedBy: "\n").count > Self.longMessageLineLimit
+    }
+
+    /// 是否默认折叠：超长 + 非最后一条 + 未手动展开
+    private var shouldFoldLong: Bool {
+        isLongMessage && !isLastMessage && !longExpanded
+    }
+
+    private var longPreview: String {
+        let text = message.content
+        guard text.count > Self.longPreviewLength else { return text }
+        let cut = String(text.prefix(Self.longPreviewLength))
+        let boundary = cut.lastIndex(of: "\n").map { cut[..<$0] } ?? cut[...]
+        return String(boundary) + "\n\n……"
+    }
+
+    private func longToggleButton(count: Int) -> some View {
+        Button {
+            withAnimation(AppTheme.AnimatedTokens.quick) { longExpanded.toggle() }
+        } label: {
+            Text(longExpanded ? L("收起") : String(format: L("展开全文（共 %d 字）"), count))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.assistantAccent)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// 「思考过程」标签；若服务端提供推理 token 数则一并显示
@@ -509,20 +562,71 @@ struct MessageRow: View, Equatable {
         }
     }
 
-    /// 流式期间：已完成的块即时 Markdown 渲染（稳定块不重渲染）+ 进行中尾部纯文本 + 光标。
-    /// 每帧只处理尾部窗口与新增块，避免整段 O(N) 重排导致"越写越卡"。
-    @ViewBuilder
-    private func streamingBody(blocks: [String], tail: String) -> some View {
-        if blocks.isEmpty && tail.isEmpty {
+    /// 本地知识库命中提示：文件名可点击在访达中定位；悬停显示匹配度；命中文件中的图片以缩略图展示
+    private func knowledgeRow(_ sources: [String], scores: [Float]?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: "books.vertical").font(.system(size: 11))
+                Text(String(format: L("知识库命中 · %d 篇"), sources.count))
+                    .font(AppTheme.Typography.small)
+            }
+            ForEach(Array(sources.enumerated()), id: \.offset) { index, path in
+                let isNote = path.hasPrefix("note://")
+                let storedNames = message.knowledgeSourceNames
+                let name = (storedNames != nil && index < storedNames!.count)
+                    ? storedNames![index]
+                    : (isNote ? L("笔记") : URL(fileURLWithPath: path).lastPathComponent)
+                Button {
+                    if !isNote { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: isNote ? "note.text" : "doc.text").font(.system(size: 10))
+                        Text(name)
+                            .font(AppTheme.Typography.small)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isNote)
+                .padding(.leading, 16)
+                .help(isNote ? name : knowledgeTooltip(index: index, scores: scores))
+            }
+            if let images = message.knowledgeImages, !images.isEmpty {
+                KnowledgeImagesView(images: images)
+                    .padding(.leading, 16)
+                    .padding(.top, 2)
+            }
+        }
+        .foregroundStyle(AppTheme.Colors.secondaryText)
+    }
+
+    private func knowledgeTooltip(index: Int, scores: [Float]?) -> String {
+        if let scores, index < scores.count {
+            return String(format: L("匹配度 %.2f · 在访达中显示"), scores[index])
+        }
+        return L("在访达中显示")
+    }
+
+}
+
+/// 订阅流式输出容器并渲染：已完成块（按版本号跳过重排）+ 进行中尾部纯文本 + 光标。
+/// 关键：每帧只有"尾部"重绘；已完成块仅在新块完成时重排一次，避免整段 O(N) 每帧重排。
+private struct StreamingMessageBody: View {
+    @ObservedObject var store: StreamingStore
+    let messageID: UUID
+
+    var body: some View {
+        if store.messageID != messageID || (store.blocks.isEmpty && store.tail.isEmpty) {
             TypingIndicator()
         } else {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                    MarkdownText(text: block)
-                        .equatable()
-                }
+                StreamingCommittedBlocks(blocks: store.blocks, version: store.blocksVersion)
+                    .equatable()
                 HStack(alignment: .bottom, spacing: 2) {
-                    Text(tail)
+                    Text(store.tail)
                         .font(AppTheme.Typography.body)
                         .lineSpacing(AppTheme.Typography.lineSpacing)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -534,17 +638,21 @@ struct MessageRow: View, Equatable {
     }
 }
 
-/// 订阅流式输出容器并渲染内容的薄壳：隔离高频更新，使逐 token 只重绘本视图。
-private struct StreamingObserverView<Content: View>: View {
-    @ObservedObject var store: StreamingStore
-    let messageID: UUID
-    let content: ([String], String) -> Content
+/// 已完成块渲染：仅比较版本号（O(1)），版本不变时 SwiftUI 直接跳过其 body。
+private struct StreamingCommittedBlocks: View, Equatable {
+    let blocks: [String]
+    let version: Int
+
+    static func == (lhs: StreamingCommittedBlocks, rhs: StreamingCommittedBlocks) -> Bool {
+        lhs.version == rhs.version
+    }
 
     var body: some View {
-        if store.messageID == messageID {
-            content(store.blocks, store.tail)
-        } else {
-            content([], "")
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                MarkdownText(text: block)
+                    .equatable()
+            }
         }
     }
 }
@@ -685,6 +793,15 @@ struct CodeBlockView: View {
     var showCursor: Bool = false
 
     @State private var copied = false
+    @State private var expanded = false
+
+    private static let collapsedLineLimit = 40
+
+    private var lines: [String] { code.components(separatedBy: "\n") }
+    private var isLong: Bool { lines.count > Self.collapsedLineLimit }
+    private var displayedCode: String {
+        (isLong && !expanded) ? lines.prefix(Self.collapsedLineLimit).joined(separator: "\n") : code
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -693,6 +810,17 @@ struct CodeBlockView: View {
                     .font(AppTheme.Typography.small)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
                 Spacer(minLength: 0)
+                if isLong {
+                    Button {
+                        withAnimation(AppTheme.AnimatedTokens.quick) { expanded.toggle() }
+                    } label: {
+                        Text(expanded ? L("收起") : String(format: L("显示全部（共 %d 行）"), lines.count))
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.assistantAccent)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                }
                 Button {
                     copy()
                 } label: {
@@ -709,7 +837,7 @@ struct CodeBlockView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .bottom, spacing: 2) {
-                    Text(code)
+                    Text(displayedCode)
                         .font(.system(size: AppTheme.Typography.codeFontSize, design: .monospaced))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: true, vertical: true)

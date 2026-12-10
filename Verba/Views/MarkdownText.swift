@@ -207,7 +207,7 @@ struct MarkdownText: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.markdownBlockGap) {
-            ForEach(Array(MarkdownBlock.parse(text).enumerated()), id: \.offset) { _, block in
+            ForEach(Array(MarkdownCache.blocks(for: text).enumerated()), id: \.offset) { _, block in
                 render(block)
             }
         }
@@ -286,8 +286,13 @@ struct MarkdownText: View, Equatable {
         }
     }
 
-    /// 行内 Markdown：粗体/斜体/行内代码/链接等
+    /// 行内 Markdown：粗体/斜体/行内代码/链接等（带缓存）
     static func styledInline(_ string: String) -> AttributedString {
+        MarkdownCache.inline(string)
+    }
+
+    /// 实际构造行内属性串（供缓存调用）
+    static func makeInline(_ string: String) -> AttributedString {
         var options = AttributedString.MarkdownParsingOptions()
         options.interpretedSyntax = .inlineOnlyPreservingWhitespace
         var attributed = (try? AttributedString(markdown: wrapLongTokens(string), options: options))

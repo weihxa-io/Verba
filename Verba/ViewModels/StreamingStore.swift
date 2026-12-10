@@ -9,6 +9,8 @@ import Foundation
 final class StreamingStore: ObservableObject {
     /// 已完成的块（可渲染为 Markdown）
     @Published private(set) var blocks: [String] = []
+    /// 已完成块的版本号（每追加一个完成块 +1；用于流式渲染跳过未变的已完成块）
+    @Published private(set) var blocksVersion = 0
     /// 进行中的尾部（纯文本）
     @Published private(set) var tail: String = ""
     /// 当前正在流式输出的消息 ID
@@ -24,6 +26,7 @@ final class StreamingStore: ObservableObject {
     func begin(messageID: UUID) {
         self.messageID = messageID
         blocks = []
+        blocksVersion = 0
         tail = ""
         pending = ""
         pendingLength = 0
@@ -43,6 +46,7 @@ final class StreamingStore: ObservableObject {
         if self.messageID == messageID {
             self.messageID = nil
             blocks = []
+            blocksVersion = 0
             tail = ""
             pending = ""
             pendingLength = 0
@@ -52,14 +56,17 @@ final class StreamingStore: ObservableObject {
     // MARK: - 分块
 
     private func extractCompletedBlocks() {
+        var appended = false
         while let cut = nextBoundaryIndex() {
             let block = String(pending[pending.startIndex..<cut])
             pending = String(pending[cut...])
             pendingLength = pending.count
             if !block.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 blocks.append(block)
+                appended = true
             }
         }
+        if appended { blocksVersion += 1 }
     }
 
     /// 找到下一个"块结束"的位置：空行（非代码块内）或闭合围栏之后；过长则按换行/上限兜底

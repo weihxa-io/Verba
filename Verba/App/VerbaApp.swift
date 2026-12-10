@@ -11,6 +11,8 @@ struct VerbaApp: App {
         _ = SearchConfigStore.shared
         // 触发内置搜索服务初始化：清理旧版日志文件并注册退出清理
         _ = StarryService.shared
+        // 知识库总开关打开时，启动做一次后台自动扫描（仅在有变化时提示）
+        RAGStore.shared.autoScanIfNeeded()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         VerbaLog.general.notice("知言启动 版本=\(version, privacy: .public)(\(build, privacy: .public))")

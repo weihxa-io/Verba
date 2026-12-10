@@ -490,12 +490,19 @@ struct SettingsView: View {
     }
 
     private func kindBadge(_ kind: ModelKind) -> some View {
-        Text(kind == .chat ? "对话" : "图片")
+        let text: String
+        let color: Color
+        switch kind {
+        case .chat: text = L("对话"); color = AppTheme.Colors.kindChat
+        case .image: text = L("图片"); color = AppTheme.Colors.kindImage
+        case .embedding: text = L("向量"); color = AppTheme.Colors.kindEmbedding
+        }
+        return Text(text)
             .font(AppTheme.Typography.small)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background((kind == .chat ? AppTheme.Colors.kindChat : AppTheme.Colors.kindImage).opacity(0.15))
-            .foregroundStyle(kind == .chat ? AppTheme.Colors.kindChat : AppTheme.Colors.kindImage)
+            .background(color.opacity(0.15))
+            .foregroundStyle(color)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
     }
 

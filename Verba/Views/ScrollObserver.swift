@@ -82,6 +82,10 @@ struct ScrollObserver: NSViewRepresentable {
         private var lastTrigger: Int?
         /// 是否已排队一次异步贴底（合并高频内容增长）
         private var autoScrollScheduled = false
+        /// 用户滚动后抑制自动贴底的截止时刻（避免抢滚动）
+        private var suppressUntil = Date.distantPast
+        /// 上一次程序化滚动的目标偏移（用于区分用户滚动）；负值表示无
+        private var lastProgrammaticTarget: CGFloat = -1
 
         init(isPinnedToBottom: Binding<Bool>, isScrolledFromBottom: Binding<Bool>) {
             self.isPinnedToBottom = isPinnedToBottom
@@ -113,7 +117,7 @@ struct ScrollObserver: NSViewRepresentable {
                 object: scrollView,
                 queue: .main
             ) { [weak self] _ in
-                self?.report(false)
+                self?.markUserScroll()
             })
 
             observers.append(center.addObserver(
@@ -144,7 +148,8 @@ struct ScrollObserver: NSViewRepresentable {
                     object: document,
                     queue: .main
                 ) { [weak self] _ in
-                    guard let self, self.isPinnedToBottom.wrappedValue else { return }
+                    guard let self else { return }
+                    guard self.isPinnedToBottom.wrappedValue, Date() >= self.suppressUntil else { return }
                     self.scheduleScrollToBottom()
                 })
             }
@@ -164,6 +169,12 @@ struct ScrollObserver: NSViewRepresentable {
             autoScrollScheduled = false
         }
 
+        /// 用户主动滚动：立即脱底，并抑制随后一小段时间的自动贴底
+        private func markUserScroll() {
+            suppressUntil = Date().addingTimeInterval(0.3)
+            report(false)
+        }
+
         /// 合并多次内容增长，异步（下一个 runloop）执行一次贴底，避免在布局事务内改偏移
         private func scheduleScrollToBottom() {
             guard !autoScrollScheduled else { return }
@@ -171,7 +182,7 @@ struct ScrollObserver: NSViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.autoScrollScheduled = false
-                guard self.isPinnedToBottom.wrappedValue else { return }
+                guard self.isPinnedToBottom.wrappedValue, Date() >= self.suppressUntil else { return }
                 self.scrollToBottom()
             }
         }
@@ -180,25 +191,13 @@ struct ScrollObserver: NSViewRepresentable {
         func handleTrigger(_ trigger: Int) {
             guard lastTrigger != trigger else { return }
             lastTrigger = trigger
+            suppressUntil = Date.distantPast
             if isPinnedToBottom.wrappedValue == false {
                 isPinnedToBottom.wrappedValue = true
             }
             DispatchQueue.main.async { [weak self] in
                 self?.scrollToBottom()
             }
-        }
-
-        /// 偏移变化：向上滚 → 脱底；到达/接近底部 → 恢复跟随。内容增长不改变偏移，故不受影响。
-        private func boundsChanged() {
-            guard scrollView != nil else { return }
-            let offsetY = currentOffsetY()
-            if lastOffsetY >= 0, offsetY < lastOffsetY - 1 {
-                report(false)
-            } else if atBottom(tolerance: ScrollObserver.rePinTolerance) {
-                report(true)
-            }
-            lastOffsetY = offsetY
-            updateScrolledFromBottom()
         }
 
         /// 直接把可见区偏移设到底部（无动画、夹取范围、已在底部则跳过）
@@ -212,11 +211,31 @@ struct ScrollObserver: NSViewRepresentable {
             if atBottom() { return }
             let target = document.isFlipped ? maxOffset : 0
             let clamped = min(max(target, 0), maxOffset)
+            lastProgrammaticTarget = clamped
             var origin = scrollView.contentView.bounds.origin
             origin.y = clamped
             scrollView.contentView.scroll(to: origin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
             lastOffsetY = currentOffsetY()
+            updateScrolledFromBottom()
+        }
+
+        /// 偏移变化：程序化滚动忽略；否则视为用户滚动 → 脱底（滚到最底则恢复跟随）。
+        /// 用"程序化标记"区分，触控板与鼠标滚轮都可靠。
+        private func boundsChanged() {
+            guard scrollView != nil else { return }
+            let offsetY = currentOffsetY()
+            let changed = abs(offsetY - lastOffsetY) > 0.5
+            lastOffsetY = offsetY
+            if changed {
+                if lastProgrammaticTarget >= 0, abs(offsetY - lastProgrammaticTarget) < 1.0 {
+                    lastProgrammaticTarget = -1   // 命中程序化目标 → 忽略
+                } else if atBottom(tolerance: ScrollObserver.rePinTolerance) {
+                    report(true)                  // 用户滚到最底 → 恢复跟随
+                } else {
+                    markUserScroll()              // 其余为用户滚动 → 脱底 + 抑制
+                }
+            }
             updateScrolledFromBottom()
         }
 

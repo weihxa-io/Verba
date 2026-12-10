@@ -43,8 +43,7 @@ final class WorkflowStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.fileURL()),
-              let decoded = try? JSONDecoder().decode([Workflow].self, from: data) else { return }
+        let decoded = PersistKV.load(store: "workflows", legacy: Self.fileURL(), as: [Workflow].self, decoder: JSONDecoder()) ?? []
         userWorkflows = decoded.filter { !$0.isBuiltin }
             .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
@@ -55,11 +54,7 @@ final class WorkflowStore: ObservableObject {
         saveTask = Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            guard let data = try? encoder.encode(userWorkflows) else { return }
-            let url = Self.fileURL()
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            PersistKV.save(userWorkflows, store: "workflows", encoder: JSONEncoder())
         }
     }
 }

@@ -174,17 +174,15 @@ final class ModelsStore: ObservableObject {
     }
 
     private func loadProviders() {
-        guard let data = try? Data(contentsOf: Self.providersURL()) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        providers = (try? decoder.decode([Provider].self, from: data)) ?? []
+        providers = PersistKV.load(store: "providers", legacy: Self.providersURL(), as: [Provider].self, decoder: decoder) ?? []
     }
 
     private func loadModels() {
-        guard let data = try? Data(contentsOf: Self.modelsURL()) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        var loaded = (try? decoder.decode([ModelConfig].self, from: data)) ?? []
+        var loaded = PersistKV.load(store: "models", legacy: Self.modelsURL(), as: [ModelConfig].self, decoder: decoder) ?? []
 
         // 一次性迁移：旧模型缺失每模型生成参数时，从当前全局设置继承并标记完成
         let seed = AppSettings.shared
@@ -214,16 +212,7 @@ final class ModelsStore: ObservableObject {
     private func saveNow() {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
-        let dir = Self.directoryURL()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-
-        if let data = try? encoder.encode(providers) {
-            try? data.write(to: Self.providersURL(), options: .atomic)
-        }
-        if let data = try? encoder.encode(models) {
-            try? data.write(to: Self.modelsURL(), options: .atomic)
-        }
+        PersistKV.save(providers, store: "providers", encoder: encoder)
+        PersistKV.save(models, store: "models", encoder: encoder)
     }
 }

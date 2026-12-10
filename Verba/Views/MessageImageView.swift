@@ -191,7 +191,7 @@ struct MessageImageView: View {
 }
 
 /// 图片放大查看器：深色背景、可缩放、Esc 关闭、底部显示尺寸信息
-private struct ImageViewer: View {
+struct ImageViewer: View {
     let image: NSImage
     let sizeInfo: String
     var onClose: () -> Void

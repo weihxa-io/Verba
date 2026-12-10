@@ -152,9 +152,16 @@ final class ChatViewModel: ObservableObject {
         }
         baseDefs.append(contentsOf: MCPManager.shared.toolDefinitions)
         baseDefs.append(contentsOf: CustomToolStore.shared.toolDefinitions)
-        // 工作区非 Git 仓库时移除 git 工具（避免模型调用无效工具）
+        // 工作区相关：未选工作区时移除需要工作区的工具；非 Git 仓库时移除 git 工具
         let workspaceRoot = WorkspaceStore.shared.rootURL(for: conversation)
-        if let root = workspaceRoot, !WorkspacePath.isGitRepo(root) {
+        if workspaceRoot == nil {
+            let workspaceTools: Set<String> = [
+                ListDirTool().name, SearchTextTool().name, EditFileTool().name, WriteFileTool().name,
+                DeleteFileTool().name, RunCommandTool().name, RunTaskTool().name,
+                GitStatusTool().name, GitDiffTool().name
+            ]
+            baseDefs.removeAll { workspaceTools.contains($0.function.name) }
+        } else if let root = workspaceRoot, !WorkspacePath.isGitRepo(root) {
             let gitToolNames: Set<String> = [GitStatusTool().name, GitDiffTool().name]
             baseDefs.removeAll { gitToolNames.contains($0.function.name) }
         }
@@ -211,8 +218,14 @@ final class ChatViewModel: ObservableObject {
                 contexts.append(String(format: toolText("当前工作区根目录：%@。文件相关操作请使用相对路径。",
                                                         "Current workspace root: %@. Use relative paths for file operations."), root.path))
             }
-            if let rag = await RAGStore.shared.context(for: text) {
-                contexts.append(rag)
+            // 是否自动检索知识库：本会话开关（缺省关）；熄灭时由模型按需调用 search_knowledge
+            var ragHits: [RAGStore.RAGHit] = []
+            generation.usedKnowledgeSearch = false
+            RAGStore.shared.resetLastHits()
+            if conversation.knowledgeEnabled ?? false {
+                let result = await RAGStore.shared.retrieve(for: text)
+                ragHits = result.hits
+                if let rag = result.context { contexts.append(rag) }
             }
             if preRetrieval {
                 let search = await self.performPreRetrieval(query: text,
@@ -235,10 +248,30 @@ final class ChatViewModel: ObservableObject {
                                    generation: generation)
             let elapsed = Date().timeIntervalSince(start)
             VerbaLog.chat.notice("生成结束 会话=\(conversationID.uuidString, privacy: .public) 耗时=\(String(format: "%.1f", elapsed), privacy: .public)s 取消=\(Task.isCancelled, privacy: .public)")
+            // 命中来源：自动检索优先；否则若本轮模型调用了 search_knowledge，用其命中
+            let hits = !ragHits.isEmpty ? ragHits
+                     : (generation.usedKnowledgeSearch ? RAGStore.shared.lastHits : [])
             if let last = self.store.messages(in: conversationID).last(where: { $0.role == .assistant }) {
                 self.store.updateMessage(id: last.id, in: conversationID) {
                     $0.duration = elapsed
                     $0.traceRunID = runID
+                    if !hits.isEmpty {
+                        $0.knowledgeSources = hits.map(\.path)
+                        $0.knowledgeScores = hits.map(\.score)
+                        $0.knowledgeSourceNames = hits.map(\.name)
+                        var images: [String] = []
+                        var seen = Set<String>()
+                        for hit in hits {
+                            for image in hit.images where seen.insert(image).inserted { images.append(image) }
+                        }
+                        $0.knowledgeImages = images.isEmpty ? nil : images
+                    }
+                }
+                // 后台预热 Markdown 解析缓存：该行首次静态渲染即命中，无主线程解析峰值
+                let finalContent = self.store.messages(in: conversationID)
+                    .last(where: { $0.role == .assistant })?.content ?? last.content
+                if !finalContent.isEmpty {
+                    Task.detached(priority: .utility) { _ = MarkdownCache.blocks(for: finalContent) }
                 }
                 // 输出护栏
                 if let hit = GuardrailStore.shared.check(last.content, scope: .output) {
@@ -316,7 +349,7 @@ final class ChatViewModel: ObservableObject {
     /// 多轮工具调用循环：每轮发起请求，若产生工具调用则执行并继续下一轮。
     /// 流式刷新间隔随文本长度自适应增大，长回复时减少刷新次数、降低主线程布局压力。
     private static func flushInterval(forLength length: Int) -> TimeInterval {
-        min(max(0.05 + Double(length) / 100_000, 0.05), 0.3)
+        min(max(0.1 + Double(length) / 100_000, 0.1), 0.3)
     }
 
     private func runToolLoop(conversationID: UUID,
@@ -549,6 +582,7 @@ final class ChatViewModel: ObservableObject {
                 $0.status = .done
             }
             for call in calls {
+                if call.name == SearchKnowledgeTool().name { generation.usedKnowledgeSearch = true }
                 // 执行前计算展示详情（改动 diff / 命令），用于审批弹窗与会话内联展示
                 let detail = await ToolPresentation.detail(for: call, context: toolContext)
                 let result = await executeTool(call,

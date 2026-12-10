@@ -166,9 +166,7 @@ final class MCPManager: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.fileURL()),
-              let decoded = try? JSONDecoder().decode([MCPServerConfig].self, from: data) else { return }
-        servers = decoded
+        servers = PersistKV.load(store: "mcp", legacy: Self.fileURL(), as: [MCPServerConfig].self, decoder: JSONDecoder()) ?? []
     }
 
     private func sortAndSave() {
@@ -176,11 +174,7 @@ final class MCPManager: ObservableObject {
         saveTask = Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            guard let data = try? encoder.encode(servers) else { return }
-            let url = Self.fileURL()
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            PersistKV.save(servers, store: "mcp", encoder: JSONEncoder())
         }
     }
 

@@ -11,6 +11,7 @@ enum BuiltinToolRegistry {
         UnitConvertTool(),
         TimeZoneConvertTool(),
         SaveFileTool(),
+        SaveToKnowledgeTool(),
         ListDirTool(),
         SearchTextTool(),
         ReadFileTool(),

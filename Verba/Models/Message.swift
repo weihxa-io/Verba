@@ -59,6 +59,14 @@ struct Message: Identifiable, Codable, Equatable {
     var reasoning: String?
     /// 推理消耗的 token 数（若服务端提供）
     var reasoningTokens: Int?
+    /// 本轮自动检索命中的本地知识库文件（绝对路径）；仅展示
+    var knowledgeSources: [String]?
+    /// 与 knowledgeSources 对应的相似度
+    var knowledgeScores: [Float]?
+    /// 命中文件中的图片（本地绝对路径或远程 URL）；仅展示
+    var knowledgeImages: [String]?
+    /// 与 knowledgeSources 对应的显示名（如笔记标题）
+    var knowledgeSourceNames: [String]?
 
     init(id: UUID = UUID(),
          role: MessageRole,
@@ -77,7 +85,11 @@ struct Message: Identifiable, Codable, Equatable {
          traceRunID: UUID? = nil,
          toolDetail: String? = nil,
          reasoning: String? = nil,
-         reasoningTokens: Int? = nil) {
+         reasoningTokens: Int? = nil,
+         knowledgeSources: [String]? = nil,
+         knowledgeScores: [Float]? = nil,
+         knowledgeImages: [String]? = nil,
+         knowledgeSourceNames: [String]? = nil) {
         self.id = id
         self.role = role
         self.content = content
@@ -96,12 +108,17 @@ struct Message: Identifiable, Codable, Equatable {
         self.toolDetail = toolDetail
         self.reasoning = reasoning
         self.reasoningTokens = reasoningTokens
+        self.knowledgeSources = knowledgeSources
+        self.knowledgeScores = knowledgeScores
+        self.knowledgeImages = knowledgeImages
+        self.knowledgeSourceNames = knowledgeSourceNames
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, role, content, toolCalls, toolCallID, name, createdAt
         case imageLocalPath, imageWidth, imageHeight, status, duration
         case derivedFromMessageID, derivation, traceRunID, toolDetail, reasoning, reasoningTokens
+        case knowledgeSources, knowledgeScores, knowledgeImages, knowledgeSourceNames
     }
 
     // 容错解码：旧文件默认 assistant / 空内容 / 已完成状态
@@ -127,5 +144,9 @@ struct Message: Identifiable, Codable, Equatable {
         toolDetail = try c.decodeIfPresent(String.self, forKey: .toolDetail)
         reasoning = try c.decodeIfPresent(String.self, forKey: .reasoning)
         reasoningTokens = try c.decodeIfPresent(Int.self, forKey: .reasoningTokens)
+        knowledgeSources = try c.decodeIfPresent([String].self, forKey: .knowledgeSources)
+        knowledgeScores = try c.decodeIfPresent([Float].self, forKey: .knowledgeScores)
+        knowledgeImages = try c.decodeIfPresent([String].self, forKey: .knowledgeImages)
+        knowledgeSourceNames = try c.decodeIfPresent([String].self, forKey: .knowledgeSourceNames)
     }
 }

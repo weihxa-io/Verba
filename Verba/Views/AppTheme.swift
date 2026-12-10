@@ -46,6 +46,8 @@ enum AppTheme {
         static let kindChat = Color.accentColor
         /// 图片类模型徽标色
         static let kindImage = Color.purple
+        /// 向量（嵌入）类模型徽标色
+        static let kindEmbedding = Color.teal
         /// 图片生成中占位方块背景
         static let imagePlaceholder = Color.secondary.opacity(0.08)
         /// 图片放大查看器背景

@@ -58,21 +58,12 @@ struct ReadFileTool: BuiltinTool {
         let isAbsolute = expanded.hasPrefix("/")
 
         let url: URL
-        var insideWorkspace = false
         if let root = context.workspaceRoot {
             if isAbsolute {
-                let candidate = URL(fileURLWithPath: expanded).standardizedFileURL.resolvingSymlinksInPath()
-                let resolvedRoot = root.standardizedFileURL.resolvingSymlinksInPath()
-                if WorkspacePath.isInside(candidate, root: resolvedRoot) {
-                    url = candidate
-                    insideWorkspace = true
-                } else {
-                    url = candidate
-                }
+                url = URL(fileURLWithPath: expanded).standardizedFileURL.resolvingSymlinksInPath()
             } else {
                 do {
                     url = try WorkspacePath.resolve(rawPath, root: root)
-                    insideWorkspace = true
                 } catch {
                     return (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 }
@@ -88,20 +79,7 @@ struct ReadFileTool: BuiltinTool {
             return String(format: L("读取失败：文件不存在（%@）"), url.path)
         }
 
-        // 工作区之外的文件读取前二次确认（隐私：内容将发送给模型）；已授权则跳过
-        if !insideWorkspace, !(await ToolConfirmation.shared.isApproved(name)) {
-            let allowed = await ToolConfirmation.shared.request(
-                title: L("读取文件"),
-                message: String(format: L("将读取以下文件并把内容发送给模型：\n%@"), url.path),
-                confirmTitle: L("读取"),
-                toolName: name
-            )
-            guard allowed else {
-                VerbaLog.tools.notice("读取文件被取消：\(url.path, privacy: .public)")
-                return L("已取消读取。")
-            }
-        }
-
+        // 读取不再弹窗（由工具审批策略控制；默认「自动」）
         await report(toolText("正在读取文件…", "Reading file…"))
         let result: String
         do {

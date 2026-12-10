@@ -89,9 +89,7 @@ final class GuardrailStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.fileURL()),
-              let decoded = try? JSONDecoder().decode([GuardrailRule].self, from: data) else { return }
-        rules = decoded
+        rules = PersistKV.load(store: "guardrails", legacy: Self.fileURL(), as: [GuardrailRule].self, decoder: JSONDecoder()) ?? []
     }
 
     private func sortAndSave() {
@@ -99,11 +97,7 @@ final class GuardrailStore: ObservableObject {
         saveTask = Task {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            guard let data = try? encoder.encode(rules) else { return }
-            let url = Self.fileURL()
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            PersistKV.save(rules, store: "guardrails", encoder: JSONEncoder())
         }
     }
 }

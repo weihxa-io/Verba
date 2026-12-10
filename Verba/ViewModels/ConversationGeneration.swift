@@ -19,6 +19,8 @@ final class ConversationGeneration: ObservableObject {
     @Published var todos: [TodoItem] = []
     /// 本次运行的轨迹 id（可观测时间线，不持久化）
     var traceRunID: UUID?
+    /// 本轮是否调用了 knowledge 检索工具（用于把命中回写到最终回答）
+    var usedKnowledgeSearch = false
 
     // MARK: - 生成态（按会话）
     @Published var isGenerating = false

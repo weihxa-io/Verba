@@ -44,7 +44,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
 - **工作流**：多步骤流水线（模型步骤 + 人工确认），可编排、可运行
-- **本地知识库（RAG）**：导入文档、本地向量检索、注入上下文
+- **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库，树形展示与刷新；本地向量检索、自动注入上下文，输入栏可按会话开关
 - **自定义工具**：无代码创建 HTTP 请求或本地命令工具
 - **图片 OCR**：粘贴图片可离线提取文字（Apple Vision）
 - **长对话压缩 / 用量统计 / 多会话并发 / 深浅色 / 中英双语 / 更新提示**
@@ -105,7 +105,7 @@ ARCH=intel ./scripts/package.sh   # 仅 Intel
 ## 数据与隐私
 
 - **API Key** 存于系统 **钥匙串（Keychain）**，不写入配置文件。
-- **对话与配置** 存于 `~/Library/Application Support/com.verba.verba/`。
+- **对话、用量与配置** 存于本地 `~/Library/Application Support/com.verba.verba/verba.sqlite`（SQLite；知识库为独立的 `rag.sqlite`）。
 - **日志** 走 macOS 统一日志系统（subsystem `com.verba.verba`），可用「帮助 → 导出诊断日志…」导出。
 - 所有请求直连你配置的服务商，应用本身不收集、不上传任何数据。
 
@@ -150,7 +150,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
 - **Workflows**: multi-step pipelines (model steps + manual approval), editable and runnable
-- **Local knowledge base (RAG)**: import documents, local vector retrieval, inject context
+- **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault, tree view with refresh; local vector retrieval, auto-injected context, per-chat toggle in the composer
 - **Custom tools**: no-code HTTP request or local-command tools
 - **Image OCR**: paste images for offline OCR (Apple Vision)
 - **Rolling summary / usage stats / concurrent chats / dark & light / bilingual (中文·English) / update check**
@@ -211,7 +211,7 @@ ARCH=intel ./scripts/package.sh   # Intel only
 ## Data & Privacy
 
 - **API keys** are stored in the system **Keychain**, not in config files.
-- **Chats & settings** live in `~/Library/Application Support/com.verba.verba/`.
+- **Chats, usage & settings** live in a local `~/Library/Application Support/com.verba.verba/verba.sqlite` (SQLite; the knowledge base is a separate `rag.sqlite`).
 - **Logs** use macOS Unified Logging (subsystem `com.verba.verba`); export via Help → Export Diagnostic Log.
 - Requests go directly to your provider; the app collects and uploads nothing.
 

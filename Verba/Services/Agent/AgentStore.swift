@@ -79,11 +79,7 @@ final class AgentStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.fileURL()) else { return }
-        guard let decoded = try? JSONDecoder().decode([AgentConfig].self, from: data) else {
-            VerbaLog.general.error("智能体解码失败，已忽略本地数据")
-            return
-        }
+        let decoded = PersistKV.load(store: "agents", legacy: Self.fileURL(), as: [AgentConfig].self, decoder: JSONDecoder()) ?? []
         userAgents = decoded.filter { !$0.isBuiltin }
             .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
@@ -99,19 +95,6 @@ final class AgentStore: ObservableObject {
     }
 
     private func saveNow() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(userAgents) else {
-            VerbaLog.general.error("智能体编码失败")
-            return
-        }
-        let url = Self.fileURL()
-        do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            try data.write(to: url, options: .atomic)
-        } catch {
-            VerbaLog.general.error("智能体保存失败：\(error.localizedDescription, privacy: .public)")
-        }
+        PersistKV.save(userAgents, store: "agents", encoder: JSONEncoder())
     }
 }
