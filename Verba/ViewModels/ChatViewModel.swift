@@ -410,7 +410,7 @@ final class ChatViewModel: ObservableObject {
             let assistantID = placeholder.id
             generation.streaming.begin(messageID: assistantID)
             generation.generatingMessageID = assistantID
-            TranscriptController.shared.streamBegin(id: assistantID, start: Date())
+            TranscriptController.shared.streamBegin(id: assistantID, conversationID: conversationID, start: Date())
 
             var generated = ""
             var generatedReasoning = ""
@@ -426,7 +426,9 @@ final class ChatViewModel: ObservableObject {
             var finishReason: String?
             func flush() {
                 generation.streaming.append(pendingDelta)
-                TranscriptController.shared.streamAppend(id: assistantID, text: pendingDelta)
+                TranscriptController.shared.streamUpdate(id: assistantID,
+                                                         blocks: generation.streaming.blocks,
+                                                         tail: generation.streaming.tail)
                 pendingDelta = ""
             }
             func commit() {
@@ -439,7 +441,9 @@ final class ChatViewModel: ObservableObject {
                 }
                 if !pendingDelta.isEmpty {
                     generation.streaming.append(pendingDelta)
-                    TranscriptController.shared.streamAppend(id: assistantID, text: pendingDelta)
+                    TranscriptController.shared.streamUpdate(id: assistantID,
+                                                             blocks: generation.streaming.blocks,
+                                                             tail: generation.streaming.tail)
                     pendingDelta = ""
                 }
                 generation.streaming.finish(messageID: assistantID)

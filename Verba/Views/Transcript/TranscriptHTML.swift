@@ -2,24 +2,49 @@ import Foundation
 
 /// `Message` → 会话 HTML（供 WKWebView 渲染）
 enum TranscriptHTML {
-    static func transcriptHTML(_ messages: [Message]) -> String {
-        messages.compactMap(article).joined(separator: "\n")
+    /// 消息关联：来源 / 被派生
+    struct LinkInfo {
+        var derivedFrom: UUID?
+        var fromLabel: String?
+        var derivedChild: UUID?
+        var childLabel: String?
     }
 
-    /// 单条消息 → `<article>`
-    static func article(_ message: Message) -> String? {
+    static func linkMap(_ messages: [Message]) -> [UUID: LinkInfo] {
+        var map: [UUID: LinkInfo] = [:]
+        for m in messages {
+            guard let from = m.derivedFromMessageID, let d = m.derivation else { continue }
+            var selfInfo = map[m.id] ?? LinkInfo()
+            selfInfo.derivedFrom = from
+            selfInfo.fromLabel = String(format: L("%@自上方消息"), d.displayName)
+            map[m.id] = selfInfo
+
+            var parentInfo = map[from] ?? LinkInfo()
+            parentInfo.derivedChild = m.id
+            parentInfo.childLabel = String(format: L("已被%@"), d.displayName)
+            map[from] = parentInfo
+        }
+        return map
+    }
+
+    static func transcriptHTML(_ messages: [Message]) -> String {
+        let links = linkMap(messages)
+        return messages.compactMap { article($0, links: links) }.joined(separator: "\n")
+    }
+
+    static func article(_ message: Message, links: [UUID: LinkInfo]) -> String? {
+        let link = links[message.id]
         switch message.role {
         case .user:
-            return userArticle(message)
+            return userArticle(message, link: link)
         case .assistant:
             let hasContent = !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let hasReasoning = !(message.reasoning ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let hasKnowledge = !(message.knowledgeSources?.isEmpty ?? true)
-            // 中间态（决定调用工具但尚无正文/推理）不渲染
             if !hasContent && !hasReasoning && !hasKnowledge && !(message.toolCalls?.isEmpty ?? true) {
                 return nil
             }
-            return assistantArticle(message)
+            return assistantArticle(message, link: link)
         case .tool:
             guard ToolPresentation.isShown(message.name) else { return nil }
             return toolArticle(message)
@@ -30,31 +55,33 @@ enum TranscriptHTML {
 
     // MARK: - 用户
 
-    private static func userArticle(_ message: Message) -> String {
-        let head = """
-        <div class="head user-head"><span class="spacer"></span><div class="toolbar">\
-        <button data-act="copy" data-copy="\(MarkdownHTML.attr(message.content))" title="复制">复制</button>\
-        <button data-act="edit" data-id="\(message.id.uuidString)" title="编辑">编辑</button>\
-        <button data-act="retry" data-id="\(message.id.uuidString)" title="重新回答">重答</button>\
-        </div></div>
-        """
-        let bubble = "<div class=\"bubble\">\(MarkdownHTML.escape(message.content))</div>"
-        return "<article class=\"msg user\" data-id=\"\(message.id.uuidString)\">\(head)\(bubble)</article>"
+    private static func userArticle(_ message: Message, link: LinkInfo?) -> String {
+        let id = message.id.uuidString
+        var actions = ico("copy", act: "copy", extra: "data-copy=\"\(MarkdownHTML.attr(message.content))\"", label: L("复制"))
+        actions += ico("edit", act: "edit", extra: "data-id=\"\(id)\"", label: L("编辑"))
+        actions += ico("retry", act: "retry", extra: "data-id=\"\(id)\"", label: L("重答"))
+        var html = "<article class=\"msg user\" data-id=\"\(id)\">"
+        html += "<div class=\"bubble\">\(MarkdownHTML.escape(message.content))</div>"
+        html += "<div class=\"footer\"><div class=\"toolbar\">\(actions)</div>\(derivedHTML(link))</div>"
+        html += "</article>"
+        return html
     }
 
     // MARK: - 助手
 
-    private static func assistantArticle(_ message: Message) -> String {
-        var toolbar = "<button data-act=\"copy\" data-copy=\"\(MarkdownHTML.attr(message.content))\" title=\"复制\">复制</button>"
+    private static func assistantArticle(_ message: Message, link: LinkInfo?) -> String {
+        let id = message.id.uuidString
+        var toolbar = ico("copy", act: "copy", extra: "data-copy=\"\(MarkdownHTML.attr(message.content))\"", label: L("复制"))
         if message.traceRunID != nil {
-            toolbar += "<button data-act=\"trace\" data-id=\"\(message.id.uuidString)\" title=\"运行详情\">运行详情</button>"
+            toolbar += ico("trace", act: "trace", extra: "data-id=\"\(id)\"", label: L("运行详情"))
         }
-        var head = "<div class=\"head\">Verba"
+        var head = "<div class=\"head\"><img class=\"logo\" src=\"logo.png\" alt=\"\">"
+        head += "<span class=\"brand\">\(MarkdownHTML.escape(toolText("知言", "Verba")))</span>"
         head += " · <time>\(timeString(message.createdAt))</time>"
         if let duration = message.duration {
-            head += " · 用时 \(String(format: "%.1f", duration))s"
+            head += " · \(L("用时")) \(String(format: "%.1f", duration))s"
         }
-        head += "<span class=\"spacer\"></span><div class=\"toolbar\">\(toolbar)</div></div>"
+        head += "<div class=\"toolbar\">\(toolbar)</div></div>"
 
         var body = ""
         body += reasoningHTML(message)
@@ -62,13 +89,14 @@ enum TranscriptHTML {
         if !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             body += "<div class=\"body\">\(MarkdownHTML.html(message.content))</div>"
         }
-        return "<article class=\"msg assistant\" data-id=\"\(message.id.uuidString)\">\(head)\(body)</article>"
+        let derived = derivedHTML(link)
+        let footer = derived.isEmpty ? "" : "<div class=\"footer\">\(derived)</div>"
+        return "<article class=\"msg assistant\" data-id=\"\(id)\">\(head)\(body)\(footer)</article>"
     }
 
-    /// 流式占位消息（生成开始时的头 + 占位/光标容器）
     static func streamingHead(start: Date) -> String {
         """
-        <div class="head">Verba · <time>\(timeString(start))</time> · 用时 <span data-elapsed-start="\(Int(start.timeIntervalSince1970 * 1000))">0.0s</span><span class="spacer"></span></div>
+        <div class="head"><img class="logo" src="logo.png" alt=""><span class="brand">\(MarkdownHTML.escape(toolText("知言", "Verba")))</span> · <time>\(timeString(start))</time> · \(L("用时")) <span data-elapsed-start="\(Int(start.timeIntervalSince1970 * 1000))">0.0s</span></div>
         """
     }
 
@@ -76,18 +104,14 @@ enum TranscriptHTML {
 
     private static func toolArticle(_ message: Message) -> String {
         let title = ToolPresentation.displayName(message.name)
-        let icon = icon(for: message.name)
         let detail = message.toolDetail ?? message.content
         let summary = summaryLine(detail)
         let detailHTML = diffLike(detail) ? colorized(detail) : MarkdownHTML.escape(detail)
-        let head = """
-        <div class="head">\(icon) \(MarkdownHTML.escape(title)) · \(MarkdownHTML.escape(summary))<span class="spacer"></span></div>
-        """
         let card = """
-        <details class="toolcard"><summary>\(icon) \(MarkdownHTML.escape(title))<span class="spacer"></span>\(MarkdownHTML.escape(summary))</summary>\
+        <details class="toolcard"><summary>\(MarkdownHTML.escape(title))<span class="spacer"></span>\(MarkdownHTML.escape(summary))</summary>\
         <pre class="tool-detail">\(detailHTML)</pre></details>
         """
-        return "<article class=\"msg tool\" data-id=\"\(message.id.uuidString)\">\(head)\(card)</article>"
+        return "<article class=\"msg tool\" data-id=\"\(message.id.uuidString)\">\(card)</article>"
     }
 
     // MARK: - 思考过程
@@ -95,9 +119,9 @@ enum TranscriptHTML {
     private static func reasoningHTML(_ message: Message) -> String {
         guard let reasoning = message.reasoning,
               !reasoning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
-        var label = "思考过程"
+        var label = L("思考过程")
         if let tokens = message.reasoningTokens { label += " · \(tokens) tokens" }
-        return "<details class=\"reasoning\"><summary>🧠 \(L(label))</summary><div class=\"reason-text\">\(MarkdownHTML.escape(reasoning))</div></details>"
+        return "<details class=\"reasoning\"><summary>\(label)</summary><div class=\"reason-text\">\(MarkdownHTML.escape(reasoning))</div></details>"
     }
 
     // MARK: - 知识库命中
@@ -118,11 +142,25 @@ enum TranscriptHTML {
         if let images = message.knowledgeImages, !images.isEmpty {
             html += "<div class=\"kb-grid\">"
             for ref in images {
-                html += "<img class=\"kb-img\" src=\"\(src(for: ref))\" alt=\"\">"
+                html += "<img class=\"kb-img\" src=\"\(src(for: ref))\" data-ref=\"\(MarkdownHTML.attr(ref))\" alt=\"\">"
             }
             html += "</div>"
         }
         html += "</div>"
+        return html
+    }
+
+    // MARK: - 关联标注
+
+    private static func derivedHTML(_ link: LinkInfo?) -> String {
+        guard let link else { return "" }
+        var html = ""
+        if let from = link.derivedFrom, let label = link.fromLabel {
+            html += "<button class=\"derived\" data-jump=\"\(from.uuidString)\">\(svg("up"))\(MarkdownHTML.escape(label))</button>"
+        }
+        if let child = link.derivedChild, let label = link.childLabel {
+            html += "<button class=\"derived\" data-jump=\"\(child.uuidString)\">\(MarkdownHTML.escape(label))\(svg("down"))</button>"
+        }
         return html
     }
 
@@ -134,14 +172,26 @@ enum TranscriptHTML {
         return "verba-file://" + encoded
     }
 
-    private static func icon(for name: String?) -> String {
+    private static func ico(_ name: String, act: String, extra: String, label: String) -> String {
+        "<button class=\"ico\" data-act=\"\(act)\" \(extra)>\(svg(name))<span class=\"lbl\">\(MarkdownHTML.escape(label))</span></button>"
+    }
+
+    private static func svg(_ name: String) -> String {
         switch name {
-        case "edit_file", "write_file": return "✏️"
-        case "delete_file": return "🗑️"
-        case "run_command", "run_task": return "▸"
-        case "git_status", "git_diff": return "⎇"
-        case "save_to_knowledge": return "📚"
-        default: return "🔧"
+        case "copy":
+            return "<svg viewBox=\"0 0 16 16\"><rect x=\"5.5\" y=\"5.5\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/></svg>"
+        case "retry":
+            return "<svg viewBox=\"0 0 16 16\"><path d=\"M13 8a5 5 0 1 1-1.6-3.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path d=\"M13.2 2.6V6h-3.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+        case "edit":
+            return "<svg viewBox=\"0 0 16 16\"><path d=\"M11.4 2.6l2 2L6 12l-3 1 1-3z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/></svg>"
+        case "trace":
+            return "<svg viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M8 4.5V8l2.5 1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\"/></svg>"
+        case "up":
+            return "<svg viewBox=\"0 0 16 16\"><path d=\"M8 12V5M4.5 8.5L8 5l3.5 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+        case "down":
+            return "<svg viewBox=\"0 0 16 16\"><path d=\"M8 4v7M4.5 7.5L8 11l3.5-3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+        default:
+            return ""
         }
     }
 
@@ -169,9 +219,7 @@ enum TranscriptHTML {
     }
 
     private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return f
+        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f
     }()
 
     static func timeString(_ date: Date) -> String { timeFormatter.string(from: date) }

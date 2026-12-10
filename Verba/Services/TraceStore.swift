@@ -10,7 +10,10 @@ final class TraceStore: ObservableObject {
     /// runID → 下标（快速定位）
     private var indexByID: [UUID: Int] = [:]
 
+    /// 内存缓存的运行条数上限
     private let maxRuns = 20
+    /// 每个会话在数据库中保留的轨迹条数上限
+    private static let keepPerConversation = 20
 
     private init() {}
 
@@ -32,10 +35,33 @@ final class TraceStore: ObservableObject {
         runs[index].events.append(event)
     }
 
-    /// 结束运行
+    /// 结束运行（完成后仅此一次持久化到 verba.sqlite）
     func finish(_ runID: UUID?) {
         guard let runID, let index = indexByID[runID], runs.indices.contains(index) else { return }
         runs[index].finishedAt = Date()
+        let run = runs[index]
+        persist(run)
+    }
+
+    // MARK: - 持久化
+
+    private func persist(_ run: RunTrace) {
+        guard let data = try? JSONEncoder().encode(run) else { return }
+        VerbaDB.shared.saveTrace(id: run.id,
+                                 conversationID: run.conversationID,
+                                 startedAt: run.startedAt,
+                                 finishedAt: run.finishedAt,
+                                 data: data)
+        VerbaDB.shared.pruneTraces(conversationID: run.conversationID, keep: Self.keepPerConversation)
+    }
+
+    /// 内存未命中时从数据库按需加载（用于查看较早的运行详情）
+    func loadIfNeeded(_ runID: UUID) {
+        guard indexByID[runID] == nil else { return }
+        guard let data = VerbaDB.shared.traceData(id: runID),
+              let run = try? JSONDecoder().decode(RunTrace.self, from: data) else { return }
+        runs.insert(run, at: 0)
+        reindex()
     }
 
     // MARK: - 查询

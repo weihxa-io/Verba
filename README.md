@@ -33,7 +33,8 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 
 ## 功能特性
 
-- **流式对话**：逐块实时输出；支持停止生成、编辑并重发、重新回答
+- **流式对话**：逐块实时输出，**已完成段落即时 Markdown 排版**（进行中的尾部保持纯文本 + 光标）；支持停止生成、编辑并重发、重新回答
+- **会话视图（WebKit 渲染）**：整段对话在单个 WebView 内排版，长会话滚动顺滑；原生选择 / 复制、可点链接、图片全屏查看，随系统深浅色自动切换
 - **多服务商 / 多模型**：自由添加服务商与模型（对话 / 向量），Key 存于系统钥匙串
 - **联网搜索**：内置本地搜索 [starry](https://weihxa-io.github.io/starry/)，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口；触发方式与结果条数可配
 - **工作区（可读写文件）**：按对话绑定一个文件夹，模型可在其内列目录、检索文本、读取/编辑/写入/删除文件，并运行构建 / 测试 / 运行 / 静态检查等命令；改动前弹出**带行号的 diff 对比确认**，命令输出实时显示在底部**运行面板**，并内置 `git_status` / `git_diff`；支持**一次授权**（本会话/始终不再询问）
@@ -44,7 +45,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
 - **工作流**：多步骤流水线（模型步骤 + 人工确认），可编排、可运行
-- **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库，树形展示与刷新；本地向量检索、自动注入上下文，输入栏可按会话开关
+- **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库，树形展示与刷新；向量存于本地 SQLite、后台 vDSP 检索；命中文档内的图片以缩略图展示，可选本地 OCR；可把对话「整理进知识库」（后台生成虚拟笔记、可导出 `.md`）；检索默认关闭、按会话开启，并带可调相关度阈值
 - **自定义工具**：无代码创建 HTTP 请求或本地命令工具
 - **图片 OCR**：粘贴图片可离线提取文字（Apple Vision）
 - **长对话压缩 / 用量统计 / 多会话并发 / 深浅色 / 中英双语 / 更新提示**
@@ -106,6 +107,7 @@ ARCH=intel ./scripts/package.sh   # 仅 Intel
 
 - **API Key** 存于系统 **钥匙串（Keychain）**，不写入配置文件。
 - **对话、用量与配置** 存于本地 `~/Library/Application Support/com.verba.verba/verba.sqlite`（SQLite；知识库为独立的 `rag.sqlite`）。
+- **运行轨迹**（「运行详情」时间线）随会话持久化于同一库；每个会话保留最近 **20** 条。
 - **日志** 走 macOS 统一日志系统（subsystem `com.verba.verba`），可用「帮助 → 导出诊断日志…」导出。
 - 所有请求直连你配置的服务商，应用本身不收集、不上传任何数据。
 
@@ -139,7 +141,8 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 
 ## Features
 
-- **Streaming chat**: chunked real-time output; stop, edit & resend, re-answer
+- **Streaming chat**: chunked real-time output with **progressive Markdown** (finished blocks render live; only the in-progress tail stays plain, with a cursor); stop, edit & resend, re-answer
+- **Conversation view (WebKit-rendered)**: the whole conversation is laid out in a single WebView for smooth scrolling in long chats; native selection/copy, clickable links, full-screen image viewer, follows system dark/light
 - **Multi-provider / multi-model**: add providers and models (chat / embedding); keys in the system Keychain
 - **Web search**: built-in local search [starry](https://weihxa-io.github.io/starry/), plus Firecrawl, DuckDuckGo, Tavily, SearXNG, and custom endpoints; trigger mode and result count configurable
 - **Workspace (read & write files)**: bind a folder per conversation; the model can list, search, read, edit, write and delete files inside it, and run build / test / run / lint commands. Edits are confirmed with a **line-numbered diff preview**, command output streams into a bottom **run panel**, and `git_status` / `git_diff` are built in; supports **one-time authorization** (this session / always)
@@ -150,7 +153,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
 - **Workflows**: multi-step pipelines (model steps + manual approval), editable and runnable
-- **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault, tree view with refresh; local vector retrieval, auto-injected context, per-chat toggle in the composer
+- **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault, tree view with refresh; vectors in local SQLite with background vDSP search; images in hits shown as thumbnails with optional on-device OCR; organize a conversation into the KB (background virtual note, exportable to `.md`); retrieval is opt-in per chat, with a configurable relevance threshold
 - **Custom tools**: no-code HTTP request or local-command tools
 - **Image OCR**: paste images for offline OCR (Apple Vision)
 - **Rolling summary / usage stats / concurrent chats / dark & light / bilingual (中文·English) / update check**
@@ -212,6 +215,7 @@ ARCH=intel ./scripts/package.sh   # Intel only
 
 - **API keys** are stored in the system **Keychain**, not in config files.
 - **Chats, usage & settings** live in a local `~/Library/Application Support/com.verba.verba/verba.sqlite` (SQLite; the knowledge base is a separate `rag.sqlite`).
+- **Run traces** (the "Run Details" timeline) persist with the conversation in the same database; the most recent **20** are kept per conversation.
 - **Logs** use macOS Unified Logging (subsystem `com.verba.verba`); export via Help → Export Diagnostic Log.
 - Requests go directly to your provider; the app collects and uploads nothing.
 

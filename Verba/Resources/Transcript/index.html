@@ -7,9 +7,11 @@
 </head>
 <body>
   <div id="transcript"></div>
-  <div id="status" hidden></div>
-  <button id="toBottom" type="button" hidden>回到底部</button>
-  <div id="lightbox" hidden><img id="lightbox-img" alt="" /></div>
+  <div id="status"><span class="spinner"></span><span class="status-text"></span></div>
+  <button id="toBottom" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 3v9M4 8l4 4 4-4"/></svg>
+    <span id="toBottomLabel"></span>
+  </button>
   <script src="app.js"></script>
 </body>
 </html>

@@ -67,6 +67,8 @@
         <li><span class="lang-zh"><b>停止</b>：生成中点击停止，已生成内容保留。</span><span class="lang-en"><b>Stop</b>: interrupt mid-generation; partial content is kept.</span></li>
         <li><span class="lang-zh"><b>切换模型</b>：输入框上方左侧的模型菜单。</span><span class="lang-en"><b>Switch model</b>: the model menu above the input box.</span></li>
         <li><span class="lang-zh"><b>多会话并发</b>：不同会话可同时生成，侧栏显示转圈。</span><span class="lang-en"><b>Concurrent chats</b>: different chats can generate at once; the sidebar shows a spinner.</span></li>
+        <li><span class="lang-zh"><b>消息区（WebKit 渲染）</b>：整段对话在单个 WebView 内排版，长会话滚动顺滑；<b>已完成段落即时 Markdown 排版</b>（进行中的尾部为纯文本 + 光标）；支持原生选择 / 复制、可点链接、图片全屏查看，随系统深浅色自动切换。切换到某会话会自动聚焦输入框。</span><span class="lang-en"><b>Message area (WebKit-rendered)</b>: the whole conversation is laid out in a single WebView for smooth scrolling; finished blocks render <b>progressively as they stream</b> (the in-progress tail stays plain, with a cursor). Native selection/copy, clickable links, full-screen image viewer, and it follows system dark/light. Switching to a chat focuses the input.</span></li>
+        <li><span class="lang-zh">悬停助手消息可 <b>复制 / 运行详情</b>；「运行详情」是这次生成的时间线，<b>随会话持久化</b>（每个会话保留最近 20 条），重启后仍可查看。</span><span class="lang-en">Hover an assistant message for <b>Copy / Run details</b>; "Run details" is the timeline of that generation and is <b>persisted with the conversation</b> (latest 20 per chat), still viewable after a restart.</span></li>
       </ul>
       <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-chat.png"><img src="assets/screenshot-chat.png" alt="Chat" /></button></div>
 

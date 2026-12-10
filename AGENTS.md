@@ -11,8 +11,8 @@
 - 网络：URLSession.bytes(for:) + AsyncThrowingStream
 - 并发：async/await + @MainActor
 - 状态：@MainActor final class + ObservableObject（不用 @Observable）
-- 存储：JSON 文件 + UserDefaults + Keychain
-- 禁止：WebView、Combine 手写流、URLSessionDataDelegate 手搓 SSE buffer
+- 存储：sqlite,JSON 文件 + UserDefaults + Keychain
+- 咨询使用不强制禁止：WebView、Combine 手写流、URLSessionDataDelegate 手搓 SSE buffer
 
 ## 目录结构（严格遵守，不要随意新增顶层目录）
 Verba/
@@ -25,7 +25,7 @@ Verba/
 ## 编码规范
 - 一个类型一个文件，文件名 = 类型名
 - 关键逻辑加简短中文注释，不要逐行注释
-- 不使用第三方库，除非用户明确要求（Markdown 高亮阶段除外）
+- 咨询使用第三方库，除非用户明确要求（Markdown 高亮阶段除外）
 - 字符串面向用户的部分用中文
 - 错误类型实现 LocalizedError，提供 errorDescription
 
@@ -56,7 +56,7 @@ baseURL 必须可配置，需兼容：
 - 正文 13pt，最小字号 11pt，Markdown 标题相对正文按 1.4 / 1.25 / 1.15 倍缩放
 - 用户消息右对齐气泡，助手消息左对齐无气泡
 - 所有面板必须同时验证深色和浅色模式
-- 禁止引入任何 UI / 动画 / 颜色第三方库
+- 如需要引入任何 UI / 动画 / 颜色第三方库请先咨询并提供利弊
 ## 交互与动效规范（阶段 6 起生效）
 - 所有 Button 的 label 含 Spacer 或图文混排时，必须加 .contentShape(Rectangle())
 - 禁止用 ZStack 叠加实现顶部栏，顶栏一律用 .safeAreaInset(edge: .top)

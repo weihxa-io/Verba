@@ -1,7 +1,7 @@
 import Foundation
 
-/// 一次生成的运行轨迹（可观测时间线）。仅存内存，用于「运行详情」查看。
-struct RunTrace: Identifiable {
+/// 一次生成的运行轨迹（可观测时间线）。内存保留最近若干次，完成后持久化到 verba.sqlite，用于「运行详情」查看。
+struct RunTrace: Identifiable, Codable, Sendable {
     let id: UUID
     let conversationID: UUID
     let startedAt: Date
@@ -17,8 +17,8 @@ struct RunTrace: Identifiable {
 }
 
 /// 轨迹中的单个事件
-struct TraceEvent: Identifiable {
-    enum Kind: String {
+struct TraceEvent: Identifiable, Codable, Sendable {
+    enum Kind: String, Codable {
         case runStart
         case modelRequest
         case modelResponse
@@ -48,7 +48,7 @@ struct TraceEvent: Identifiable {
         }
     }
 
-    enum Status {
+    enum Status: String, Codable, Sendable {
         case running
         case done
         case failed

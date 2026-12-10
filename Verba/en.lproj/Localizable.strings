@@ -565,7 +565,7 @@
 "此操作无法撤销" = "This cannot be undone";
 "每日合计趋势" = "Daily Total Trend";
 "水彩风格的山间湖泊，晨雾" = "Watercolor mountain lake, morning mist";
-"没有可用的运行记录（可能已过期）" = "No run record available (may have expired)";
+"未找到该运行记录（可能已被清理）" = "Run record not found (may have been cleaned up)";
 "润色" = "Polish";
 "源单位或货币代码，如 km、lb、c、USD" = "Source unit or currency code, e.g. km, lb, c, USD";
 "源时区，如 Asia/Shanghai 或 UTC+8" = "Source time zone, e.g. Asia/Shanghai or UTC+8";
@@ -1055,3 +1055,10 @@
 /* ── Long message / code folding + render cache ── */
 "展开全文（共 %d 字）" = "Show full text (%d chars)";
 "显示全部（共 %d 行）" = "Show all (%d lines)";
+
+/* ── Transcript (WebView) ── */
+"用时" = "Time";
+"运行详情" = "Run details";
+"缩小" = "Zoom out";
+"放大" = "Zoom in";
+"重置" = "Reset";

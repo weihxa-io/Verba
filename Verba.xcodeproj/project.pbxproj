@@ -96,6 +96,7 @@
 		EE0DE94830B997B8006A44DB /* TranscriptCSS.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */; };
 		EE0DE94A30B997B8006A44DB /* FileSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */; };
 		EE0DE94C30B997B8006A44DB /* MarkdownHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */; };
+		EE0DE95130B997B8006A44DB /* TranscriptImageViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0DE95030B997B8006A44DB /* TranscriptImageViewer.swift */; };
 		ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */; };
 		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
 		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
@@ -253,6 +254,7 @@
 		EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptCSS.swift; sourceTree = "<group>"; };
 		EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSchemeHandler.swift; sourceTree = "<group>"; };
 		EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownHTML.swift; sourceTree = "<group>"; };
+		EE0DE95030B997B8006A44DB /* TranscriptImageViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptImageViewer.swift; sourceTree = "<group>"; };
 		ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKnowledgeTool.swift; sourceTree = "<group>"; };
 		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
 		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
@@ -584,6 +586,7 @@
 				EE0DE94730B997B8006A44DB /* TranscriptCSS.swift */,
 				EE0DE94930B997B8006A44DB /* FileSchemeHandler.swift */,
 				EE0DE94B30B997B8006A44DB /* MarkdownHTML.swift */,
+				EE0DE95030B997B8006A44DB /* TranscriptImageViewer.swift */,
 			);
 			path = Transcript;
 			sourceTree = "<group>";
@@ -899,6 +902,7 @@
 				EE0DE94830B997B8006A44DB /* TranscriptCSS.swift in Sources */,
 				EE0DE94A30B997B8006A44DB /* FileSchemeHandler.swift in Sources */,
 				EE0DE94C30B997B8006A44DB /* MarkdownHTML.swift in Sources */,
+				EE0DE95130B997B8006A44DB /* TranscriptImageViewer.swift in Sources */,
 				ED0DE75630B997BB006A44DB /* OpenTool.swift in Sources */,
 				ED0DE68330B997B8006A44DB /* WebFetchTool.swift in Sources */,
 				ED0DE68430B997B8006A44DB /* CalculatorTool.swift in Sources */,
@@ -1048,7 +1052,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1058,7 +1062,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";
 				PRODUCT_MODULE_NAME = Verba;
@@ -1077,7 +1081,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_ASSET_PATHS = "\"Verba/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1087,7 +1091,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.verba.verba;
 				PRODUCT_NAME = "知言";

@@ -19,7 +19,7 @@ struct RunTraceView: View {
                     Image(systemName: "clock.badge.questionmark")
                         .font(.system(size: 26))
                         .foregroundStyle(AppTheme.Colors.secondaryText)
-                    Text(L("没有可用的运行记录（可能已过期）"))
+                    Text(L("未找到该运行记录（可能已被清理）"))
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
@@ -33,6 +33,7 @@ struct RunTraceView: View {
             .padding(12)
         }
         .frame(width: 580, height: 580)
+        .task(id: runID) { store.loadIfNeeded(runID) }
     }
 
     private var header: some View {

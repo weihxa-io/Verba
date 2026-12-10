@@ -44,6 +44,11 @@ final class VerbaDB {
             id TEXT PRIMARY KEY, day REAL, provider_id TEXT, provider_name TEXT,
             model_config_id TEXT, model_name TEXT, prompt_tokens INTEGER, completion_tokens INTEGER, estimated INTEGER);
             CREATE INDEX IF NOT EXISTS idx_usage_day ON usage(day);
+
+        CREATE TABLE IF NOT EXISTS traces(
+            id TEXT PRIMARY KEY, conversation_id TEXT,
+            started_at REAL, finished_at REAL, data BLOB);
+        CREATE INDEX IF NOT EXISTS idx_traces_conv ON traces(conversation_id, started_at);
         """)
         // 旧库补齐新增列
         ensureColumn(table: "messages", column: "knowledge_images", definition: "BLOB")
@@ -183,13 +188,54 @@ final class VerbaDB {
         queue.sync {
             var stmt = prepare("DELETE FROM messages WHERE conversation_id=?;")
             bindText(stmt, 1, id.uuidString); sqlite3_step(stmt); sqlite3_finalize(stmt)
+            stmt = prepare("DELETE FROM traces WHERE conversation_id=?;")
+            bindText(stmt, 1, id.uuidString); sqlite3_step(stmt); sqlite3_finalize(stmt)
             stmt = prepare("DELETE FROM conversations WHERE id=?;")
             bindText(stmt, 1, id.uuidString); sqlite3_step(stmt); sqlite3_finalize(stmt)
         }
     }
 
     func deleteAllConversations() {
-        queue.sync { exec("DELETE FROM messages; DELETE FROM conversations;") }
+        queue.sync { exec("DELETE FROM messages; DELETE FROM traces; DELETE FROM conversations;") }
+    }
+
+    // MARK: - 运行轨迹
+
+    func saveTrace(id: UUID, conversationID: UUID, startedAt: Date, finishedAt: Date?, data: Data) {
+        queue.sync {
+            guard let stmt = prepare("INSERT OR REPLACE INTO traces(id, conversation_id, started_at, finished_at, data) VALUES(?,?,?,?,?);") else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, id.uuidString)
+            bindText(stmt, 2, conversationID.uuidString)
+            sqlite3_bind_double(stmt, 3, startedAt.timeIntervalSince1970)
+            if let finishedAt { sqlite3_bind_double(stmt, 4, finishedAt.timeIntervalSince1970) } else { sqlite3_bind_null(stmt, 4) }
+            bindBlob(stmt, 5, data)
+            sqlite3_step(stmt)
+        }
+    }
+
+    func traceData(id: UUID) -> Data? {
+        queue.sync {
+            guard let stmt = prepare("SELECT data FROM traces WHERE id=?;") else { return nil }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, id.uuidString)
+            return sqlite3_step(stmt) == SQLITE_ROW ? blob(stmt, 0) : nil
+        }
+    }
+
+    /// 每个会话仅保留最近 keep 条轨迹
+    func pruneTraces(conversationID: UUID, keep: Int) {
+        queue.sync {
+            guard let stmt = prepare("""
+            DELETE FROM traces WHERE conversation_id=?1
+              AND id NOT IN (SELECT id FROM traces WHERE conversation_id=?1
+                             ORDER BY started_at DESC, rowid DESC LIMIT ?2);
+            """) else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, conversationID.uuidString)
+            sqlite3_bind_int(stmt, 2, Int32(keep))
+            sqlite3_step(stmt)
+        }
     }
 
     func upsertMessage(_ m: Message, conversationID: UUID, ord: Int) {

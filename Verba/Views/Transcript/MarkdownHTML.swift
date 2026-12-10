@@ -168,9 +168,10 @@ enum MarkdownHTML {
         case .code(let language, let content):
             let lang = escape(language ?? L("代码"))
             let body = escape(content)
+            let copySVG = "<svg viewBox=\"0 0 16 16\"><rect x=\"5.5\" y=\"5.5\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><path d=\"M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/></svg>"
             return """
             <div class="code"><div class="code-head"><span>\(lang)</span><span class="spacer"></span>\
-            <button data-act="copy" data-copy="\(attr(content))" data-tip="复制">复制</button></div>\
+            <button data-act="copy" data-copy="\(attr(content))">\(copySVG)<span class="lbl">\(L("复制"))</span></button></div>\
             <pre><code>\(body)</code></pre></div>
             """
         case .table(let header, let rows):

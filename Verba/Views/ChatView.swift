@@ -193,9 +193,12 @@ struct ChatDetail: View {
     @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
     /// 会话 WebView 驱动
     private let transcript = TranscriptController.shared
+    @ObservedObject private var appLanguage = AppLanguage.shared
 
     @State private var isFocused = false
     @State private var hoveredQuestion: String?
+    /// 图片全屏查看
+    @State private var imageViewer: ImageViewerPayload?
     /// 正在编辑的用户消息（非 nil 打开编辑弹窗）
     @State private var editingUserMessage: Message?
     /// 要查看的运行为（运行详情）
@@ -205,6 +208,12 @@ struct ChatDetail: View {
 
     private struct TraceTarget: Identifiable {
         let id: UUID
+    }
+
+    private struct ImageViewerPayload: Identifiable {
+        let id = UUID()
+        let images: [String]
+        let index: Int
     }
 
     var body: some View {
@@ -272,8 +281,8 @@ struct ChatDetail: View {
             WorkspaceSettingsSheet(path: conversation?.workspacePath ?? "")
         }
         .onAppear {
-            // 新建/空会话默认聚焦输入框
-            if messages.isEmpty { isFocused = true }
+            // 切换/进入会话即聚焦输入框（.id(conversation.id) 保证每次切换都会触发）
+            isFocused = true
         }
     }
 
@@ -356,11 +365,23 @@ struct ChatDetail: View {
                     onOpenURL: { string in
                         if let url = URL(string: string) { NSWorkspace.shared.open(url) }
                     },
+                    onOpenImage: { images, index in
+                        imageViewer = ImageViewerPayload(images: images, index: index)
+                    },
                     onReady: {
                         transcript.refreshTheme()
-                        transcript.load(messages: messages, conversationID: conversation?.id ?? UUID())
+                        transcript.setStrings()
+                        guard let cid = conversation?.id else { return }
+                        transcript.load(messages: messages, conversationID: cid)
                     }
                 )
+            }
+        }
+        .overlay {
+            if let viewer = imageViewer {
+                TranscriptImageViewer(images: viewer.images, index: viewer.index) {
+                    imageViewer = nil
+                }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -379,10 +400,17 @@ struct ChatDetail: View {
                 .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
         }
         .onChange(of: messages) { newValue in
-            transcript.apply(messages: newValue, conversationID: conversation?.id ?? UUID())
+            guard let cid = conversation?.id else { return }
+            transcript.apply(messages: newValue, conversationID: cid)
         }
         .onReceive(generation.$toolStatus) { status in
             transcript.setStatus(status)
+        }
+        .onChange(of: appLanguage.resolvedCode) { _ in
+            transcript.refreshTheme()
+            transcript.setStrings()
+            guard let cid = conversation?.id else { return }
+            transcript.load(messages: messages, conversationID: cid)
         }
     }
 
