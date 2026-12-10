@@ -203,6 +203,8 @@ struct ScrollObserver: NSViewRepresentable {
         /// 直接把可见区偏移设到底部（无动画、夹取范围、已在底部则跳过）
         func scrollToBottom() {
             guard let scrollView, let document = scrollView.documentView else { return }
+            // 先强制布局，确保拿到的是真实内容高度（避免 LazyVStack 估算高度导致偏移越界露白）
+            document.layoutSubtreeIfNeeded()
             let viewportHeight = scrollView.contentView.bounds.height
             let contentHeight = document.frame.height
             guard contentHeight > 0, viewportHeight > 0 else { return }
