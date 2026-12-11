@@ -676,7 +676,7 @@ final class ChatViewModel: ObservableObject {
         if CustomToolStore.shared.isCustomTool(call.name) {
             let start = Date()
             TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: call.name, status: .running))
-            let result = await CustomToolStore.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments)
+            let result = await CustomToolStore.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments, context: toolContext)
             TraceStore.shared.record(traceRunID, TraceEvent(
                 kind: .toolResult, title: toolText("自定义工具返回", "Custom tool result"), detail: String(format: toolText("%d 字", "%d chars"), result.count), status: .done,
                 durationMs: Int(Date().timeIntervalSince(start) * 1000)))

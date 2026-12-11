@@ -161,8 +161,9 @@ tools: web_search, read_file
 
       <h2 id="s13"><span class="lang-zh">13. 自定义工具</span><span class="lang-en">13. Custom tools</span></h2>
       <ul>
-        <li><span class="lang-zh"><b>HTTP 请求</b>：名称/描述/参数 JSON Schema/方法/URL 模板(<code>{参数}</code>)/Headers/请求体。</span><span class="lang-en"><b>HTTP request</b>: name/description/JSON Schema/method/URL template (<code>{param}</code>)/headers/body.</span></li>
-        <li><span class="lang-zh"><b>本地命令</b>：命令 + 参数模板（默认关，每次运行二次确认）。</span><span class="lang-en"><b>Local command</b>: command + arg template (off by default; confirmed each run).</span></li>
+        <li><span class="lang-zh"><b>HTTP 请求</b>：名称/描述/参数 JSON Schema/方法/URL 模板(<code>{参数}</code>)/Headers/请求体；可用 <b>响应提取路径</b>（如 <code>data.items[0].title</code>，留空=原始响应；未命中则回退原始响应）与<b>响应长度上限</b>；编辑器内可「<b>测试请求</b>」。</span><span class="lang-en"><b>HTTP request</b>: name/description/JSON Schema/method/URL template (<code>{param}</code>)/headers/body; optional <b>response path</b> (e.g. <code>data.items[0].title</code>; empty = raw response; falls back to raw if unmatched) and a <b>size limit</b>; test right in the editor.</span></li>
+        <li><span class="lang-zh"><b>密钥占位</b>：在「密钥」里定义命名密钥（值存系统钥匙串），模板中用 <code>{{secret:名称}}</code> 注入 Header / URL / 请求体 / 命令参数，支持多个 Header。</span><span class="lang-en"><b>Secret placeholders</b>: define named secrets (values in the Keychain) and reference them as <code>{{secret:name}}</code> in headers / URL / body / command args; multiple headers supported.</span></li>
+        <li><span class="lang-zh"><b>本地命令</b>：命令 + 参数模板；<b>工作目录</b>可选「跟随会话工作区 / 固定目录 / 主目录」，参数可用 <code>{{workspace}}</code>/<code>{{cwd}}</code>/<code>{{home}}</code>；可选「用 shell 执行」以支持管道/重定向；每次运行二次确认（默认关）。</span><span class="lang-en"><b>Local command</b>: command + arg template; <b>working directory</b> can follow the conversation workspace / be fixed / be home, and args may use <code>{{workspace}}</code>/<code>{{cwd}}</code>/<code>{{home}}</code>; optional "run via shell" for pipes/redirects; confirmed each run (off by default).</span></li>
       </ul>
       <p class="note"><span class="lang-zh">HTTP 工具示例（查询天气）：</span><span class="lang-en">HTTP tool example (weather):</span></p>
       <pre><code>name:        get_weather
@@ -171,6 +172,20 @@ method:      GET
 url:         https://api.example.com/weather?q={city}
 parameters:  {"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}</code></pre>
       <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-tools.png"><img src="assets/screenshot-tools.png" alt="Tools" /></button></div>
+
+      <h3 id="s13-test"><span class="lang-zh">13.1 本地测试服务</span><span class="lang-en">13.1 Local test server</span></h3>
+      <p><span class="lang-zh">仓库自带一个纯标准库的测试服务（无需第三方依赖），用于验证<b>响应提取</b>与<b>密钥占位注入 Header</b>。先启动：</span><span class="lang-en">The repo ships a stdlib-only test server (no third-party deps) to verify <b>response extraction</b> and <b>secret placeholders injected into headers</b>. Start it:</span></p>
+      <pre><code>python3 scripts/customtools-test-server.py          # 127.0.0.1:8765, token=s3cr3t
+TOKEN=my-token python3 scripts/customtools-test-server.py   # 自定义 token
+python3 scripts/customtools-test-server.py 9000     # 自定义端口</code></pre>
+      <p><span class="lang-zh">端点：<code>/weather?q=</code>（嵌套 JSON）、<code>/secure</code>（需 <code>Authorization: Bearer &lt;TOKEN&gt;</code>）、<code>/echo</code>（回显 headers，键为小写）、<code>/big</code>（长文本）。先在「自定义工具 → 密钥」添加命名密钥 <code>test_token</code> = <code>s3cr3t</code>，再建工具测试：</span><span class="lang-en">Endpoints: <code>/weather?q=</code> (nested JSON), <code>/secure</code> (needs <code>Authorization: Bearer &lt;TOKEN&gt;</code>), <code>/echo</code> (echoes headers, lowercased keys), <code>/big</code> (long text). Add a named secret <code>test_token</code> = <code>s3cr3t</code> under Custom Tools → Secrets, then create tools:</span></p>
+      <ul>
+        <li><span class="lang-zh"><b>提取路径</b>：GET <code>http://127.0.0.1:8765/weather?q={city}</code>，响应路径 <code>data.items[0].title</code> → 测试得到 <code>Beijing 今日天气</code>；改成 <code>data.nonexistent</code> 则回退原始响应。</span><span class="lang-en"><b>Response path</b>: GET <code>http://127.0.0.1:8765/weather?q={city}</code> with path <code>data.items[0].title</code> → yields the city title; change to <code>data.nonexistent</code> to see the raw-response fallback.</span></li>
+        <li><span class="lang-zh"><b>密钥注入</b>：GET <code>http://127.0.0.1:8765/secure</code>，Header <code>Authorization</code> = <code>Bearer {{secret:test_token}}</code>，响应路径 <code>data.greeting</code> → 成功；改成 <code>{{secret:nope}}</code> 会提示缺少密钥。</span><span class="lang-en"><b>Secret injection</b>: GET <code>http://127.0.0.1:8765/secure</code> with header <code>Authorization</code> = <code>Bearer {{secret:test_token}}</code>, path <code>data.greeting</code> → success; use <code>{{secret:nope}}</code> to see the missing-secret error.</span></li>
+        <li><span class="lang-zh"><b>验证任意 Header</b>：GET <code>/echo</code>，Header <code>X-Test</code> = <code>{{secret:test_token}}</code>，路径 <code>headers.x-test</code>。</span><span class="lang-en"><b>Verify arbitrary headers</b>: GET <code>/echo</code> with <code>X-Test</code> = <code>{{secret:test_token}}</code>, path <code>headers.x-test</code>.</span></li>
+        <li><span class="lang-zh"><b>长度上限</b>：GET <code>/big</code>，路径 <code>data.text</code>，上限 300 → 输出被截断。</span><span class="lang-en"><b>Size limit</b>: GET <code>/big</code>, path <code>data.text</code>, limit 300 → truncated output.</span></li>
+      </ul>
+      <p class="note"><span class="lang-zh">回环 <code>127.0.0.1</code> 不受 ATS 限制；真实远端接口请使用 https。编辑器内「测试请求」即可即时验证。</span><span class="lang-en">Loopback <code>127.0.0.1</code> is exempt from ATS; use https for real remote APIs. Use "Test request" in the editor for instant verification.</span></p>
 
       <h2 id="s14"><span class="lang-zh">14. 用量统计</span><span class="lang-en">14. Usage</span></h2>
       <p><span class="lang-zh">工具栏图表图标打开：按天、按总计/服务商/模型查看 token 用量（无真实 usage 时用估算）。</span><span class="lang-en">Open via the chart toolbar icon: daily token usage by total/provider/model (estimated when no real usage).</span></p>

@@ -1062,3 +1062,32 @@
 "缩小" = "Zoom out";
 "放大" = "Zoom in";
 "重置" = "Reset";
+
+/* ── Custom tools (enhanced) ── */
+"密钥" = "Secrets";
+"主目录" = "Home";
+"固定目录" = "Fixed folder";
+"跟随会话工作区" = "Follow conversation workspace";
+"工作目录" = "Working directory";
+"超时（秒）" = "Timeout (seconds)";
+"测试请求" = "Test request";
+"测试结果" = "Test result";
+"添加 Header" = "Add header";
+"Key" = "Key";
+"Value" = "Value";
+"Headers（可引用 {{secret:名称}}）" = "Headers (may reference {{secret:name}})";
+"（还没有密钥）" = "(No secrets yet)";
+"响应提取路径（可选；如 data.items[0].title，留空=原始响应）" = "Response path (optional; e.g. data.items[0].title; leave empty for the raw response)";
+"响应长度上限（字符）" = "Response size limit (chars)";
+"固定目录（支持 ~）" = "Fixed folder (supports ~)";
+"用 shell 执行（/bin/bash -lc，支持管道与重定向）" = "Run via shell (/bin/bash -lc; supports pipes and redirects)";
+"参数（每行一个，可用 {参数名} / {{secret:名称}} / {{workspace}} / {{cwd}} / {{home}}）" = "Arguments (one per line; may use {name} / {{secret:name}} / {{workspace}} / {{cwd}} / {{home}})";
+"在工具模板里用 {{secret:名称}} 引用，可注入 Header / URL / 请求体 / 命令参数。值存于系统钥匙串，不写入配置文件。" = "Reference secrets in templates with {{secret:name}} to inject them into headers / URL / body / command args. Values live in the system Keychain, never in config files.";
+"缺少密钥：%@（请在「自定义工具 → 密钥」中配置）" = "Missing secret(s): %@ (configure in Custom Tools → Secrets)";
+"（未匹配响应路径 %@，已返回原始响应）" = "(response path %@ not matched; returned the raw response)";
+"工作目录不存在：%@" = "Working directory does not exist: %@";
+"目录 %@ 不在工作区内，已拒绝。" = "Directory %@ is outside the workspace; rejected.";
+"目录不存在：%@" = "Directory does not exist: %@";
+"即将在 %@ 执行：\n\n%@\n\n该命令会在本机执行，请确认来源可信。" = "About to run in %@:\n\n%@\n\nIt runs locally; confirm the source is trusted.";
+"缺少参数：%@（请检查工具的 JSON Schema 与模型传参）" = "Missing parameter(s): %@ (check the tool's JSON Schema and the model's arguments)";
+"测试参数（按 JSON Schema 自动生成，可修改后再测试）" = "Test parameters (auto-generated from the JSON Schema; edit before testing)";

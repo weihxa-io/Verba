@@ -101,6 +101,7 @@
 		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
 		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
 		ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */; };
+		ED0DE7E230B997BB006A44DB /* CustomSecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7E130B997BB006A44DB /* CustomSecretStore.swift */; };
 		ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */; };
 		ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */; };
 		ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */; };
@@ -259,6 +260,7 @@
 		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
 		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
 		ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolStore.swift; sourceTree = "<group>"; };
+		ED0DE7E130B997BB006A44DB /* CustomSecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomSecretStore.swift; sourceTree = "<group>"; };
 		ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolManagerView.swift; sourceTree = "<group>"; };
 		ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsManagerView.swift; sourceTree = "<group>"; };
 		ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagerWindow.swift; sourceTree = "<group>"; };
@@ -266,6 +268,7 @@
 			isa = PBXGroup;
 			children = (
 				ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */,
+				ED0DE7E130B997BB006A44DB /* CustomSecretStore.swift */,
 			);
 			path = CustomTools;
 			sourceTree = "<group>";
@@ -862,6 +865,7 @@
 				ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */,
 				ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */,
 				ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */,
+				ED0DE7E230B997BB006A44DB /* CustomSecretStore.swift in Sources */,
 				ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */,
 				ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */,
 				ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */,

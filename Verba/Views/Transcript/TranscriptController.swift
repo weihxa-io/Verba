@@ -8,29 +8,29 @@ final class TranscriptController: ObservableObject {
 
     private weak var webView: WKWebView?
     private var lastSnapshot: [UUID: String] = [:]
-    private var streamingID: UUID?
-    private var streamingConversationID: UUID?
     private var sentBlocks: [UUID: Int] = [:]
+    /// 当前实际显示的会话；nil = 尚未加载（页面就绪但未 load）
     private var loadedConversationID: UUID?
 
     /// 页面就绪闸门：未就绪时 eval 入队，`markReady` 后按序冲刷（避免首轮/切会话丢渲染）
     private var isReady = false
     private var pendingJS: [String] = []
 
-    /// 流式渲染状态缓存：用于页面重载/进程回收后就地重建流式气泡
+    /// 进行中的流式渲染状态，按会话存放：切走时缓存，切回时重放；各会话互不影响。
     private struct StreamState {
         let id: UUID
-        let conversationID: UUID
         let start: Date
         var blocks: [String]
         var tail: String
     }
-    private var streamState: StreamState?
+    private var streamStates: [UUID: StreamState] = [:]
 
     func attach(_ webView: WKWebView) {
         self.webView = webView
         isReady = false
         pendingJS.removeAll()
+        // 新页面尚未 load 前不渲染任何流式，避免切换窗口期把别的会话内容灌进来
+        loadedConversationID = nil
         refreshTheme()
     }
 
@@ -55,13 +55,6 @@ final class TranscriptController: ObservableObject {
     func load(messages: [Message], conversationID: UUID) {
         loadedConversationID = conversationID
         lastSnapshot = [:]
-        // 同会话流式中的刷新：保留流式状态，setAll 后重放，避免历史丢失/错位
-        let sameStream = (streamState != nil && streamingConversationID == conversationID)
-        if !sameStream {
-            streamingID = nil
-            streamingConversationID = nil
-            streamState = nil
-        }
         let links = TranscriptHTML.linkMap(messages)
         var snapshot: [UUID: String] = [:]
         var htmlParts: [String] = []
@@ -74,7 +67,8 @@ final class TranscriptController: ObservableObject {
         lastSnapshot = snapshot
         let joined = htmlParts.joined(separator: "\n")
         eval("window.verba.setAll(\(jsString(joined)));")
-        if sameStream { replayStream() }
+        // 该会话仍在流式中：历史消息渲染完后重放流式气泡
+        if streamStates[conversationID] != nil { replayStream(conversationID: conversationID) }
     }
 
     func apply(messages: [Message], conversationID: UUID) {
@@ -105,17 +99,22 @@ final class TranscriptController: ObservableObject {
     // MARK: - 流式
 
     func streamBegin(id: UUID, conversationID: UUID, start: Date) {
-        streamingID = id
-        streamingConversationID = conversationID
+        streamStates[conversationID] = StreamState(id: id, start: start, blocks: [], tail: "")
         sentBlocks[id] = 0
-        streamState = StreamState(id: id, conversationID: conversationID, start: start, blocks: [], tail: "")
-        emitStreamBegin(id: id, start: start)
+        if conversationID == loadedConversationID {
+            emitStreamBegin(id: id, start: start)
+        }
     }
 
     /// 分区渲染：只发送“新增的已完成块”（Markdown HTML）+ 当前尾部文本。
+    /// 始终更新缓存；仅当该会话正在显示时才渲染。
     func streamUpdate(id: UUID, blocks: [String], tail: String) {
-        guard streamingID == id else { return }
-        if var s = streamState, s.id == id { s.blocks = blocks; s.tail = tail; streamState = s }
+        guard let key = streamKey(forMessage: id), var state = streamStates[key] else { return }
+        state.blocks = blocks
+        state.tail = tail
+        streamStates[key] = state
+        guard key == loadedConversationID else { return }
+
         let sent = sentBlocks[id] ?? 0
         if blocks.count > sent {
             for block in blocks[sent...] {
@@ -127,17 +126,17 @@ final class TranscriptController: ObservableObject {
     }
 
     func streamFinalize(id: UUID, message: Message) {
-        let links = TranscriptHTML.linkMap([message])
-        if let html = TranscriptHTML.article(message, links: links) {
-            eval("window.verba.streamFinalize('\(id.uuidString)', \(jsString(html)));")
-            lastSnapshot[id] = fingerprint(message)
+        let key = streamKey(forMessage: id)
+        // 仅当该会话正在显示时才定稿；否则切回时由 load 用已提交消息渲染
+        if let key, key == loadedConversationID {
+            let links = TranscriptHTML.linkMap([message])
+            if let html = TranscriptHTML.article(message, links: links) {
+                eval("window.verba.streamFinalize('\(id.uuidString)', \(jsString(html)));")
+                lastSnapshot[id] = fingerprint(message)
+            }
         }
-        if streamingID == id {
-            streamingID = nil
-            streamingConversationID = nil
-        }
+        if let key { streamStates[key] = nil }
         sentBlocks[id] = nil
-        streamState = nil
     }
 
     // MARK: - 流式重建
@@ -152,16 +151,19 @@ final class TranscriptController: ObservableObject {
         eval("window.verba.streamBlock('\(id.uuidString)', \(jsString(html)));")
     }
 
-    /// 页面重载后按缓存状态重建流式气泡（历史消息先由 load 渲染）
-    private func replayStream() {
-        guard let s = streamState else { return }
-        streamingID = s.id
-        streamingConversationID = s.conversationID
+    /// 页面重载/切回后按缓存状态重建流式气泡（历史消息先由 load 渲染）
+    private func replayStream(conversationID: UUID) {
+        guard let s = streamStates[conversationID] else { return }
         sentBlocks[s.id] = 0
         emitStreamBegin(id: s.id, start: s.start)
         for block in s.blocks { emitStreamBlock(id: s.id, block: block) }
         sentBlocks[s.id] = s.blocks.count
         eval("window.verba.streamTail('\(s.id.uuidString)', \(jsString(s.tail)));")
+    }
+
+    /// 按流式消息 id 反查所属会话
+    private func streamKey(forMessage id: UUID) -> UUID? {
+        streamStates.first(where: { $0.value.id == id })?.key
     }
 
     // MARK: - 状态 / 滚动 / 主题
