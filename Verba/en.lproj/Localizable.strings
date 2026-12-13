@@ -1199,3 +1199,13 @@
 "文档生成失败：%@" = "Document generation failed: %@";
 "无法创建 PDF" = "Could not create the PDF";
 "已生成《%@》。" = "Generated %@.";
+
+/* ── Workflow output export ── */
+"另存为" = "Save As";
+"文本 (.txt)" = "Text (.txt)";
+"Markdown (.md)" = "Markdown (.md)";
+"PDF (.pdf)" = "PDF (.pdf)";
+"Word (.docx)" = "Word (.docx)";
+"Excel (.xlsx)" = "Excel (.xlsx)";
+"CSV (.csv)" = "CSV (.csv)";
+"PPT (.pptx)" = "PowerPoint (.pptx)";

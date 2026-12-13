@@ -159,7 +159,19 @@ struct WorkflowActiveRunView: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(run.finalOutput, forType: .string)
                 }
-                Button(L("另存为文件…")) { saveOutput() }
+                Menu {
+                    Button(L("文本 (.txt)")) { saveOutput("txt") }
+                    Button(L("Markdown (.md)")) { saveOutput("md") }
+                    Button(L("PDF (.pdf)")) { saveOutput("pdf") }
+                    Button(L("Word (.docx)")) { saveOutput("docx") }
+                    Button(L("Excel (.xlsx)")) { saveOutput("xlsx") }
+                    Button(L("CSV (.csv)")) { saveOutput("csv") }
+                    Button(L("PPT (.pptx)")) { saveOutput("pptx") }
+                } label: {
+                    Label(L("另存为"), systemImage: "square.and.arrow.down")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
         }
     }
@@ -179,11 +191,12 @@ struct WorkflowActiveRunView: View {
         .frame(width: 16)
     }
 
-    private func saveOutput() {
+    private func saveOutput(_ ext: String) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = workflowName
-        panel.allowedContentTypes = ["txt", "md", "pdf", "docx", "xlsx", "csv", "pptx"]
-            .compactMap { UTType(filenameExtension: $0) }
+        panel.nameFieldStringValue = "\(workflowName).\(ext)"
+        if let type = UTType(filenameExtension: ext) {
+            panel.allowedContentTypes = [type]
+        }
         if panel.runModal() == .OK, let url = panel.url {
             try? DocumentTextWriter.write(run.finalOutput, to: url)
         }
