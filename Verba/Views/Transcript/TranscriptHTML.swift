@@ -32,7 +32,7 @@ enum TranscriptHTML {
         return messages.compactMap { article($0, links: links) }.joined(separator: "\n")
     }
 
-    static func article(_ message: Message, links: [UUID: LinkInfo]) -> String? {
+    static func article(_ message: Message, links: [UUID: LinkInfo], agentName: String? = nil) -> String? {
         let link = links[message.id]
         switch message.role {
         case .user:
@@ -44,7 +44,7 @@ enum TranscriptHTML {
             if !hasContent && !hasReasoning && !hasKnowledge && !(message.toolCalls?.isEmpty ?? true) {
                 return nil
             }
-            return assistantArticle(message, link: link)
+            return assistantArticle(message, link: link, agentName: agentName)
         case .tool:
             guard ToolPresentation.isShown(message.name) else { return nil }
             return toolArticle(message)
@@ -69,7 +69,7 @@ enum TranscriptHTML {
 
     // MARK: - 助手
 
-    private static func assistantArticle(_ message: Message, link: LinkInfo?) -> String {
+    private static func assistantArticle(_ message: Message, link: LinkInfo?, agentName: String?) -> String {
         let id = message.id.uuidString
         var toolbar = ico("copy", act: "copy", extra: "data-copy=\"\(MarkdownHTML.attr(message.content))\"", label: L("复制"))
         if message.traceRunID != nil {
@@ -77,6 +77,9 @@ enum TranscriptHTML {
         }
         var head = "<div class=\"head\"><img class=\"logo\" src=\"logo.png\" alt=\"\">"
         head += "<span class=\"brand\">\(MarkdownHTML.escape(toolText("知言", "Verba")))</span>"
+        if let agentName, !agentName.isEmpty {
+            head += " · <span class=\"agent\">\(MarkdownHTML.escape(agentName))</span>"
+        }
         head += " · <time>\(timeString(message.createdAt))</time>"
         if let duration = message.duration {
             head += " · \(L("用时")) \(String(format: "%.1f", duration))s"
@@ -94,9 +97,10 @@ enum TranscriptHTML {
         return "<article class=\"msg assistant\" data-id=\"\(id)\">\(head)\(body)\(footer)</article>"
     }
 
-    static func streamingHead(start: Date) -> String {
-        """
-        <div class="head"><img class="logo" src="logo.png" alt=""><span class="brand">\(MarkdownHTML.escape(toolText("知言", "Verba")))</span> · <time>\(timeString(start))</time> · \(L("用时")) <span data-elapsed-start="\(Int(start.timeIntervalSince1970 * 1000))">0.0s</span></div>
+    static func streamingHead(start: Date, agentName: String? = nil) -> String {
+        let agent = (agentName?.isEmpty == false) ? " · <span class=\"agent\">\(MarkdownHTML.escape(agentName!))</span>" : ""
+        return """
+        <div class="head"><img class="logo" src="logo.png" alt=""><span class="brand">\(MarkdownHTML.escape(toolText("知言", "Verba")))</span>\(agent) · <time>\(timeString(start))</time> · \(L("用时")) <span data-elapsed-start="\(Int(start.timeIntervalSince1970 * 1000))">0.0s</span></div>
         """
     }
 

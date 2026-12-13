@@ -81,7 +81,7 @@ struct ToolsManagerView: View {
                 Button(L("技能…")) { openWindow(id: "manager", value: "skills") }
                 Button(L("智能体…")) { openWindow(id: "manager", value: "agents") }
             }
-            note("技能与智能体在工具循环中按需注入（load_skill / todo_write / delegate / handoff 等）。")
+            note("技能与智能体在工具循环中按需注入（load_skill / delegate / handoff 等）。")
         }
     }
 

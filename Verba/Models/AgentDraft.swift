@@ -12,7 +12,6 @@ struct AgentDraft {
     /// 是否限定技能（false = 不限制）
     var limitSkills: Bool = false
     var skillIDs: Set<String> = []
-    var planning: Bool = false
     var delegation: Bool = false
     var overrideModelPrompt: Bool = false
 
@@ -27,7 +26,6 @@ struct AgentDraft {
         toolIDs = Set(agent.toolIDs ?? [])
         limitSkills = agent.skillIDs != nil
         skillIDs = Set(agent.skillIDs ?? [])
-        planning = agent.planning
         delegation = agent.delegation
         overrideModelPrompt = agent.overrideModelPrompt
     }
@@ -40,7 +38,6 @@ struct AgentDraft {
                     modelConfigID: modelConfigID,
                     toolIDs: limitTools ? Array(toolIDs).sorted() : nil,
                     skillIDs: limitSkills ? Array(skillIDs).sorted() : nil,
-                    planning: planning,
                     delegation: delegation,
                     overrideModelPrompt: overrideModelPrompt,
                     isBuiltin: isBuiltin)

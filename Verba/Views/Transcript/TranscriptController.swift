@@ -25,6 +25,11 @@ final class TranscriptController: ObservableObject {
     }
     private var streamStates: [UUID: StreamState] = [:]
 
+    /// 当前会话使用的智能体名（用于在助手消息头标注；nil = 普通对话）
+    private var agentName: String?
+
+    func setAgentName(_ name: String?) { agentName = name }
+
     func attach(_ webView: WKWebView) {
         self.webView = webView
         isReady = false
@@ -59,7 +64,7 @@ final class TranscriptController: ObservableObject {
         var snapshot: [UUID: String] = [:]
         var htmlParts: [String] = []
         for message in messages where message.status != .generating {
-            if let html = TranscriptHTML.article(message, links: links) {
+            if let html = TranscriptHTML.article(message, links: links, agentName: agentName) {
                 htmlParts.append(html)
                 snapshot[message.id] = fingerprint(message)
             }
@@ -79,7 +84,7 @@ final class TranscriptController: ObservableObject {
         let links = TranscriptHTML.linkMap(messages)
         var seen = Set<UUID>()
         for message in messages where message.status != .generating {
-            guard let html = TranscriptHTML.article(message, links: links) else { continue }
+            guard let html = TranscriptHTML.article(message, links: links, agentName: agentName) else { continue }
             seen.insert(message.id)
             let fp = fingerprint(message)
             if lastSnapshot[message.id] != fp {
@@ -130,7 +135,7 @@ final class TranscriptController: ObservableObject {
         // 仅当该会话正在显示时才定稿；否则切回时由 load 用已提交消息渲染
         if let key, key == loadedConversationID {
             let links = TranscriptHTML.linkMap([message])
-            if let html = TranscriptHTML.article(message, links: links) {
+            if let html = TranscriptHTML.article(message, links: links, agentName: agentName) {
                 eval("window.verba.streamFinalize('\(id.uuidString)', \(jsString(html)));")
                 lastSnapshot[id] = fingerprint(message)
             }
@@ -142,7 +147,7 @@ final class TranscriptController: ObservableObject {
     // MARK: - 流式重建
 
     private func emitStreamBegin(id: UUID, start: Date) {
-        let head = TranscriptHTML.streamingHead(start: start)
+        let head = TranscriptHTML.streamingHead(start: start, agentName: agentName)
         eval("window.verba.streamBegin('\(id.uuidString)', \(jsString(head)), true);")
     }
 

@@ -24,7 +24,6 @@ struct TraceEvent: Identifiable, Codable, Sendable {
         case modelResponse
         case toolCall
         case toolResult
-        case todo
         case handoff
         case guardrail
         case subAgent
@@ -38,7 +37,6 @@ struct TraceEvent: Identifiable, Codable, Sendable {
             case .modelResponse: return "arrow.down.circle"
             case .toolCall: return "wrench.and.screwdriver"
             case .toolResult: return "checkmark.circle"
-            case .todo: return "checklist"
             case .handoff: return "arrow.left.arrow.right.circle"
             case .guardrail: return "shield"
             case .subAgent: return "person.2.circle"

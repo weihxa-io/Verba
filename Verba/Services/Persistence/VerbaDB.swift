@@ -49,6 +49,12 @@ final class VerbaDB {
             id TEXT PRIMARY KEY, conversation_id TEXT,
             started_at REAL, finished_at REAL, data BLOB);
         CREATE INDEX IF NOT EXISTS idx_traces_conv ON traces(conversation_id, started_at);
+
+        CREATE TABLE IF NOT EXISTS workflow_runs(
+            id TEXT PRIMARY KEY, workflow_id TEXT, name TEXT,
+            started_at REAL, finished_at REAL, status TEXT,
+            input_json TEXT, steps_json TEXT, final_output TEXT);
+        CREATE INDEX IF NOT EXISTS idx_wfrun_wf ON workflow_runs(workflow_id, started_at);
         """)
         // 旧库补齐新增列
         ensureColumn(table: "messages", column: "knowledge_images", definition: "BLOB")
@@ -236,6 +242,58 @@ final class VerbaDB {
             sqlite3_bind_int(stmt, 2, Int32(keep))
             sqlite3_step(stmt)
         }
+    }
+
+    // MARK: - 工作流运行历史
+
+    func saveWorkflowRun(id: UUID, workflowID: UUID, name: String,
+                         startedAt: Date, finishedAt: Date, status: String,
+                         inputJSON: String, stepsJSON: String, finalOutput: String) {
+        queue.sync {
+            guard let stmt = prepare("INSERT OR REPLACE INTO workflow_runs(id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output) VALUES(?,?,?,?,?,?,?,?,?);") else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, id.uuidString)
+            bindText(stmt, 2, workflowID.uuidString)
+            bindText(stmt, 3, name)
+            sqlite3_bind_double(stmt, 4, startedAt.timeIntervalSince1970)
+            sqlite3_bind_double(stmt, 5, finishedAt.timeIntervalSince1970)
+            bindText(stmt, 6, status)
+            bindText(stmt, 7, inputJSON)
+            bindText(stmt, 8, stepsJSON)
+            bindText(stmt, 9, finalOutput)
+            sqlite3_step(stmt)
+        }
+    }
+
+    func loadWorkflowRuns(limit: Int) -> [(id: UUID, workflowID: UUID, name: String, startedAt: Date, finishedAt: Date, status: String, inputJSON: String, stepsJSON: String, finalOutput: String)] {
+        queue.sync {
+            var out: [(UUID, UUID, String, Date, Date, String, String, String, String)] = []
+            guard let stmt = prepare("SELECT id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output FROM workflow_runs ORDER BY started_at DESC LIMIT ?;") else { return [] }
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int(stmt, 1, Int32(max(1, limit)))
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                guard let id = UUID(uuidString: text(stmt, 0) ?? ""),
+                      let wfid = UUID(uuidString: text(stmt, 1) ?? "") else { continue }
+                out.append((id, wfid, text(stmt, 2) ?? "",
+                            Date(timeIntervalSince1970: sqlite3_column_double(stmt, 3)),
+                            Date(timeIntervalSince1970: sqlite3_column_double(stmt, 4)),
+                            text(stmt, 5) ?? "", text(stmt, 6) ?? "", text(stmt, 7) ?? "", text(stmt, 8) ?? ""))
+            }
+            return out
+        }
+    }
+
+    func deleteWorkflowRun(id: UUID) {
+        queue.sync {
+            guard let stmt = prepare("DELETE FROM workflow_runs WHERE id=?;") else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, id.uuidString)
+            sqlite3_step(stmt)
+        }
+    }
+
+    func clearWorkflowRuns() {
+        queue.sync { exec("DELETE FROM workflow_runs;") }
     }
 
     func upsertMessage(_ m: Message, conversationID: UUID, ord: Int) {

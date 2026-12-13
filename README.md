@@ -44,7 +44,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
-- **工作流**：多步骤流水线（模型步骤 + 人工确认），可编排、可运行
+- **工作流**：确定性编排——步骤类型含**模型 / 智能体 / 工具 / 转换 / 人工确认 / 循环 / 分支**，支持**类型化输入**与 `{{变量}}` 引用；**流式**运行、可**发到对话**；支持**运行历史**与**触发器**（定时 / 目录变化）；输入栏可一键运行
 - **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库，树形展示与刷新；向量存于本地 SQLite、后台 vDSP 检索；命中文档内的图片以缩略图展示，可选本地 OCR；可把对话「整理进知识库」（后台生成虚拟笔记、可导出 `.md`）；检索默认关闭、按会话开启，并带可调相关度阈值
 - **自定义工具**：无代码创建 HTTP 请求或本地命令工具；HTTP 支持**响应提取路径**与**命名密钥占位**（`{{secret:名称}}`，值存钥匙串）注入多个 Header；命令类可选**工作目录**（跟随会话工作区 / 固定 / 主目录）与 **shell 执行**（支持管道）
 - **图片 OCR**：粘贴图片可离线提取文字（Apple Vision）
@@ -152,7 +152,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
-- **Workflows**: multi-step pipelines (model steps + manual approval), editable and runnable
+- **Workflows**: deterministic orchestration — step types include **model / agent / tool / transform / approval / loop / branch**, with **typed inputs** and `{{var}}` references; **streamed** runs with **send-to-chat**; **run history** and **triggers** (schedule / folder change); one-click run from the composer
 - **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault, tree view with refresh; vectors in local SQLite with background vDSP search; images in hits shown as thumbnails with optional on-device OCR; organize a conversation into the KB (background virtual note, exportable to `.md`); retrieval is opt-in per chat, with a configurable relevance threshold
 - **Custom tools**: no-code HTTP request or local-command tools; HTTP supports a **response path** and **named secret placeholders** (`{{secret:name}}`, values in the Keychain) injected into multiple headers; local-command tools can follow the conversation workspace / use a fixed or home **working directory**, and optionally **run via shell** (pipes supported)
 - **Image OCR**: paste images for offline OCR (Apple Vision)

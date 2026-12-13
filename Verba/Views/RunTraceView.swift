@@ -87,7 +87,8 @@ struct RunTraceView: View {
                     Text(detail)
                         .font(AppTheme.Typography.small)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
-                        .lineLimit(3)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

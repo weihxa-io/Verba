@@ -3,7 +3,6 @@ import Foundation
 /// 智能体专用工具的「定义」与参数解析。
 /// 这两个工具不注册进 BuiltinToolRegistry，由 ChatViewModel 在「智能体模式」下动态注入并分发。
 enum AgentTools {
-    static let todoWriteName = "todo_write"
     static let delegateName = "delegate"
     static let handoffName = "handoff"
 
@@ -35,69 +34,6 @@ enum AgentTools {
                 "required": .array([.string("agent")])
             ])
         )
-    }
-
-    // MARK: - todo_write
-
-    static var todoWriteDefinition: ToolDefinition {
-        ToolDefinition(
-            name: todoWriteName,
-            description: toolText("""
-            维护当前任务的待办清单（计划）。当任务包含多个步骤、或需要持续跟踪进度时，先调用本工具列出计划，
-            并在推进过程中随时更新每条的状态。每次调用请传入「完整的清单」（整体覆盖旧值），而不是只传增量。
-            """, """
-            Maintain a todo list (plan) for the current task. When a task has multiple steps or needs progress tracking,
-            first call this tool to lay out the plan, and update each item's status as you proceed. Pass the COMPLETE list
-            each time (it fully overwrites the previous one), not just the delta.
-            """),
-            parameters: .object([
-                "type": .string("object"),
-                "properties": .object([
-                    "todos": .object([
-                        "type": .string("array"),
-                        "description": .string("完整的待办清单"),
-                        "items": .object([
-                            "type": .string("object"),
-                            "properties": .object([
-                                "content": .object([
-                                    "type": .string("string"),
-                                    "description": .string("事项内容")
-                                ]),
-                                "status": .object([
-                                    "type": .string("string"),
-                                    "enum": .array([
-                                        .string("pending"),
-                                        .string("in_progress"),
-                                        .string("completed")
-                                    ])
-                                ])
-                            ]),
-                            "required": .array([.string("content"), .string("status")])
-                        ])
-                    ])
-                ]),
-                "required": .array([.string("todos")])
-            ])
-        )
-    }
-
-    /// 解析 todo_write 参数为待办列表
-    static func parseTodos(_ arguments: String) -> [TodoItem] {
-        let object = ToolArguments.object(arguments)
-        guard let array = object["todos"] as? [[String: Any]] else { return [] }
-        return array.compactMap { item in
-            guard let content = (item["content"] as? String)?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-                  !content.isEmpty else { return nil }
-            let raw = (item["status"] as? String ?? "pending").lowercased()
-            let status: TodoStatus
-            switch raw {
-            case "in_progress", "in-progress", "doing", "active": status = .inProgress
-            case "completed", "done", "complete": status = .completed
-            default: status = .pending
-            }
-            return TodoItem(content: content, status: status)
-        }
     }
 
     // MARK: - delegate

@@ -11,11 +11,13 @@ struct VerbaApp: App {
         _ = SearchConfigStore.shared
         // 触发内置搜索服务初始化：清理旧版日志文件并注册退出清理
         _ = StarryService.shared
+        _ = WorkflowStore.shared
         // 知识库自动扫描：延迟到窗口就绪后再在后台执行，避免占用启动关键期
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             RAGStore.shared.autoScanIfNeeded()
         }
+
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         VerbaLog.general.notice("知言启动 版本=\(version, privacy: .public)(\(build, privacy: .public))")
@@ -34,12 +36,22 @@ struct VerbaApp: App {
                     // 连接已启用的 MCP 服务器（若开启）
                     await MCPManager.shared.refresh()
                 }
+                .task {
+                    // 装载工作流触发器（定时 / 目录变化）
+                    WorkflowTriggerService.shared.reload()
+                }
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)
         .defaultSize(width: 900, height: 620)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .newItem) {
+                Button(L("运行工作流…")) {
+                    NotificationCenter.default.post(name: .verbaRunWorkflow, object: nil)
+                }
+                .keyboardShortcut("w", modifiers: [.command, .option])
+            }
             CommandGroup(replacing: .appInfo) {
                 Button(L("关于 Verba")) {
                     openWindow(id: "about")

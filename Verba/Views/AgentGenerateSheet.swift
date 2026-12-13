@@ -151,7 +151,6 @@ struct AgentGenerateSheet: View {
         - systemPrompt：面向该智能体的系统提示词（中文，说明其角色、风格与工作方式）
         - tools：建议启用的工具名数组（只能从这些里选：\(tools.joined(separator: ", "))；不需要工具则空数组）
         - skills：建议绑定的技能 id 数组（只能从这些里选：\(skills.joined(separator: ", "))；不需要则空数组）
-        - planning：布尔，是否需要先规划任务
         - delegation：布尔，是否需要委派子代理
         只输出 JSON 对象本身，不要解释、不要代码围栏。
         """
@@ -185,7 +184,6 @@ struct AgentGenerateSheet: View {
                 let valid = skills.filter { validSkills.contains($0) }
                 if !valid.isEmpty { draft.limitSkills = true; draft.skillIDs = Set(valid) }
             }
-            draft.planning = (object["planning"] as? Bool) ?? false
             draft.delegation = (object["delegation"] as? Bool) ?? false
         } else {
             // 解析失败：整段作为提示词

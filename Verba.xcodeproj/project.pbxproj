@@ -56,7 +56,6 @@
 		ED0DE78030B997BB006A44DB /* SkillManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78130B997BB006A44DB /* SkillManagerView.swift */; };
 		ED0DE78230B997BB006A44DB /* SkillEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78330B997BB006A44DB /* SkillEditorSheet.swift */; };
 		ED0DE78430B997BB006A44DB /* SkillGenerateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78530B997BB006A44DB /* SkillGenerateSheet.swift */; };
-		ED0DE78630B997BB006A44DB /* TodoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78730B997BB006A44DB /* TodoItem.swift */; };
 		ED0DE78830B997BB006A44DB /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78930B997BB006A44DB /* AgentTools.swift */; };
 		ED0DE79130B997BB006A44DB /* AgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79230B997BB006A44DB /* AgentConfig.swift */; };
 		ED0DE79330B997BB006A44DB /* AgentDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE79430B997BB006A44DB /* AgentDraft.swift */; };
@@ -80,6 +79,8 @@
 		ED0DE7B730B997BB006A44DB /* Workflow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7B830B997BB006A44DB /* Workflow.swift */; };
 		ED0DE7B930B997BB006A44DB /* WorkflowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */; };
 		ED0DE7BB30B997BB006A44DB /* WorkflowRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */; };
+		ED0DE7E430B997BB006A44DB /* WorkflowRunStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7E330B997BB006A44DB /* WorkflowRunStore.swift */; };
+		ED0DE7E630B997BB006A44DB /* WorkflowTriggerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */; };
 		ED0DE7BD30B997BB006A44DB /* WorkflowManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7BE30B997BB006A44DB /* WorkflowManagerView.swift */; };
 		ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */; };
 		ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C330B997BB006A44DB /* RAGStore.swift */; };
@@ -215,7 +216,6 @@
 		ED0DE78130B997BB006A44DB /* SkillManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillManagerView.swift; sourceTree = "<group>"; };
 		ED0DE78330B997BB006A44DB /* SkillEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillEditorSheet.swift; sourceTree = "<group>"; };
 		ED0DE78530B997BB006A44DB /* SkillGenerateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGenerateSheet.swift; sourceTree = "<group>"; };
-		ED0DE78730B997BB006A44DB /* TodoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItem.swift; sourceTree = "<group>"; };
 		ED0DE78930B997BB006A44DB /* AgentTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentTools.swift; sourceTree = "<group>"; };
 		ED0DE79230B997BB006A44DB /* AgentConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConfig.swift; sourceTree = "<group>"; };
 		ED0DE79430B997BB006A44DB /* AgentDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentDraft.swift; sourceTree = "<group>"; };
@@ -239,6 +239,8 @@
 		ED0DE7B830B997BB006A44DB /* Workflow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workflow.swift; sourceTree = "<group>"; };
 		ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowStore.swift; sourceTree = "<group>"; };
 		ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRun.swift; sourceTree = "<group>"; };
+		ED0DE7E330B997BB006A44DB /* WorkflowRunStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRunStore.swift; sourceTree = "<group>"; };
+		ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowTriggerService.swift; sourceTree = "<group>"; };
 		ED0DE7BE30B997BB006A44DB /* WorkflowManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowManagerView.swift; sourceTree = "<group>"; };
 		ED0DE7C130B997BB006A44DB /* EmbeddingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingService.swift; sourceTree = "<group>"; };
 		ED0DE7C330B997BB006A44DB /* RAGStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAGStore.swift; sourceTree = "<group>"; };
@@ -289,6 +291,8 @@
 			children = (
 				ED0DE7BA30B997BB006A44DB /* WorkflowStore.swift */,
 				ED0DE7BC30B997BB006A44DB /* WorkflowRun.swift */,
+				ED0DE7E330B997BB006A44DB /* WorkflowRunStore.swift */,
+				ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */,
 			);
 			path = Workflow;
 			sourceTree = "<group>";
@@ -427,7 +431,6 @@
 				ED0DE67330B997B8006A44DB /* ToolDefinition.swift */,
 				ED0DE77130B997BB006A44DB /* Skill.swift */,
 				ED0DE77F30B997BB006A44DB /* SkillDraft.swift */,
-				ED0DE78730B997BB006A44DB /* TodoItem.swift */,
 				ED0DE79230B997BB006A44DB /* AgentConfig.swift */,
 				ED0DE79430B997BB006A44DB /* AgentDraft.swift */,
 				ED0DE7A230B997BB006A44DB /* RunTrace.swift */,
@@ -830,7 +833,6 @@
 				ED0DE78030B997BB006A44DB /* SkillManagerView.swift in Sources */,
 				ED0DE78230B997BB006A44DB /* SkillEditorSheet.swift in Sources */,
 				ED0DE78430B997BB006A44DB /* SkillGenerateSheet.swift in Sources */,
-				ED0DE78630B997BB006A44DB /* TodoItem.swift in Sources */,
 				ED0DE78830B997BB006A44DB /* AgentTools.swift in Sources */,
 				ED0DE78A30B997BB006A44DB /* SubAgentRunner.swift in Sources */,
 				ED0DE79130B997BB006A44DB /* AgentConfig.swift in Sources */,
@@ -855,6 +857,8 @@
 				ED0DE7B730B997BB006A44DB /* Workflow.swift in Sources */,
 				ED0DE7B930B997BB006A44DB /* WorkflowStore.swift in Sources */,
 				ED0DE7BB30B997BB006A44DB /* WorkflowRun.swift in Sources */,
+				ED0DE7E430B997BB006A44DB /* WorkflowRunStore.swift in Sources */,
+				ED0DE7E630B997BB006A44DB /* WorkflowTriggerService.swift in Sources */,
 				ED0DE7BD30B997BB006A44DB /* WorkflowManagerView.swift in Sources */,
 				ED0DE7C030B997BB006A44DB /* EmbeddingService.swift in Sources */,
 				ED0DE7C230B997BB006A44DB /* RAGStore.swift in Sources */,

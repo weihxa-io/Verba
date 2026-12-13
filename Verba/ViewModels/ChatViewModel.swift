@@ -141,7 +141,7 @@ final class ChatViewModel: ObservableObject {
 
         // 每题必搜：所有模型都预检索；此时从工具集移除 web_search，避免重复搜索
         let alwaysSearch = searchEnabled && SearchConfigStore.shared.triggerMode == .always
-        // 基础工具集（全局 + 技能工具 + MCP）；智能体的工具收窄/规划委派/交接在工具循环里按「当前智能体」每轮计算
+        // 基础工具集（全局 + 技能工具 + MCP）；智能体的工具收窄/委派/交接在工具循环里按「当前智能体」每轮计算
         var baseDefs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: searchEnabled && !alwaysSearch)
         if SkillStore.shared.isEnabled {
             baseDefs.append(LoadSkillTool().definition)
@@ -378,7 +378,6 @@ final class ChatViewModel: ObservableObject {
 
             let currentAgent = agentState.agent
             let agentToolScope: Set<String>? = currentAgent?.toolIDs.map(Set.init)
-            let planning = currentAgent?.planning ?? false
             let delegation = currentAgent?.delegation ?? false
             let skillCatalog = includeToolInstruction
                 ? SkillStore.shared.catalogText(restrictTo: currentAgent?.skillIDs.map(Set.init))
@@ -398,7 +397,7 @@ final class ChatViewModel: ObservableObject {
                                        extraSystemContext: extraSystemContext,
                                        skillCatalog: skillCatalog,
                                        forcedSkill: forcedSkill,
-                                       includeAgent: planning || delegation,
+                                       includeAgent: delegation,
                                        agentSystemPrompt: currentAgent?.systemPrompt,
                                        overrideModelPrompt: currentAgent?.overrideModelPrompt ?? false,
                                        handoffCatalog: handoffCatalog)
@@ -478,17 +477,25 @@ final class ChatViewModel: ObservableObject {
                 let infra: Set<String> = [LoadSkillTool().name, ReadSkillResourceTool().name]
                 roundDefs = roundDefs.filter { agentToolScope.contains($0.function.name) || infra.contains($0.function.name) }
             }
-            if planning { roundDefs.append(AgentTools.todoWriteDefinition) }
             if delegation {
                 roundDefs.append(AgentTools.delegateDefinition)
                 if AgentStore.shared.allAgents.count > 1 { roundDefs.append(AgentTools.handoffDefinition) }
             }
             let roundTools = (tools == nil) ? nil : Self.scopedTools(roundDefs, scope: activeScope)
             let roundStart = Date()
+            var requestDetail = String(format: toolText("%d 条消息 · %d 个工具", "%d messages · %d tools"),
+                                       payload.count, roundTools?.count ?? 0)
+            let toolNames = roundTools?.map { $0.function.name } ?? []
+            if !toolNames.isEmpty {
+                requestDetail += "\n" + toolText("工具：", "Tools: ") + toolNames.joined(separator: ", ")
+            }
+            if round == 0, let sys = payload.first(where: { $0.role == .system })?.content, !sys.isEmpty {
+                requestDetail += "\n\n" + toolText("【系统提示词】\n", "[System prompt]\n") + String(sys.prefix(4000))
+            }
             TraceStore.shared.record(generation.traceRunID, TraceEvent(
                 kind: .modelRequest,
                 title: String(format: toolText("第 %d 轮请求", "Round %d request"), round + 1),
-                detail: String(format: toolText("%d 条消息 · %d 个工具", "%d messages · %d tools"), payload.count, roundTools?.count ?? 0),
+                detail: requestDetail,
                 status: .running
             ))
             do {
@@ -683,17 +690,7 @@ final class ChatViewModel: ObservableObject {
             return result
         }
 
-        // 智能体工具：规划（todo_write）与子代理（delegate），单独分发
-        if call.name == AgentTools.todoWriteName {
-            let todos = AgentTools.parseTodos(call.arguments)
-            generation.todos = todos
-            let done = todos.filter { $0.status == .completed }.count
-            TraceStore.shared.record(traceRunID, TraceEvent(
-                kind: .todo, title: toolText("更新任务计划", "Update task plan"),
-                detail: String(format: toolText("完成 %d/%d", "Done %d/%d"), done, todos.count)))
-            let list = todos.map { "\($0.status == .completed ? "[x]" : "[ ]") \($0.content)" }.joined(separator: "\n")
-            return String(format: L("已更新待办（%d/%d）：\n%@"), done, todos.count, list)
-        }
+        // 智能体工具：子代理（delegate）单独分发
         if call.name == AgentTools.delegateName {
             guard let task = ToolArguments.string(call.arguments, "task") else {
                 return L("委派失败：缺少 task")
@@ -852,11 +849,6 @@ final class ChatViewModel: ObservableObject {
         store.setAgentID(id: conversationID, agentID)
         guard let agentID, let agent = AgentStore.shared.agent(for: agentID) else { return nil }
         return agent.modelConfigID
-    }
-
-    /// 清空某会话的待办计划
-    func clearTodos(in id: UUID) {
-        generation(for: id).todos = []
     }
 
     /// 生成运行时日期时间上下文；对全模型生效，避免模型声称无法获取当前时间

@@ -59,12 +59,9 @@ final class GuardrailStore: ObservableObject {
     }
 
     func setPolicy(_ policy: ToolPolicy, for toolName: String) {
+        // 始终写入（含「自动」）：否则默认策略为「询问」的工具无法被切换为「自动」
         var dict = UserDefaults.standard.dictionary(forKey: Self.policyKey) as? [String: String] ?? [:]
-        if policy == .auto {
-            dict.removeValue(forKey: toolName)
-        } else {
-            dict[toolName] = policy.rawValue
-        }
+        dict[toolName] = policy.rawValue
         UserDefaults.standard.set(dict, forKey: Self.policyKey)
         objectWillChange.send()
     }

@@ -8,7 +8,6 @@ enum AgentPresets {
         symbol: "bubble.left.and.bubble.right",
         systemPrompt: toolText("你是一个乐于助人、表达清晰的助手。回答准确、简洁，必要时分点说明。",
                                "You are a helpful, clear assistant. Answer accurately and concisely; use bullet points when helpful."),
-        planning: false,
         delegation: false,
         isBuiltin: true
     ) }
@@ -21,7 +20,6 @@ enum AgentPresets {
                                "You are a rigorous research assistant. Prefer tools to gather first-hand information, cross-check multiple sources, give conclusions with citations, and be honest about uncertainty."),
         toolIDs: ["web_search", "web_fetch"],
         skillIDs: ["web-research"],
-        planning: true,
         delegation: true,
         isBuiltin: true
     ) }
@@ -35,7 +33,6 @@ enum AgentPresets {
         toolIDs: ["list_dir", "search_text", "read_file", "edit_file", "write_file",
                   "delete_file", "run_command", "run_task", "git_status", "git_diff"],
         skillIDs: ["code-review"],
-        planning: true,
         delegation: false,
         isBuiltin: true
     ) }
@@ -48,7 +45,6 @@ enum AgentPresets {
                                "You are a document and notes assistant. You can view, search, rewrite and organize text files (notes, Markdown, CSV, etc.) within the current workspace. Explain changes with a diff before editing and avoid damaging existing content."),
         toolIDs: ["list_dir", "search_text", "read_file", "edit_file", "write_file"],
         skillIDs: nil,
-        planning: false,
         delegation: false,
         isBuiltin: true
     ) }

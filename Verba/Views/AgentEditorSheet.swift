@@ -131,8 +131,6 @@ struct AgentEditorSheet: View {
 
     private var behaviorSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(L("规划（todo_write）：先列任务计划，进度显示在会话顶部"), isOn: $draft.planning)
-                .disabled(!editable)
             Toggle(L("委派（delegate）：可把子任务交给子代理"), isOn: $draft.delegation)
                 .disabled(!editable)
             Toggle(L("覆盖模型提示词（用上面提示词替换模型的 systemPrompt）"), isOn: $draft.overrideModelPrompt)

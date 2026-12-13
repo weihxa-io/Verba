@@ -105,7 +105,6 @@ struct AgentManagerView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(agent.name).font(AppTheme.Typography.body)
                 HStack(spacing: 6) {
-                    if agent.planning { badge("规划") }
                     if agent.delegation { badge("委派") }
                     if let modelID = agent.modelConfigID, let model = ModelsStore.shared.model(for: modelID) {
                         badge(model.displayName)

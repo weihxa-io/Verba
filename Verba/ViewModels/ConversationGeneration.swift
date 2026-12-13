@@ -15,8 +15,6 @@ final class ConversationGeneration: ObservableObject {
     @Published var pendingTruncation: PendingFile?
     /// 手动选中的技能 id（一次性，下一条消息使用后清除）；nil 表示不强制
     @Published var forcedSkillID: String?
-    /// 智能体模式下的当前计划（由 todo_write 工具维护，不持久化）
-    @Published var todos: [TodoItem] = []
     /// 本次运行的轨迹 id（可观测时间线，不持久化）
     var traceRunID: UUID?
     /// 本轮是否调用了 knowledge 检索工具（用于把命中回写到最终回答）

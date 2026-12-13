@@ -45,8 +45,12 @@ struct RunWorkflowTool: BuiltinTool {
                 ?? all.first(where: { $0.name.contains(workflowName) }) else {
             return String(format: L("未找到工作流：%@。可用的工作流：%@"), workflowName, all.map(\.name).joined(separator: "、"))
         }
+        var inputs: [String: String] = ["input": input]
+        if let first = workflow.inputs.first { inputs[first.key] = input }
+        await report(String(format: L("运行工作流：%@"), workflow.name))
         let run = await WorkflowRun()
-        let output = await run.runInline(workflow, input: input, report: report)
+        let output = await run.runInline(workflow, inputs: inputs)
+        await report(nil)
         return String(format: L("工作流《%@》的输出：\n\n%@"), workflow.name, output.isEmpty ? L("(空)") : output)
     }
 }

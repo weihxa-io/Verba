@@ -55,6 +55,7 @@ final class WorkflowStore: ObservableObject {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
             PersistKV.save(userWorkflows, store: "workflows", encoder: JSONEncoder())
+            WorkflowTriggerService.shared.reload()
         }
     }
 }

@@ -97,6 +97,7 @@ article.msg:first-child { margin-top: 0; }
 }
 .head .logo { width: 14px; height: 14px; border-radius: 3px; }
 .head .brand { font-weight: 500; }
+.head .agent { color: var(--accent); font-weight: 500; }
 
 /* 工具条（图标 + 文字），悬停淡入 */
 .toolbar { display: inline-flex; gap: 10px; align-items: center; opacity: 0; transition: opacity .15s ease-out; }

@@ -76,6 +76,7 @@ struct ConversationSidebar: View {
                 isDeletingAll = true
             } label: {
                 HStack(spacing: 6) {
+                    Spacer(minLength: 0)
                     Image(systemName: "trash")
                         .font(.system(size: 11))
                     Text(L("删除全部会话"))

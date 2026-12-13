@@ -191,9 +191,14 @@ struct ChatDetail: View {
     @ObservedObject private var runStore = RunSessionStore.shared
     /// 整理进知识库（后台任务）
     @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
+    /// 智能体仓库（顶部智能体条）
+    @ObservedObject private var agentStore = AgentStore.shared
+    /// 工作流仓库（输入栏入口）
+    @ObservedObject private var workflowStore = WorkflowStore.shared
     /// 会话 WebView 驱动
     private let transcript = TranscriptController.shared
     @ObservedObject private var appLanguage = AppLanguage.shared
+    @Environment(\.openWindow) private var openWindow
 
     @State private var isFocused = false
     @State private var hoveredQuestion: String?
@@ -203,6 +208,16 @@ struct ChatDetail: View {
     @State private var editingUserMessage: Message?
     /// 要查看的运行为（运行详情）
     @State private var traceTarget: TraceTarget?
+    /// 要运行的工作流
+    @State private var workflowRunTarget: WorkflowRunTarget?
+    /// 快捷键唤起的"选择工作流"面板
+    @State private var showWorkflowPicker = false
+
+    private struct WorkflowRunTarget: Identifiable {
+        let id = UUID()
+        let workflow: Workflow
+        let preset: [String: String]
+    }
     /// 是否显示工作区设置浮层
     @State private var showingWorkspaceSettings = false
 
@@ -218,8 +233,8 @@ struct ChatDetail: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !generation.todos.isEmpty {
-                todoCard
+            if let agent = currentAgent {
+                agentBar(agent)
             }
             messageArea
             if let error = errorMessage {
@@ -276,6 +291,19 @@ struct ChatDetail: View {
         }
         .sheet(item: $traceTarget) { target in
             RunTraceView(runID: target.id)
+        }
+        .sheet(item: $workflowRunTarget) { target in
+            WorkflowRunPanel(workflow: target.workflow, presetInput: target.preset) { text in
+                appendWorkflowResult(text)
+            }
+        }
+        .sheet(isPresented: $showWorkflowPicker) {
+            WorkflowPickerSheet(preset: ["input": generation.inputText]) { wf in
+                workflowRunTarget = WorkflowRunTarget(workflow: wf, preset: ["input": generation.inputText])
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .verbaRunWorkflow)) { _ in
+            showWorkflowPicker = true
         }
         .sheet(isPresented: $showingWorkspaceSettings) {
             WorkspaceSettingsSheet(path: conversation?.workspacePath ?? "")
@@ -338,6 +366,61 @@ struct ChatDetail: View {
         store.selectedConversation?.messages ?? []
     }
 
+    private var currentAgent: AgentConfig? {
+        conversation?.agentID.flatMap { agentStore.agent(for: $0) }
+    }
+
+    /// 供消息头标注：选中了智能体才返回其名字（未解析到则给通用名）
+    private var currentAgentName: String? {
+        guard let id = conversation?.agentID else { return nil }
+        return agentStore.agent(for: id)?.name ?? L("智能体")
+    }
+
+    /// 顶部常驻「智能体条」：一眼可见当前处于智能体模式
+    private func agentBar(_ agent: AgentConfig) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: agent.symbol)
+                .font(.system(size: AppTheme.Typography.smallSize))
+                .foregroundStyle(AppTheme.Colors.userBubble)
+            Text(L("智能体"))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(agent.name)
+                .font(AppTheme.Typography.small)
+                .fontWeight(.medium)
+            if agent.delegation { agentBadge(L("委派")) }
+            Text(agentModelLabel(agent))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button(L("管理智能体…")) { openWindow(id: "manager", value: "agents") }
+                .buttonStyle(.borderless)
+                .font(AppTheme.Typography.small)
+        }
+        .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+        .padding(.vertical, 6)
+        .background(AppTheme.Colors.sidebarBackground)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private func agentBadge(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: AppTheme.Typography.smallSize))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(AppTheme.Colors.hoverColor)
+            .foregroundStyle(AppTheme.Colors.assistantAccent)
+            .clipShape(Capsule())
+    }
+
+    private func agentModelLabel(_ agent: AgentConfig) -> String {
+        if let id = agent.modelConfigID, let model = ModelsStore.shared.model(for: id) {
+            return "· \(model.displayName)"
+        }
+        return "· " + L("模型：跟随会话")
+    }
+
     // MARK: - 消息区
 
     private var messageArea: some View {
@@ -371,6 +454,7 @@ struct ChatDetail: View {
                     onReady: {
                         transcript.refreshTheme()
                         transcript.setStrings()
+                        transcript.setAgentName(currentAgentName)
                         guard let cid = conversation?.id else { return }
                         transcript.load(messages: messages, conversationID: cid)
                     }
@@ -409,6 +493,12 @@ struct ChatDetail: View {
         .onChange(of: appLanguage.resolvedCode) { _ in
             transcript.refreshTheme()
             transcript.setStrings()
+            transcript.setAgentName(currentAgentName)
+            guard let cid = conversation?.id else { return }
+            transcript.load(messages: messages, conversationID: cid)
+        }
+        .onChange(of: conversation?.agentID) { _ in
+            transcript.setAgentName(currentAgentName)
             guard let cid = conversation?.id else { return }
             transcript.load(messages: messages, conversationID: cid)
         }
@@ -576,56 +666,14 @@ struct ChatDetail: View {
                     .disabled(isGenerating || ingestStore.isRunning)
                     .help(L("把本会话整理进知识库"))
                 }
+                WorkflowMenu { wf in
+                    workflowRunTarget = WorkflowRunTarget(workflow: wf, preset: ["input": generation.inputText])
+                }
                 AgentPicker(conversation: conversation, listVM: listVM, chatVM: chatVM)
             }
             .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
             .padding(.bottom, 4)
         }
-    }
-
-    /// 智能体当前任务计划（由 todo_write 维护）
-    private var todoCard: some View {
-        let done = generation.todos.filter { $0.status == .completed }.count
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "checklist")
-                    .font(AppTheme.Typography.small)
-                    .foregroundStyle(AppTheme.Colors.assistantAccent)
-                Text(L("任务计划"))
-                    .font(AppTheme.Typography.small)
-                Text("\(done)/\(generation.todos.count)")
-                    .font(AppTheme.Typography.small)
-                    .monospacedDigit()
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-                Spacer(minLength: 0)
-                Button {
-                    chatVM.clearTodos(in: conversation?.id ?? UUID())
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(AppTheme.Typography.small)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(L("清除计划"))
-            }
-            ForEach(generation.todos) { todo in
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: todo.status.systemImage)
-                        .font(AppTheme.Typography.small)
-                        .foregroundStyle(todo.status == .completed ? AppTheme.Colors.secondaryText : AppTheme.Colors.assistantAccent)
-                    Text(todo.content)
-                        .font(AppTheme.Typography.body)
-                        .strikethrough(todo.status == .completed)
-                        .foregroundStyle(todo.status == .completed ? AppTheme.Colors.secondaryText : Color.primary)
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
-        .padding(.vertical, 10)
-        .background(AppTheme.Colors.sidebarBackground)
-        .overlay(alignment: .bottom) { Divider() }
     }
 
     // MARK: - 工具状态
@@ -686,6 +734,12 @@ struct ChatDetail: View {
             onSubmit: send,
             onCancel: { chatVM.cancelGeneration(in: conversation?.id ?? UUID()) }
         )
+    }
+
+    /// 把工作流的最终输出作为一条助手消息插入当前会话
+    private func appendWorkflowResult(_ text: String) {
+        guard let id = conversation?.id, !text.isEmpty else { return }
+        store.appendMessages([Message(role: .assistant, content: text)], to: id)
     }
 
     /// 打开面板选择文本文件
@@ -1529,5 +1583,94 @@ private struct ToolConfirmSheet: View {
         .padding()
         .frame(width: 620)
         .interactiveDismissDisabled(true)
+    }
+}
+
+// MARK: - 工作流入口菜单
+
+private struct WorkflowMenu: View {
+    @ObservedObject private var store = WorkflowStore.shared
+    @Environment(\.openWindow) private var openWindow
+    let onRun: (Workflow) -> Void
+
+    var body: some View {
+        Menu {
+            if store.allWorkflows.isEmpty {
+                Text(L("还没有工作流"))
+            } else {
+                ForEach(store.allWorkflows) { wf in
+                    Button { onRun(wf) } label: {
+                        Label(wf.name, systemImage: "point.3.connected.trianglepath.dotted")
+                    }
+                }
+            }
+            Divider()
+            Button { openWindow(id: "manager", value: "workflows") } label: {
+                Label(L("管理工作流…"), systemImage: "gearshape")
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .font(.system(size: 10))
+                Text(L("工作流"))
+                    .font(AppTheme.Typography.small)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 8)
+            .frame(height: AppTheme.Sizes.modelSwitcherHeight)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(L("运行一个工作流"))
+    }
+}
+
+extension Notification.Name {
+    static let verbaRunWorkflow = Notification.Name("verba.runWorkflow")
+}
+
+/// 快捷键唤起的"选择工作流"面板
+private struct WorkflowPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var store = WorkflowStore.shared
+    let preset: [String: String]
+    let onPick: (Workflow) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(L("选择工作流")).font(.headline)
+                Spacer()
+            }.padding(12)
+            Divider()
+            List {
+                ForEach(store.allWorkflows) { wf in
+                    Button {
+                        onPick(wf); dismiss()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "point.3.connected.trianglepath.dotted")
+                                .foregroundStyle(AppTheme.Colors.assistantAccent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(wf.name).font(AppTheme.Typography.body)
+                                if !wf.description.isEmpty {
+                                    Text(wf.description).font(AppTheme.Typography.small)
+                                        .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Divider()
+            HStack { Spacer(); Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction) }.padding(12)
+        }
+        .frame(width: 460, height: 480)
     }
 }

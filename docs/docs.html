@@ -135,8 +135,11 @@ tools: web_search, read_file
 
       <h2 id="s10"><span class="lang-zh">10. 工作流</span><span class="lang-en">10. Workflows</span></h2>
       <ul>
-        <li><span class="lang-zh">线性多步骤流水线：<b>模型步骤</b> + <b>人工确认</b>步骤；提示词支持 <code>{{input}}</code> 与 <code>{{prev}}</code>。</span><span class="lang-en">Linear multi-step pipelines: <b>model steps</b> + <b>manual approval</b>; prompts support <code>{{input}}</code> and <code>{{prev}}</code>.</span></li>
-        <li><span class="lang-zh">内置「写作流水线」（起草 → 润色 → 审校）；模型也可用 <code>run_workflow</code> 触发。</span><span class="lang-en">Built-in "Writing Pipeline" (draft → polish → proofread); models can trigger via <code>run_workflow</code>.</span></li>
+        <li><span class="lang-zh"><b>确定性编排</b>：预定义步骤按序执行，可重复、可审计（与「智能体」的运行时自主分工）。</span><span class="lang-en"><b>Deterministic orchestration</b>: predefined steps run in order — repeatable and auditable (vs. the runtime autonomy of Agents).</span></li>
+        <li><span class="lang-zh"><b>步骤类型</b>：模型 / 智能体 / 工具 / 转换 / 人工确认 / 循环 / 分支；每步可命名输出并用 <code>{{变量}}</code> 引用，提示词支持 <code>{{input.key}}</code> / <code>{{prev}}</code>。</span><span class="lang-en"><b>Step types</b>: model / agent / tool / transform / approval / loop / branch; each step can name its output and reference it via <code>{{var}}</code>; prompts support <code>{{input.key}}</code> / <code>{{prev}}</code>.</span></li>
+        <li><span class="lang-zh"><b>类型化输入</b>：文本 / 长文本 / 文件路径 / 目录路径 / 单选；可在<b>输入栏</b>一键运行（<code>⌥⌘W</code>），结果<b>流式</b>显示并可「发到对话」。</span><span class="lang-en"><b>Typed inputs</b>: text / long text / file / folder / single-choice; one-click run from the <b>composer</b> (<code>⌥⌘W</code>), streamed output, with "send to chat".</span></li>
+        <li><span class="lang-zh"><b>运行历史</b>与<b>触发器</b>：历史落库可回看；触发器支持<b>定时</b>（每 N 分钟 / 每天）与<b>目录变化</b>（应用运行期自动执行）。</span><span class="lang-en"><b>Run history</b> and <b>triggers</b>: history is persisted; triggers support <b>schedule</b> (every N min / daily) and <b>folder change</b> (runs automatically while the app is open).</span></li>
+        <li><span class="lang-zh">内置模板：写作流水线、会议纪要 → 行动项、资料型报告、单文件整理。</span><span class="lang-en">Built-in templates: Writing Pipeline, Meeting → Actions, Knowledge Report, Organize Single File.</span></li>
       </ul>
       <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-workflow.png"><img src="assets/screenshot-workflow.png" alt="Workflow" /></button></div>
 

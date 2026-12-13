@@ -59,25 +59,23 @@ struct LLMService {
     - Be restrained with web search: search the same question at most 1–2 times, then answer with what you have; do not repeatedly search or rephrase. Stop calling tools once you have enough information.
     """
 
-    /// 智能体模式下的额外规范：先规划、按需委派子代理、保持进度可见。
+    /// 智能体模式下的额外规范：按需委派子代理。
     static var agentInstruction: String {
         AppLanguage.shared.isEnglish ? agentInstructionEN : agentInstructionZH
     }
 
     private static let agentInstructionZH = """
     你现在处于「智能体模式」，可以更主动地拆解并完成复杂任务：
-    - 面对多步骤任务，先用 todo_write 列出计划，并在推进中随时更新每条状态（一次传入完整清单）。
     - 需要多步检索、多来源调研，或相对独立的子任务时，用 delegate 委派给子代理，再综合其结果。
-    - 始终以解决用户的最终目标为准；完成后再给出面向用户的完整回答（不要把内部计划或工具原始输出直接当作回答）。
-    - 简单问题（闲聊、常识、一句话可答）直接回答，无需规划或委派。
+    - 始终以解决用户的最终目标为准；完成后再给出面向用户的完整回答（不要把内部过程或工具原始输出直接当作回答）。
+    - 简单问题（闲聊、常识、一句话可答）直接回答，无需委派。
     """
 
     private static let agentInstructionEN = """
     You are now in "agent mode" and may proactively break down and complete complex tasks:
-    - For multi-step tasks, first list a plan with todo_write and keep each item's status updated as you go (pass the full list each time).
     - For multi-step retrieval, multi-source research, or relatively independent subtasks, delegate to a sub-agent using delegate, then synthesize its results.
-    - Always aim to solve the user's ultimate goal; when done, give a complete user-facing answer (do not treat internal plans or raw tool output as the answer).
-    - Answer simple questions (chit-chat, common knowledge, one-liners) directly—no planning or delegation needed.
+    - Always aim to solve the user's ultimate goal; when done, give a complete user-facing answer (do not treat internal steps or raw tool output as the answer).
+    - Answer simple questions (chit-chat, common knowledge, one-liners) directly—no delegation needed.
     """
 
     private static let session: URLSession = {
