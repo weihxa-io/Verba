@@ -35,6 +35,7 @@ struct ConversationSidebar: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(AppTheme.Colors.messageBackground.ignoresSafeArea())
         .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
         .alert(L("重命名会话"), isPresented: renameAlertBinding) {
             TextField(L("标题"), text: $renameText)

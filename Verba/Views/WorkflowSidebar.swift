@@ -44,7 +44,9 @@ struct WorkflowSidebar: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
         }
+        .background(AppTheme.Colors.messageBackground.ignoresSafeArea())
     }
 
     private var header: some View {

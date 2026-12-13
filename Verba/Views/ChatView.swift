@@ -250,8 +250,6 @@ struct ChatDetail: View {
     @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
     /// 智能体仓库（顶部智能体条）
     @ObservedObject private var agentStore = AgentStore.shared
-    /// 工作流仓库（输入栏入口）
-    @ObservedObject private var workflowStore = WorkflowStore.shared
     /// 会话 WebView 驱动
     private let transcript = TranscriptController.shared
     @ObservedObject private var appLanguage = AppLanguage.shared
@@ -698,9 +696,6 @@ struct ChatDetail: View {
                     .buttonStyle(.plain)
                     .disabled(isGenerating || ingestStore.isRunning)
                     .help(L("把本会话整理进知识库"))
-                }
-                WorkflowMenu { wf in
-                    AppNavigation.shared.openWorkflow(id: wf.id, preset: ["input": generation.inputText])
                 }
                 AgentPicker(conversation: conversation, listVM: listVM, chatVM: chatVM)
             }
@@ -1612,47 +1607,4 @@ private struct ToolConfirmSheet: View {
         .interactiveDismissDisabled(true)
     }
 }
-
-// MARK: - 工作流入口菜单
-
-private struct WorkflowMenu: View {
-    @ObservedObject private var store = WorkflowStore.shared
-    let onRun: (Workflow) -> Void
-
-    var body: some View {
-        Menu {
-            if store.allWorkflows.isEmpty {
-                Text(L("还没有工作流"))
-            } else {
-                ForEach(store.allWorkflows) { wf in
-                    Button { onRun(wf) } label: {
-                        Label(wf.name, systemImage: "point.3.connected.trianglepath.dotted")
-                    }
-                }
-            }
-            Divider()
-            Button { AppNavigation.shared.openWorkflow() } label: {
-                Label(L("管理工作流…"), systemImage: "gearshape")
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.system(size: 10))
-                Text(L("工作流"))
-                    .font(AppTheme.Typography.small)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(AppTheme.Colors.secondaryText)
-            .padding(.horizontal, 8)
-            .frame(height: AppTheme.Sizes.modelSwitcherHeight)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.control))
-            .contentShape(Rectangle())
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(L("运行一个工作流"))
-    }
-}
-
 
