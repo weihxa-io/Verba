@@ -6,6 +6,21 @@ struct WorkflowRunRecord: Identifiable {
         let title: String
         let status: String
         let output: String?
+        let depth: Int
+
+        init(title: String, status: String, output: String?, depth: Int = 0) {
+            self.title = title; self.status = status; self.output = output; self.depth = depth
+        }
+
+        private enum CodingKeys: String, CodingKey { case title, status, output, depth }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+            status = try c.decodeIfPresent(String.self, forKey: .status) ?? "done"
+            output = try c.decodeIfPresent(String.self, forKey: .output)
+            depth = try c.decodeIfPresent(Int.self, forKey: .depth) ?? 0
+        }
     }
 
     let id: UUID
@@ -38,7 +53,7 @@ final class WorkflowRunStore: ObservableObject {
             .map { "\($0.label.isEmpty ? $0.key : $0.label)：\(inputs[$0.key] ?? "")" }
             .joined(separator: "\n")
         let stepRecords = steps.map {
-            WorkflowRunRecord.StepRecord(title: $0.title, status: Self.statusText($0.status), output: $0.output)
+            WorkflowRunRecord.StepRecord(title: $0.title, status: Self.statusText($0.status), output: $0.output, depth: $0.depth)
         }
         let record = WorkflowRunRecord(id: UUID(), workflowID: workflow.id, name: workflow.name,
                                        startedAt: now, finishedAt: now,

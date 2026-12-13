@@ -1209,3 +1209,8 @@
 "Excel (.xlsx)" = "Excel (.xlsx)";
 "CSV (.csv)" = "CSV (.csv)";
 "PPT (.pptx)" = "PowerPoint (.pptx)";
+
+/* ── Workflow run view redesign / history ── */
+"待执行" = "Pending";
+"已跳过" = "Skipped";
+"最近运行" = "Recent runs";

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 enum WorkflowSelection: Hashable {
     case workflow(UUID)
     case run(UUID)
+    case history(UUID)
 }
 
 /// 工作流分区的列表栏（第二栏）：顶端动作 + 运行/我的/内置
@@ -17,6 +18,7 @@ struct WorkflowSidebar: View {
 
     @ObservedObject private var store = WorkflowStore.shared
     @ObservedObject private var controller = WorkflowRunController.shared
+    @ObservedObject private var runStore = WorkflowRunStore.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +29,13 @@ struct WorkflowSidebar: View {
                     Section(L("运行")) {
                         ForEach(controller.activeRuns) { ar in
                             runRow(ar).tag(WorkflowSelection.run(ar.id))
+                        }
+                    }
+                }
+                if !runStore.records.isEmpty {
+                    Section(L("最近运行")) {
+                        ForEach(Array(runStore.records.prefix(20))) { rec in
+                            historyRow(rec).tag(WorkflowSelection.history(rec.id))
                         }
                     }
                 }
@@ -122,6 +131,25 @@ struct WorkflowSidebar: View {
         }
     }
 
+    private func historyRow(_ rec: WorkflowRunRecord) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: rec.status == "done" ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(rec.status == "done" ? AppTheme.Colors.assistantAccent : AppTheme.Colors.danger)
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(rec.name).font(AppTheme.Typography.body).lineLimit(1)
+                Text(Self.historyTime(rec.finishedAt)).font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private static func historyTime(_ date: Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; return f.string(from: date)
+    }
+
     private func exportWorkflow(_ wf: Workflow) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(wf.name).workflow.json"
@@ -152,6 +180,7 @@ struct WorkflowDetail: View {
 
     @ObservedObject private var store = WorkflowStore.shared
     @ObservedObject private var controller = WorkflowRunController.shared
+    @ObservedObject private var runStore = WorkflowRunStore.shared
 
     var body: some View {
         Group {
@@ -159,6 +188,12 @@ struct WorkflowDetail: View {
             case .run(let id):
                 if let ar = controller.activeRun(for: id) {
                     WorkflowActiveRunView(run: ar.run, workflowName: ar.name) { onStop(id) }
+                } else {
+                    placeholder
+                }
+            case .history(let id):
+                if let rec = runStore.records.first(where: { $0.id == id }) {
+                    WorkflowRunRecordView(record: rec)
                 } else {
                     placeholder
                 }
