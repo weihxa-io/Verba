@@ -14,10 +14,12 @@ struct WriteFileTool: BuiltinTool {
             description: toolText("""
             把内容写入工作区内的文件：文件不存在则创建，存在则整体覆盖。
             路径相对工作区根目录；中间目录会自动创建。若只是小幅修改已有文件，优先用 edit_file。
+            按扩展名自动生成文档：.xlsx（每行一条记录，制表符或逗号分隔列）、.docx（每行一段）、.pptx（空行分页）、.pdf（纯文本）。
             """, """
             Write content to a file in the workspace: create it if missing, otherwise overwrite it entirely.
             Path is relative to the workspace root; intermediate folders are created automatically. For small edits to an
             existing file, prefer edit_file.
+            Generates documents by extension: .xlsx (one row per line; columns split by tab or comma), .docx (one paragraph per line), .pptx (blank line starts a new slide), .pdf (plain text).
             """),
             parameters: .object([
                 "type": .string("object"),
@@ -65,15 +67,19 @@ struct WriteFileTool: BuiltinTool {
             do {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)
-                try content.write(to: url, atomically: true, encoding: .utf8)
+                try DocumentTextWriter.write(content, to: url)
+                VerbaLog.tools.notice("写入文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
+                if DocumentTextWriter.isGenerated(url) {
+                    return String(format: L("已生成《%@》。"), rel)
+                }
                 let existed = !oldText.isEmpty
                 let s = existed ? TextDiff.summary(old: oldText, new: content) : (added: content.components(separatedBy: "\n").count, removed: 0)
-                VerbaLog.tools.notice("写入文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
                 return existed
                     ? String(format: L("已写入《%@》（+%d / -%d 行）。"), rel, s.added, s.removed)
                     : String(format: L("已创建《%@》。"), rel)
             } catch {
-                return String(format: L("写入失败：%@"), error.localizedDescription)
+                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                return String(format: L("写入失败：%@"), message)
             }
         }
     }

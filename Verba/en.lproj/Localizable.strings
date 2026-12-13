@@ -1194,3 +1194,8 @@
 "无法解析 PDF" = "Could not parse the PDF";
 "暂不支持该文件类型（支持文本类与 PDF / Word / Excel / PPT 文档）" = "Unsupported file type (text files and PDF / Word / Excel / PPT documents are supported)";
 "文件过大，无法读取" = "File is too large to read";
+
+/* ── Document generation (write/export) ── */
+"文档生成失败：%@" = "Document generation failed: %@";
+"无法创建 PDF" = "Could not create the PDF";
+"已生成《%@》。" = "Generated %@.";

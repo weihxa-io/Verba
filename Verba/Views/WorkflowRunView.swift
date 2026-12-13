@@ -182,7 +182,7 @@ struct WorkflowActiveRunView: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(workflowName).txt"
         if panel.runModal() == .OK, let url = panel.url {
-            try? run.finalOutput.write(to: url, atomically: true, encoding: .utf8)
+            try? DocumentTextWriter.write(run.finalOutput, to: url)
         }
     }
 }
