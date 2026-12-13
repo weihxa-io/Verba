@@ -32,7 +32,6 @@ struct ManagerWindow: View {
         case "mcp": MCPManagerView()
         case "customtools": CustomToolManagerView()
         case "guardrails": GuardrailView()
-        case "workflows": WorkflowManagerView()
         case "rag": RAGView()
         default: ToolsManagerView()
         }
@@ -50,7 +49,6 @@ enum ManagerTab {
         Item(id: "mcp", title: "MCP 服务器", symbol: "server.rack"),
         Item(id: "customtools", title: "自定义工具", symbol: "hammer"),
         Item(id: "guardrails", title: "护栏", symbol: "shield"),
-        Item(id: "workflows", title: "工作流", symbol: "point.3.connected.trianglepath.dotted"),
         Item(id: "rag", title: "本地知识库", symbol: "books.vertical")
     ]
 

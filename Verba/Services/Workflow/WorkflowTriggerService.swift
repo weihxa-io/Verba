@@ -128,12 +128,8 @@ final class WorkflowTriggerService: ObservableObject {
         }
         if inputs["input"] == nil { inputs["input"] = wf.inputs.first.flatMap { inputs[$0.key] } ?? "" }
 
-        let name = wf.name
-        Task {
-            let output = await WorkflowRun().runInline(wf, inputs: inputs)
-            let preview = output.count > 60 ? String(output.prefix(60)) + "…" : output
-            ToolNotice.shared.show(message: String(format: L("已运行工作流《%@》：%@"), name, preview))
-        }
+        // 走运行控制器：进入"运行中"、并行/排队、完成时系统通知
+        WorkflowRunController.shared.start(wf, inputs: inputs)
     }
 }
 

@@ -11,6 +11,8 @@ struct VerbaApp: App {
         _ = SearchConfigStore.shared
         // 触发内置搜索服务初始化：清理旧版日志文件并注册退出清理
         _ = StarryService.shared
+        // 注册系统通知代理（工作流完成/失败/需确认）
+        NotificationService.shared.configure()
         _ = WorkflowStore.shared
         // 知识库自动扫描：延迟到窗口就绪后再在后台执行，避免占用启动关键期
         Task { @MainActor in
@@ -48,7 +50,8 @@ struct VerbaApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .newItem) {
                 Button(L("运行工作流…")) {
-                    NotificationCenter.default.post(name: .verbaRunWorkflow, object: nil)
+                    AppNavigation.shared.openWorkflow()
+                    NSApp.activate(ignoringOtherApps: true)
                 }
                 .keyboardShortcut("w", modifiers: [.command, .option])
             }
@@ -66,7 +69,10 @@ struct VerbaApp: App {
                 Button(L("MCP 服务器…")) { openWindow(id: "manager", value: "mcp") }
                 Button(L("自定义工具…")) { openWindow(id: "manager", value: "customtools") }
                 Button(L("护栏…")) { openWindow(id: "manager", value: "guardrails") }
-                Button(L("工作流…")) { openWindow(id: "manager", value: "workflows") }
+                Button(L("工作流…")) {
+                    AppNavigation.shared.openWorkflow()
+                    NSApp.activate(ignoringOtherApps: true)
+                }
                 Button(L("本地知识库…")) { openWindow(id: "manager", value: "rag") }
             }
             CommandGroup(replacing: .help) {

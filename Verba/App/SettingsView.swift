@@ -28,6 +28,8 @@ struct SettingsView: View {
 
     @State private var hoveredProviderID: UUID?
     @State private var hoveredModelID: UUID?
+    @State private var maxConcurrent: Int = WorkflowRunController.shared.maxConcurrent
+    @State private var notificationsEnabled: Bool = NotificationService.shared.isEnabled
 
     @MainActor
     init() {
@@ -41,6 +43,8 @@ struct SettingsView: View {
             builtinToolsSection
             skillsSection
             workspaceSection
+            workflowSection
+            notificationSection
             providerSection
             modelSection
         }
@@ -351,6 +355,37 @@ struct SettingsView: View {
     }
 
     // MARK: - 服务商
+
+    private var workflowSection: some View {
+        Section(L("工作流")) {
+            Stepper(value: $maxConcurrent, in: 1...20) {
+                HStack {
+                    Text(L("最大并行运行数"))
+                    Spacer()
+                    Text("\(maxConcurrent)").monospacedDigit()
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+            }
+            .onChange(of: maxConcurrent) { WorkflowRunController.shared.maxConcurrent = $0 }
+        }
+    }
+
+    private var notificationSection: some View {
+        Section(L("通知")) {
+            Toggle(L("工作流完成 / 失败 / 需要确认时通知"), isOn: $notificationsEnabled)
+                .onChange(of: notificationsEnabled) { NotificationService.shared.isEnabled = $0 }
+            Button(L("打开系统通知设置…")) { openNotificationSettings() }
+            Text(L("前台只用应用内提示；最小化或切到后台时才发系统通知。"))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+    }
+
+    private func openNotificationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.notifications") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     private var providerSection: some View {
         Section(L("服务商")) {

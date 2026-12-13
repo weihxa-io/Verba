@@ -1173,3 +1173,18 @@
 "将把行动项写入工作区文件，确认继续？" = "Action items will be written to a workspace file. Continue?";
 "触发时把「最新文件路径」写入下方输入" = "On trigger, writes the newest file path into the input below";
 "将把整理后的内容写回原文件，确认继续？" = "The organized content will be written back to the original file. Continue?";
+
+/* ── Workflow studio / navigation / notifications ── */
+"失败" = "Failed";
+"通知" = "Notifications";
+"排队中" = "Queued";
+"运行中" = "Running";
+"工作流《%@》失败" = "Workflow \"%@\" failed";
+"工作流《%@》已完成" = "Workflow \"%@\" completed";
+"工作流《%@》需要确认" = "Workflow \"%@\" needs approval";
+"工作流完成 / 失败 / 需要确认时通知" = "Notify on workflow completion / failure / approval needed";
+"最大并行运行数" = "Max concurrent runs";
+"打开系统通知设置…" = "Open System Notification settings…";
+"该工作流无需输入，直接运行即可。" = "This workflow needs no input — just run it.";
+"选择一个工作流，或查看正在运行的运行" = "Select a workflow, or view an in-progress run";
+"前台只用应用内提示；最小化或切到后台时才发系统通知。" = "In-app hints only when foregrounded; system notifications only when minimized or in the background.";

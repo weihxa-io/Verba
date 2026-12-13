@@ -6,6 +6,7 @@ struct ChatView: View {
     @EnvironmentObject private var models: ModelsStore
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var appLanguage = AppLanguage.shared
+    @ObservedObject private var nav = AppNavigation.shared
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -23,10 +24,10 @@ struct ChatView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
-            ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
-        } detail: {
-            detailContent
+        HStack(spacing: 0) {
+            AppRail()
+            Divider()
+            sectionContent
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -88,6 +89,20 @@ struct ChatView: View {
             }
         } message: { prompt in
             Text(prompt.message)
+        }
+    }
+
+    @ViewBuilder
+    private var sectionContent: some View {
+        switch nav.section {
+        case .chat:
+            NavigationSplitView {
+                ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
+            } detail: {
+                detailContent
+            }
+        case .workflow:
+            WorkflowStudioView()
         }
     }
 
@@ -208,16 +223,6 @@ struct ChatDetail: View {
     @State private var editingUserMessage: Message?
     /// 要查看的运行为（运行详情）
     @State private var traceTarget: TraceTarget?
-    /// 要运行的工作流
-    @State private var workflowRunTarget: WorkflowRunTarget?
-    /// 快捷键唤起的"选择工作流"面板
-    @State private var showWorkflowPicker = false
-
-    private struct WorkflowRunTarget: Identifiable {
-        let id = UUID()
-        let workflow: Workflow
-        let preset: [String: String]
-    }
     /// 是否显示工作区设置浮层
     @State private var showingWorkspaceSettings = false
 
@@ -291,19 +296,6 @@ struct ChatDetail: View {
         }
         .sheet(item: $traceTarget) { target in
             RunTraceView(runID: target.id)
-        }
-        .sheet(item: $workflowRunTarget) { target in
-            WorkflowRunPanel(workflow: target.workflow, presetInput: target.preset) { text in
-                appendWorkflowResult(text)
-            }
-        }
-        .sheet(isPresented: $showWorkflowPicker) {
-            WorkflowPickerSheet(preset: ["input": generation.inputText]) { wf in
-                workflowRunTarget = WorkflowRunTarget(workflow: wf, preset: ["input": generation.inputText])
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .verbaRunWorkflow)) { _ in
-            showWorkflowPicker = true
         }
         .sheet(isPresented: $showingWorkspaceSettings) {
             WorkspaceSettingsSheet(path: conversation?.workspacePath ?? "")
@@ -667,7 +659,7 @@ struct ChatDetail: View {
                     .help(L("把本会话整理进知识库"))
                 }
                 WorkflowMenu { wf in
-                    workflowRunTarget = WorkflowRunTarget(workflow: wf, preset: ["input": generation.inputText])
+                    AppNavigation.shared.openWorkflow(id: wf.id, preset: ["input": generation.inputText])
                 }
                 AgentPicker(conversation: conversation, listVM: listVM, chatVM: chatVM)
             }
@@ -734,12 +726,6 @@ struct ChatDetail: View {
             onSubmit: send,
             onCancel: { chatVM.cancelGeneration(in: conversation?.id ?? UUID()) }
         )
-    }
-
-    /// 把工作流的最终输出作为一条助手消息插入当前会话
-    private func appendWorkflowResult(_ text: String) {
-        guard let id = conversation?.id, !text.isEmpty else { return }
-        store.appendMessages([Message(role: .assistant, content: text)], to: id)
     }
 
     /// 打开面板选择文本文件
@@ -1590,7 +1576,6 @@ private struct ToolConfirmSheet: View {
 
 private struct WorkflowMenu: View {
     @ObservedObject private var store = WorkflowStore.shared
-    @Environment(\.openWindow) private var openWindow
     let onRun: (Workflow) -> Void
 
     var body: some View {
@@ -1605,7 +1590,7 @@ private struct WorkflowMenu: View {
                 }
             }
             Divider()
-            Button { openWindow(id: "manager", value: "workflows") } label: {
+            Button { AppNavigation.shared.openWorkflow() } label: {
                 Label(L("管理工作流…"), systemImage: "gearshape")
             }
         } label: {
@@ -1629,48 +1614,4 @@ private struct WorkflowMenu: View {
     }
 }
 
-extension Notification.Name {
-    static let verbaRunWorkflow = Notification.Name("verba.runWorkflow")
-}
 
-/// 快捷键唤起的"选择工作流"面板
-private struct WorkflowPickerSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = WorkflowStore.shared
-    let preset: [String: String]
-    let onPick: (Workflow) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(L("选择工作流")).font(.headline)
-                Spacer()
-            }.padding(12)
-            Divider()
-            List {
-                ForEach(store.allWorkflows) { wf in
-                    Button {
-                        onPick(wf); dismiss()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "point.3.connected.trianglepath.dotted")
-                                .foregroundStyle(AppTheme.Colors.assistantAccent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(wf.name).font(AppTheme.Typography.body)
-                                if !wf.description.isEmpty {
-                                    Text(wf.description).font(AppTheme.Typography.small)
-                                        .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(1)
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Divider()
-            HStack { Spacer(); Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction) }.padding(12)
-        }
-        .frame(width: 460, height: 480)
-    }
-}
