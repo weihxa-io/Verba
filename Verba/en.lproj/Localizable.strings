@@ -1188,3 +1188,9 @@
 "该工作流无需输入，直接运行即可。" = "This workflow needs no input — just run it.";
 "选择一个工作流，或查看正在运行的运行" = "Select a workflow, or view an in-progress run";
 "前台只用应用内提示；最小化或切到后台时才发系统通知。" = "In-app hints only when foregrounded; system notifications only when minimized or in the background.";
+
+/* ── Document text extraction (read) ── */
+"文档提取失败：%@" = "Document extraction failed: %@";
+"无法解析 PDF" = "Could not parse the PDF";
+"暂不支持该文件类型（支持文本类与 PDF / Word / Excel / PPT 文档）" = "Unsupported file type (text files and PDF / Word / Excel / PPT documents are supported)";
+"文件过大，无法读取" = "File is too large to read";

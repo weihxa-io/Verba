@@ -39,13 +39,13 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **联网搜索**：内置本地搜索 [starry](https://weihxa-io.github.io/starry/)，另支持 Firecrawl、DuckDuckGo、Tavily、SearXNG、自定义接口；触发方式与结果条数可配
 - **工作区（可读写文件）**：按对话绑定一个文件夹，模型可在其内列目录、检索文本、读取/编辑/写入/删除文件，并运行构建 / 测试 / 运行 / 静态检查等命令；改动前弹出**带行号的 diff 对比确认**，命令输出实时显示在底部**运行面板**，并内置 `git_status` / `git_diff`；支持**一次授权**（本会话/始终不再询问）
 - **思考过程**：兼容 `reasoning` / `reasoning_content`，推理模型的思考以可折叠区块展示（附 token 数）；每次工具改动在会话内内联成**可展开卡片**（含红绿 diff）
-- **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、保存/读取文件、打开链接或文件、运行工作流
+- **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、保存/读取文件（**读取支持文本/代码，以及 PDF / Word / Excel / PPT 等文档的文本提取**）、打开链接或文件、运行工作流
 - **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具
 - **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
 - **工作流**：确定性编排，独立于对话的**「工作流」分区**（左侧导航条切换）——步骤类型含**模型 / 智能体 / 工具 / 转换 / 人工确认 / 循环 / 分支**，支持**类型化输入**与 `{{变量}}` 引用；**流式**运行；**多运行并行**（默认上限 3、可配置、超出排队）；**运行历史**与**触发器**（定时 / 目录变化）；完成后**系统通知**（前台仅应用内提示）；输入栏可一键运行
-- **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库，树形展示与刷新；向量存于本地 SQLite、后台 vDSP 检索；命中文档内的图片以缩略图展示，可选本地 OCR；可把对话「整理进知识库」（后台生成虚拟笔记、可导出 `.md`）；检索默认关闭、按会话开启，并带可调相关度阈值
+- **本地知识库（RAG）**：导入文件 / 目录（递归）/ Obsidian 仓库（**含 PDF / Word / Excel / PPT 等文档的文本提取**），树形展示与刷新；向量存于本地 SQLite、后台 vDSP 检索；命中文档内的图片以缩略图展示，可选本地 OCR；可把对话「整理进知识库」（后台生成虚拟笔记、可导出 `.md`）；检索默认关闭、按会话开启，并带可调相关度阈值
 - **自定义工具**：无代码创建 HTTP 请求或本地命令工具；HTTP 支持**响应提取路径**与**命名密钥占位**（`{{secret:名称}}`，值存钥匙串）注入多个 Header；命令类可选**工作目录**（跟随会话工作区 / 固定 / 主目录）与 **shell 执行**（支持管道）
 - **图片 OCR**：粘贴图片可离线提取文字（Apple Vision）
 - **长对话压缩 / 用量统计 / 多会话并发 / 深浅色 / 中英双语 / 更新提示**
@@ -147,13 +147,13 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **Web search**: built-in local search [starry](https://weihxa-io.github.io/starry/), plus Firecrawl, DuckDuckGo, Tavily, SearXNG, and custom endpoints; trigger mode and result count configurable
 - **Workspace (read & write files)**: bind a folder per conversation; the model can list, search, read, edit, write and delete files inside it, and run build / test / run / lint commands. Edits are confirmed with a **line-numbered diff preview**, command output streams into a bottom **run panel**, and `git_status` / `git_diff` are built in; supports **one-time authorization** (this session / always)
 - **Reasoning**: supports `reasoning` / `reasoning_content`; a reasoning model's thoughts show as a collapsible block (with token count), and each tool change appears inline as an **expandable card** (with red/green diff)
-- **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, save/read file, open link/file, run workflow
+- **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, save/read file (**read supports text/code, plus text extraction from PDF / Word / Excel / PPT documents**), open link/file, run workflow
 - **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping
 - **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
 - **Workflows**: deterministic orchestration in a dedicated **"Workflows" section** (switched from the left rail) — step types include **model / agent / tool / transform / approval / loop / branch**, with **typed inputs** and `{{var}}` references; **streamed** runs; **multiple concurrent runs** (cap 3 by default, configurable, queued beyond); **run history** and **triggers** (schedule / folder change); **system notifications** on completion (in-app hints only when foregrounded); one-click run from the composer
-- **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault, tree view with refresh; vectors in local SQLite with background vDSP search; images in hits shown as thumbnails with optional on-device OCR; organize a conversation into the KB (background virtual note, exportable to `.md`); retrieval is opt-in per chat, with a configurable relevance threshold
+- **Local knowledge base (RAG)**: import files / folder (recursive) / Obsidian vault (**including text extraction from PDF / Word / Excel / PPT documents**), tree view with refresh; vectors in local SQLite with background vDSP search; images in hits shown as thumbnails with optional on-device OCR; organize a conversation into the KB (background virtual note, exportable to `.md`); retrieval is opt-in per chat, with a configurable relevance threshold
 - **Custom tools**: no-code HTTP request or local-command tools; HTTP supports a **response path** and **named secret placeholders** (`{{secret:name}}`, values in the Keychain) injected into multiple headers; local-command tools can follow the conversation workspace / use a fixed or home **working directory**, and optionally **run via shell** (pipes supported)
 - **Image OCR**: paste images for offline OCR (Apple Vision)
 - **Rolling summary / usage stats / concurrent chats / dark & light / bilingual (中文·English) / update check**

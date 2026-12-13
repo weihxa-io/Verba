@@ -403,7 +403,7 @@ final class RAGStore: ObservableObject {
     nonisolated static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "heic", "bmp", "tiff", "tif"]
 
     /// 索引管线版本：分块/图片/OCR 等处理逻辑变化时 +1，触发一次性重索引
-    nonisolated static let pipelineVersion = "2"
+    nonisolated static let pipelineVersion = "3"
 
     nonisolated static func isLocalImage(_ ref: String) -> Bool {
         guard !ref.lowercased().hasPrefix("http://"), !ref.lowercased().hasPrefix("https://") else { return false }
