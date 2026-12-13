@@ -14,6 +14,8 @@ struct ConversationSidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            header
+            Divider()
             if store.conversations.isEmpty {
                 emptyHint
             } else {
@@ -33,8 +35,6 @@ struct ConversationSidebar: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(AppTheme.Colors.sidebarBackground.ignoresSafeArea())
-        .navigationTitle(L("会话"))
         .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
         .alert(L("重命名会话"), isPresented: renameAlertBinding) {
             TextField(L("标题"), text: $renameText)
@@ -66,6 +66,23 @@ struct ConversationSidebar: View {
         } message: {
             Text(String(format: L("将删除全部 %d 个会话，此操作无法撤销"), store.conversations.count))
         }
+    }
+
+    /// 顶部：标题 + 新建对话
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text(L("会话")).font(.headline)
+            Spacer(minLength: 0)
+            Button {
+                listVM.newConversation(kind: .chat)
+            } label: {
+                Image(systemName: "square.and.pencil")
+            }
+            .buttonStyle(.plain)
+            .help(L("新对话"))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     /// 底部：清空全部会话按钮

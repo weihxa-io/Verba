@@ -83,8 +83,6 @@
 		ED0DE7E630B997BB006A44DB /* WorkflowTriggerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */; };
 		ED0DE7F130B997BB006A44DB /* AppSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7F030B997BB006A44DB /* AppSection.swift */; };
 		ED0DE7F330B997BB006A44DB /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7F230B997BB006A44DB /* AppNavigation.swift */; };
-		ED0DE7F530B997BB006A44DB /* AppRail.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7F430B997BB006A44DB /* AppRail.swift */; };
-		ED0DE7F730B997BB006A44DB /* WorkflowStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7F630B997BB006A44DB /* WorkflowStudioView.swift */; };
 		ED0DE7F930B997BB006A44DB /* WorkflowRunController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7F830B997BB006A44DB /* WorkflowRunController.swift */; };
 		ED0DE7FB30B997BB006A44DB /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7FA30B997BB006A44DB /* NotificationService.swift */; };
 		ED0DE7FD30B997BB006A44DB /* WorkflowRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7FC30B997BB006A44DB /* WorkflowRunView.swift */; };
@@ -252,8 +250,6 @@
 		ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowTriggerService.swift; sourceTree = "<group>"; };
 		ED0DE7F030B997BB006A44DB /* AppSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSection.swift; sourceTree = "<group>"; };
 		ED0DE7F230B997BB006A44DB /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
-		ED0DE7F430B997BB006A44DB /* AppRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRail.swift; sourceTree = "<group>"; };
-		ED0DE7F630B997BB006A44DB /* WorkflowStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowStudioView.swift; sourceTree = "<group>"; };
 		ED0DE7F830B997BB006A44DB /* WorkflowRunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRunController.swift; sourceTree = "<group>"; };
 		ED0DE7FA30B997BB006A44DB /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		ED0DE7FC30B997BB006A44DB /* WorkflowRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRunView.swift; sourceTree = "<group>"; };
@@ -624,8 +620,6 @@
 			children = (
 				ED0DE60730B997B8006A44DB /* ChatView.swift */,
 				ED0DE60A30B997B8006A44DB /* ConversationSidebar.swift */,
-				ED0DE7F430B997BB006A44DB /* AppRail.swift */,
-				ED0DE7F630B997BB006A44DB /* WorkflowStudioView.swift */,
 				ED0DE60C30B997B8006A44DB /* AppTheme.swift */,
 				ED0DE6B630B997B8006A44DB /* UsageStatsView.swift */,
 				ED0DE76D30B997BB006A44DB /* AboutView.swift */,
@@ -888,8 +882,6 @@
 				ED0DE7E630B997BB006A44DB /* WorkflowTriggerService.swift in Sources */,
 				ED0DE7F130B997BB006A44DB /* AppSection.swift in Sources */,
 				ED0DE7F330B997BB006A44DB /* AppNavigation.swift in Sources */,
-				ED0DE7F530B997BB006A44DB /* AppRail.swift in Sources */,
-				ED0DE7F730B997BB006A44DB /* WorkflowStudioView.swift in Sources */,
 				ED0DE7F930B997BB006A44DB /* WorkflowRunController.swift in Sources */,
 				ED0DE7FB30B997BB006A44DB /* NotificationService.swift in Sources */,
 				ED0DE7FD30B997BB006A44DB /* WorkflowRunView.swift in Sources */,

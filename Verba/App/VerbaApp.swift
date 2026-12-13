@@ -44,8 +44,7 @@ struct VerbaApp: App {
                 }
         }
         .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified)
-        .defaultSize(width: 900, height: 620)
+        .defaultSize(width: 980, height: 640)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .newItem) {

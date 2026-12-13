@@ -7,6 +7,11 @@ struct ChatView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var appLanguage = AppLanguage.shared
     @ObservedObject private var nav = AppNavigation.shared
+    /// 工作流分区状态
+    @State private var wfSelection: WorkflowSelection?
+    @State private var wfEditing: Workflow?
+    @State private var wfShowNew = false
+    @State private var wfShowHistory = false
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -24,20 +29,14 @@ struct ChatView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            AppRail()
-            Divider()
-            sectionContent
+        NavigationSplitView {
+            sidebarColumn
+        } content: {
+            contentColumn
+        } detail: {
+            detailColumn
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    listVM.newConversation(kind: .chat)
-                } label: {
-                    Image(systemName: "square.and.pencil")
-                }
-                .help(L("新对话"))
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     openWindow(id: "usage")
@@ -90,19 +89,62 @@ struct ChatView: View {
         } message: { prompt in
             Text(prompt.message)
         }
+        .sheet(item: $wfEditing) { WorkflowEditorSheet(existing: $0) }
+        .sheet(isPresented: $wfShowNew) { WorkflowEditorSheet(existing: nil) }
+        .sheet(isPresented: $wfShowHistory) { WorkflowHistoryView() }
+        .onAppear { consumePendingWorkflow() }
+        .onChange(of: nav.pendingWorkflowID) { _ in consumePendingWorkflow() }
+        .onChange(of: nav.pendingRunID) { _ in consumePendingWorkflow() }
     }
 
+    /// 第一栏：分区菜单（对话 / 工作流）
+    private var sidebarColumn: some View {
+        List(selection: Binding(get: { nav.section }, set: { nav.section = $0 })) {
+            ForEach(AppSection.allCases) { section in
+                Label(section.title, systemImage: section.symbol).tag(section)
+            }
+        }
+        .navigationSplitViewColumnWidth(min: 150, ideal: 170, max: 220)
+        .navigationTitle(toolText("知言", "Verba"))
+    }
+
+    /// 第二栏：当前分区的列表
     @ViewBuilder
-    private var sectionContent: some View {
+    private var contentColumn: some View {
         switch nav.section {
         case .chat:
-            NavigationSplitView {
-                ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
-            } detail: {
-                detailContent
-            }
+            ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
         case .workflow:
-            WorkflowStudioView()
+            WorkflowSidebar(selection: $wfSelection,
+                            onEdit: { wfEditing = $0 },
+                            onNew: { wfShowNew = true },
+                            onHistory: { wfShowHistory = true })
+        }
+    }
+
+    /// 第三栏：当前分区详情
+    @ViewBuilder
+    private var detailColumn: some View {
+        switch nav.section {
+        case .chat:
+            detailContent
+        case .workflow:
+            WorkflowDetail(selection: wfSelection, preset: nav.pendingPresetInput,
+                           onStart: { wf, inputs in
+                               let id = WorkflowRunController.shared.start(wf, inputs: inputs)
+                               wfSelection = .run(id)
+                           },
+                           onStop: { id in WorkflowRunController.shared.cancel(id) })
+        }
+    }
+
+    private func consumePendingWorkflow() {
+        if let runID = nav.pendingRunID {
+            wfSelection = .run(runID)
+            nav.pendingRunID = nil
+        } else if let wfID = nav.pendingWorkflowID {
+            wfSelection = .workflow(wfID)
+            nav.pendingWorkflowID = nil
         }
     }
 
@@ -259,7 +301,6 @@ struct ChatDetail: View {
                 RunPanelView()
             }
         }
-        .navigationTitle(store.selectedConversation?.title ?? L("新对话"))
         .confirmationDialog(
             L("文件内容较长，选择保留方式"),
             isPresented: truncationBinding,
