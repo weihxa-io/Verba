@@ -14,10 +14,14 @@ struct SaveFileTool: BuiltinTool {
             把一段文本内容保存为本地文件。当用户要求"把结果写成/保存为文件""整理成文档""导出"时调用。
             文件固定保存到用户的「知言输出」目录；可指定 filename（不含路径，可含扩展名）与 format。
             内容应是你已经组织好的最终文本，而不是原始搜索结果。
+            按扩展名会生成对应文档：md/txt/csv 为纯文本；xlsx（每行一条记录，制表符或逗号分列）、docx（每行一段）、pptx（空行分页）、pdf（纯文本排版）为真正的对应文件。
+            用户要"导出为 PDF/Word/Excel/PPT"时，请用对应扩展名（如 format=pdf 或 filename=报告.pdf）。
             """, """
             Save a piece of text as a local file. Call it when the user asks to "write/save the result to a file",
             "put it into a document", or "export". Files are saved to the user's "知言输出" folder; you may set filename
             (no path, extension allowed) and format. Content should be your final organized text, not raw search results.
+            By extension it generates a real document: md/txt/csv are plain text; xlsx (one row per line; columns split by tab or comma), docx (one paragraph per line), pptx (blank line starts a new slide), pdf (plain text layout) produce a real file.
+            When the user asks to "export as PDF/Word/Excel/PPT", use the matching extension (e.g. format=pdf or filename=report.pdf).
             """),
             parameters: .object([
                 "type": .string("object"),
@@ -55,7 +59,7 @@ struct SaveFileTool: BuiltinTool {
             let url = try Self.uniqueFile(in: directory,
                                           baseName: ToolArguments.string(arguments, "filename"),
                                           format: format)
-            try content.write(to: url, atomically: true, encoding: .utf8)
+            try DocumentTextWriter.write(content, to: url)
             VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
             result = String(format: L("已保存到：%@"), url.path)
             await ToolNotice.shared.show(message: String(format: L("已保存：%@"), url.lastPathComponent), folderURL: directory)

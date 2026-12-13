@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 /// 启动页：填写输入 → 运行（不弹窗）
 struct WorkflowLaunchView: View {
@@ -180,7 +181,9 @@ struct WorkflowActiveRunView: View {
 
     private func saveOutput() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "\(workflowName).txt"
+        panel.nameFieldStringValue = workflowName
+        panel.allowedContentTypes = ["txt", "md", "pdf", "docx", "xlsx", "csv", "pptx"]
+            .compactMap { UTType(filenameExtension: $0) }
         if panel.runModal() == .OK, let url = panel.url {
             try? DocumentTextWriter.write(run.finalOutput, to: url)
         }
