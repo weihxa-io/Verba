@@ -546,7 +546,12 @@ struct ChatDetail: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: 240, alignment: .leading)
-            if let folder = notice.folderURL {
+            if !notice.fileURLs.isEmpty {
+                Button(L("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting(notice.fileURLs) }
+                    .buttonStyle(.borderless)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+            } else if let folder = notice.folderURL {
                 Button(L("打开文件夹")) { NSWorkspace.shared.open(folder) }
                     .buttonStyle(.borderless)
                     .font(AppTheme.Typography.small)

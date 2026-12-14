@@ -47,6 +47,9 @@ final class WorkflowRun: ObservableObject {
     @Published var errorMessage: String?
     @Published var pendingApproval: ApprovalPrompt?
 
+    /// 本次运行标识（同次运行的多次保存合并为一条通知）
+    let runID = UUID()
+
     private var task: Task<Void, Never>?
     private var approvalContinuation: CheckedContinuation<Bool, Never>?
 
@@ -59,7 +62,7 @@ final class WorkflowRun: ObservableObject {
         isRunning = true
         task = Task { [weak self] in
             guard let self else { return }
-            let ctx = Ctx(inputs: inputs, workspace: Self.workspaceURL(workflow))
+            let ctx = Ctx(inputs: inputs, workspace: Self.workspaceURL(workflow), runID: runID)
             do {
                 let out = try await self.runSteps(workflow.rootSteps, workflow: workflow, ctx: ctx)
                 self.finalOutput = out
@@ -93,7 +96,7 @@ final class WorkflowRun: ObservableObject {
 
     func runInline(_ workflow: Workflow, inputs: [String: String],
                    report: @escaping @MainActor @Sendable (String?) -> Void = { _ in }) async -> String {
-        let ctx = Ctx(inputs: inputs, workspace: Self.workspaceURL(workflow), report: report)
+        let ctx = Ctx(inputs: inputs, workspace: Self.workspaceURL(workflow), runID: runID, report: report)
         ctx.inlineApproval = true
         do {
             let out = try await runSteps(workflow.rootSteps, workflow: workflow, ctx: ctx)
@@ -116,12 +119,14 @@ final class WorkflowRun: ObservableObject {
         var vars: [String: String] = [:]
         let input: [String: String]
         let workspace: URL?
+        let runID: UUID?
         let report: @MainActor @Sendable (String?) -> Void
         var inlineApproval = false
         private var counter = 0
-        init(inputs: [String: String], workspace: URL?, report: @escaping @MainActor @Sendable (String?) -> Void = { _ in }) {
+        init(inputs: [String: String], workspace: URL?, runID: UUID?, report: @escaping @MainActor @Sendable (String?) -> Void = { _ in }) {
             self.input = inputs
             self.workspace = workspace
+            self.runID = runID
             self.report = report
         }
         func nextVar() -> String { counter += 1; return "step\(counter)" }
@@ -202,32 +207,59 @@ final class WorkflowRun: ObservableObject {
         let raw = step.config.prompt.isEmpty ? (ctx.vars["__prev"] ?? firstInput(ctx)) : step.config.prompt
         let prompt = render(raw, ctx: ctx)
 
+        // 工具/技能收窄：本步 > 绑定智能体 > 不限制
+        let toolScope = step.toolIDs ?? agent?.toolIDs
+        let skillScope = step.skillIDs ?? agent?.skillIDs
+        let skillsOn = SkillStore.shared.isEnabled
         let webSearchOn = UserDefaults.standard.object(forKey: "search.enabled") as? Bool ?? false
-        var defs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
-        if let ids = agent?.toolIDs {
-            let set = Set(ids)
-            defs = defs.filter { set.contains($0.function.name) }
+        let skillInfra: Set<String> = [LoadSkillTool().name, ReadSkillResourceTool().name, RunSkillScriptTool().name]
+
+        func buildTools(restrict: Set<String>?) -> [ToolDefinition]? {
+            var defs: [ToolDefinition]
+            if let scope = toolScope {
+                defs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
+                    .filter { scope.contains($0.function.name) }
+            } else {
+                defs = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
+                defs.append(contentsOf: CustomToolStore.shared.toolDefinitions)
+                defs.append(contentsOf: MCPManager.shared.toolDefinitions)
+            }
+            if skillsOn {
+                defs.append(LoadSkillTool().definition)
+                defs.append(ReadSkillResourceTool().definition)
+                if SkillStore.shared.allowScripts { defs.append(RunSkillScriptTool().definition) }
+            }
+            if let restrict {
+                defs = defs.filter { restrict.contains($0.function.name) || skillInfra.contains($0.function.name) }
+            }
+            return defs.isEmpty ? nil : defs
         }
-        let tools = defs.isEmpty ? nil : defs
-        let toolContext = ToolContext(workspaceRoot: ctx.workspace,
+
+        let toolContext = ToolContext(workspaceRoot: ctx.workspace, runID: ctx.runID,
                                       allowWrite: WorkspaceStore.shared.allowWrite,
                                       allowShell: WorkspaceStore.shared.allowShell)
 
         var messages: [Message] = []
         var system = ""
         if let agent, !agent.systemPrompt.isEmpty { system += agent.systemPrompt }
-        if tools != nil { system += (system.isEmpty ? "" : "\n\n") + LLMService.toolUsageInstruction }
+        if buildTools(restrict: nil) != nil {
+            system += (system.isEmpty ? "" : "\n\n") + LLMService.toolUsageInstruction
+        }
+        if skillsOn, let catalog = SkillStore.shared.catalogText(restrictTo: skillScope.map(Set.init)) {
+            system += (system.isEmpty ? "" : "\n\n") + catalog
+        }
         if !system.isEmpty { messages.append(Message(role: .system, content: system)) }
         messages.append(Message(role: .user, content: prompt.isEmpty ? firstInput(ctx) : prompt))
 
         var acc = ""
+        var restrict: Set<String>?
         for _ in 0..<6 {
             try Task.checkCancellation()
             var content = ""
             var calls: [ToolCall] = []
             for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                          messages: messages, temperature: 0.7, maxTokens: nil,
-                                                         topP: nil, tools: tools) {
+                                                         topP: nil, tools: buildTools(restrict: restrict)) {
                 try Task.checkCancellation()
                 switch event {
                 case .content(let t): content += t; appendOutput(step.id, t)
@@ -238,8 +270,15 @@ final class WorkflowRun: ObservableObject {
             if calls.isEmpty { acc = content; break }
             messages.append(Message(role: .assistant, content: content, toolCalls: calls))
             for c in calls {
-                let result = await BuiltinToolRegistry.execute(c, report: { _ in }, contextLimit: 8000, context: toolContext)
+                let result = await ToolInvoker.execute(c, context: toolContext, report: { _ in }, contextLimit: 8000)
                 messages.append(Message(role: .tool, content: result, toolCallID: c.id, name: c.name))
+                // 载入技能后按其 tools: 声明收窄后续工具
+                if c.name == LoadSkillTool().name,
+                   let id = ToolArguments.string(c.arguments, "id"),
+                   let sk = SkillStore.shared.skill(id: id),
+                   let declared = sk.declaredTools, !declared.isEmpty {
+                    restrict = Set(declared)
+                }
             }
             acc = content.isEmpty ? acc : content
         }

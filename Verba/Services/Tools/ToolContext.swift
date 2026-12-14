@@ -5,10 +5,19 @@ import Foundation
 struct ToolContext: Sendable {
     /// 工作区根目录；nil = 未选择工作区
     let workspaceRoot: URL?
+    /// 本次运行标识（用于把同一次运行的多次保存合并为一条通知）
+    let runID: UUID?
     /// 是否允许写入
     let allowWrite: Bool
     /// 是否允许运行命令
     let allowShell: Bool
+
+    init(workspaceRoot: URL?, runID: UUID? = nil, allowWrite: Bool, allowShell: Bool) {
+        self.workspaceRoot = workspaceRoot
+        self.runID = runID
+        self.allowWrite = allowWrite
+        self.allowShell = allowShell
+    }
 
     static let none = ToolContext(workspaceRoot: nil, allowWrite: false, allowShell: false)
 

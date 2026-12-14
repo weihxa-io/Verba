@@ -8,15 +8,15 @@ tools: web_search, web_fetch, save_file, open
 
 ## 输出要求
 1. **完整文档**：从 `<!doctype html>` 开始，包含 `<head>`（`<meta charset="utf-8">`、`<meta name="viewport" content="width=device-width, initial-scale=1">`、`<title>`）与 `<body>`。
-2. **自包含、无外链**：所有样式写在 `<style>` 内——把技能资源 `report.css` 的内容**原样内联**到 `<style>`；**禁止**引用任何外部资源（外链 CSS / JS / 字体 / 图片）。
+2. **自包含、无外链**：所有样式写在 `<style>` 内——把技能资源 `report.css` 作为**基调/基线**内联（它只提供 CSS 变量、基础排版与**可选**组件类）；**在此基础上可自由追加或覆盖 CSS、内联样式与布局，不必拘泥于其中的类**；**禁止**引用任何外部资源（外链 CSS / JS / 字体 / 图片）。
 3. **图 = 内联 SVG / emoji**：行程路线、地图示意、时间线、图标等一律用**内联 `<svg>`** 绘制示意（例如每日路线、景点分布、时间线），辅以 emoji；**不要使用网络图片**。
-4. 浅色主题、响应式、中文排版。
-5. 结构清晰：标题层级、卡片、时间线、列表、表格按需使用；内容准确、简洁。
+4. 浅色主题、响应式、中文排版；**视觉可自由发挥，只要清晰、美观、自包含**。
+5. 结构清晰：标题层级、卡片、时间线、列表、表格按需使用；内容准确、简洁。**布局与创意不受限**（`.hero`/`.card`/`.timeline`/`.route` 等仅为可选建议）。
 
 ## 工作流程
 1. 需要事实 / 攻略时，先用 `web_search` 检索；必要时用 `web_fetch` 抓取网页正文。
-2. 用 `read_skill_resource` 读取 `report.css` 的内容（用于内联）。
-3. 产出上述完整 HTML，并把 `report.css` 内联进 `<style>`。
+2. 用 `read_skill_resource` 读取 `report.css` 的内容（作为内联基线与可选组件参考）。
+3. 产出上述完整 HTML：把 `report.css` 内联进 `<style>` 作为**基调**，并按需要**自由扩展/覆盖**样式与布局。
 4. 用 `save_file` 保存：`filename` 以 `.html` 结尾（如 `北京5日旅行计划.html`），`content` 为完整 HTML。文件会存到「知言输出」。
 5. 用 `open` 打开刚保存的文件（`save_file` 会返回保存路径），在系统浏览器中预览。
 6. 对话里只给**简短说明**（一两句 + 保存位置），**不要粘贴整段 HTML**。

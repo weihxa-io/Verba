@@ -143,6 +143,7 @@ private struct StepTimelineRow: View {
 private struct OutputCard: View {
     let text: String
     let name: String
+    var batchID: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -185,7 +186,10 @@ private struct OutputCard: View {
         panel.nameFieldStringValue = "\(name).\(ext)"
         if let type = UTType(filenameExtension: ext) { panel.allowedContentTypes = [type] }
         if panel.runModal() == .OK, let url = panel.url {
-            try? DocumentTextWriter.write(text, to: url)
+            do {
+                try DocumentTextWriter.write(text, to: url)
+                Task { @MainActor in ToolNotice.shared.showSaved(url, batchID: batchID) }
+            } catch {}
         }
     }
 }
@@ -213,13 +217,16 @@ struct WorkflowLaunchView: View {
                 } else {
                     inputForm
                 }
-                Button {
-                    onRun(workflow, resolvedInputs)
-                } label: {
-                    Label(L("运行"), systemImage: "play.fill")
+                HStack {
+                    Spacer()
+                    Button {
+                        onRun(workflow, resolvedInputs)
+                    } label: {
+                        Label(L("运行"), systemImage: "play.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
             }
             .padding(20)
             .frame(maxWidth: 640, alignment: .leading)
@@ -320,7 +327,7 @@ struct WorkflowActiveRunView: View {
                     .background(AppTheme.Colors.danger.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 8))
             }
             if !run.isRunning, !run.finalOutput.isEmpty {
-                OutputCard(text: run.finalOutput, name: workflowName)
+                OutputCard(text: run.finalOutput, name: workflowName, batchID: run.runID)
             }
         }
         .padding(14)
@@ -395,7 +402,7 @@ struct WorkflowRunRecordView: View {
             }
             if !record.steps.isEmpty { stepList }
             if !record.finalOutput.isEmpty {
-                OutputCard(text: record.finalOutput, name: record.name)
+                OutputCard(text: record.finalOutput, name: record.name, batchID: record.id)
             }
         }
         .padding(14)

@@ -324,6 +324,7 @@ struct WorkflowStepEditor: View {
     let onMoveDown: () -> Void
 
     @ObservedObject private var agentStore = AgentStore.shared
+    @ObservedObject private var skillStore = SkillStore.shared
 
     private var depth: Int {
         var byID: [UUID: WorkflowStep] = [:]
@@ -376,6 +377,8 @@ struct WorkflowStepEditor: View {
                     ForEach(agentStore.allAgents) { Text($0.name).tag(UUID?.some($0.id)) }
                 }.labelsHidden().disabled(!editable)
             }
+            toolsLimitSection
+            skillsLimitSection
         case .tool:
             HStack {
                 Text(L("工具")).font(AppTheme.Typography.small)
@@ -401,6 +404,47 @@ struct WorkflowStepEditor: View {
             childButton(L("命中（then）"), branch: 0)
             childButton(L("否则（else）"), branch: 1)
         }
+    }
+
+    private var toolsLimitSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(L("限定工具（收窄；关闭则随绑定智能体或全部启用）"), isOn: limitToolsBinding).disabled(!editable)
+            if step.toolIDs != nil {
+                ForEach(BuiltinToolRegistry.all, id: \.name) { tool in
+                    Toggle(tool.displayName, isOn: toolBinding(tool.name)).disabled(!editable)
+                }
+            }
+        }
+    }
+
+    private var skillsLimitSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(L("限定技能（收窄；关闭则随绑定智能体或全部启用）"), isOn: limitSkillsBinding).disabled(!editable)
+            if step.skillIDs != nil {
+                if skillStore.skills.isEmpty {
+                    Text(L("（暂无技能）")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                } else {
+                    ForEach(skillStore.skills) { skill in
+                        Toggle(skill.name, isOn: skillBinding(skill.id)).disabled(!editable)
+                    }
+                }
+            }
+        }
+    }
+
+    private var limitToolsBinding: Binding<Bool> {
+        Binding(get: { step.toolIDs != nil }, set: { on in step.toolIDs = on ? (step.toolIDs ?? []) : nil })
+    }
+    private var limitSkillsBinding: Binding<Bool> {
+        Binding(get: { step.skillIDs != nil }, set: { on in step.skillIDs = on ? (step.skillIDs ?? []) : nil })
+    }
+    private func toolBinding(_ name: String) -> Binding<Bool> {
+        Binding(get: { step.toolIDs?.contains(name) ?? false },
+                set: { on in var s = Set(step.toolIDs ?? []); if on { s.insert(name) } else { s.remove(name) }; step.toolIDs = Array(s) })
+    }
+    private func skillBinding(_ id: String) -> Binding<Bool> {
+        Binding(get: { step.skillIDs?.contains(id) ?? false },
+                set: { on in var s = Set(step.skillIDs ?? []); if on { s.insert(id) } else { s.remove(id) }; step.skillIDs = Array(s) })
     }
 
     private func childButton(_ title: String, branch: Int) -> some View {

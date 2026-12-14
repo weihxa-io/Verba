@@ -362,6 +362,7 @@ final class ChatViewModel: ObservableObject {
         // 工作区上下文：按当前会话绑定的工作区根目录 + 全局开关构建
         let toolContext = ToolContext(
             workspaceRoot: WorkspaceStore.shared.rootURL(for: store.conversation(id: conversationID)),
+            runID: generation.traceRunID,
             allowWrite: WorkspaceStore.shared.allowWrite,
             allowShell: WorkspaceStore.shared.allowShell
         )
@@ -668,28 +669,6 @@ final class ChatViewModel: ObservableObject {
             guard allowed else { return String(format: L("已拒绝执行 %@。"), call.name) }
         }
 
-        // MCP 工具：转发给外部 MCP 服务器
-        if MCPManager.shared.isMCPTool(call.name) {
-            let start = Date()
-            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: call.name, status: .running))
-            let result = await MCPManager.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments)
-            TraceStore.shared.record(traceRunID, TraceEvent(
-                kind: .toolResult, title: toolText("MCP 返回", "MCP result"), detail: String(format: toolText("%d 字", "%d chars"), result.count), status: .done,
-                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
-            return result
-        }
-
-        // 自定义工具（HTTP / 本地命令）
-        if CustomToolStore.shared.isCustomTool(call.name) {
-            let start = Date()
-            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: call.name, status: .running))
-            let result = await CustomToolStore.shared.callTool(exposedName: call.name, argumentsJSON: call.arguments, context: toolContext)
-            TraceStore.shared.record(traceRunID, TraceEvent(
-                kind: .toolResult, title: toolText("自定义工具返回", "Custom tool result"), detail: String(format: toolText("%d 字", "%d chars"), result.count), status: .done,
-                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
-            return result
-        }
-
         // 智能体工具：子代理（delegate）单独分发
         if call.name == AgentTools.delegateName {
             guard let task = ToolArguments.string(call.arguments, "task") else {
@@ -731,71 +710,7 @@ final class ChatViewModel: ObservableObject {
             return String(format: L("已交接给智能体《%@》。请按新角色继续处理，不必重复已完成的工作。"), next.name)
         }
 
-        // 运行技能脚本（默认关，逐次确认）
-        if call.name == RunSkillScriptTool().name {
-            let store = SkillStore.shared
-            guard store.isEnabled, store.allowScripts else {
-                return L("技能脚本未启用（可在「技能」设置中开启）。")
-            }
-            guard let id = ToolArguments.string(call.arguments, "id"),
-                  let file = ToolArguments.string(call.arguments, "file"),
-                  let skill = store.skill(id: id) else {
-                return L("运行脚本失败：参数不完整或技能不存在。")
-            }
-            let args = ToolArguments.string(call.arguments, "args") ?? ""
-            if !ToolConfirmation.shared.isApproved(call.name) {
-                let allowed = await ToolConfirmation.shared.request(
-                    title: L("运行技能脚本"),
-                    message: String(format: L("即将运行技能《%@》中的脚本：\n\n%@ %@\n\n该脚本会在本机执行，可能访问你的文件或网络。请确认来源可信后再运行。"), skill.name, file, args),
-                    confirmTitle: L("运行"),
-                    toolName: call.name
-                )
-                guard allowed else { return L("已取消运行脚本。") }
-            }
-            let scriptStart = Date()
-            TraceStore.shared.record(traceRunID, TraceEvent(
-                kind: .toolCall, title: toolText("运行技能脚本", "Run skill script"), detail: "\(skill.name) / \(file)", status: .running))
-            do {
-                let output = try await SkillScriptRunner.run(skill: skill, file: file, args: args)
-                VerbaLog.tools.notice("运行技能脚本 skill=\(id, privacy: .public) file=\(file, privacy: .public)")
-                TraceStore.shared.record(traceRunID, TraceEvent(
-                    kind: .toolResult, title: toolText("脚本输出", "Script output"), detail: String(format: toolText("%d 字", "%d chars"), output.count), status: .done,
-                    durationMs: Int(Date().timeIntervalSince(scriptStart) * 1000)))
-                return output
-            } catch {
-                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                TraceStore.shared.record(traceRunID, TraceEvent(
-                    kind: .error, title: toolText("脚本运行失败", "Script failed"), detail: message, status: .failed))
-                return String(format: L("运行脚本失败：%@"), message)
-            }
-        }
-
-        // 技能工具：动态注入，不在内置工具表内，单独分发
-        if call.name == LoadSkillTool().name || call.name == ReadSkillResourceTool().name {
-            guard SkillStore.shared.isEnabled else { return L("技能功能未启用。") }
-            let skillTool: BuiltinTool = call.name == LoadSkillTool().name ? LoadSkillTool() : ReadSkillResourceTool()
-            let start = Date()
-            TraceStore.shared.record(traceRunID, TraceEvent(kind: .toolCall, title: String(format: toolText("技能工具 %@", "Skill tool %@"), call.name), status: .running))
-            let result = await skillTool.execute(arguments: call.arguments,
-                                                 report: { [weak generation] status in generation?.toolStatus = status },
-                                                 contextLimit: contextLimit)
-            VerbaLog.tools.notice("技能工具=\(call.name, privacy: .public) 耗时=\(String(format: "%.2f", Date().timeIntervalSince(start)), privacy: .public)s 结果=\(result.count, privacy: .public) 字")
-            TraceStore.shared.record(traceRunID, TraceEvent(
-                kind: .toolResult, title: toolText("技能工具返回", "Skill tool result"), detail: String(format: toolText("%d 字", "%d chars"), result.count), status: .done,
-                durationMs: Int(Date().timeIntervalSince(start) * 1000)))
-            return result
-        }
-
-        guard let tool = BuiltinToolRegistry.tool(named: call.name) else {
-            return String(format: L("未知工具：%@"), call.name)
-        }
-        guard BuiltinToolRegistry.isEnabled(tool) else {
-            return String(format: L("工具 %@ 已停用，未执行。"), tool.displayName)
-        }
-        if tool.gatedBySearchToggle && !searchEnabled {
-            return L("联网搜索已关闭，未执行搜索。")
-        }
-
+        // 内置搜索/抓取的预算约束
         switch call.name {
         case SearchWebTool().name:
             let query = (ToolArguments.string(call.arguments, "query") ?? "")
@@ -817,15 +732,20 @@ final class ChatViewModel: ObservableObject {
             break
         }
 
+        // 联网搜索总开关：受约束的内置工具在关闭时不执行
+        if let tool = BuiltinToolRegistry.tool(named: call.name), tool.gatedBySearchToggle, !searchEnabled {
+            return L("联网搜索已关闭，未执行搜索。")
+        }
+
         let start = Date()
         let argsHint = call.arguments.count > 120 ? String(call.arguments.prefix(120)) + "…" : call.arguments
         TraceStore.shared.record(traceRunID, TraceEvent(
             kind: .toolCall, title: String(format: toolText("调用 %@", "Call %@"), call.name), detail: argsHint.isEmpty ? nil : argsHint, status: .running))
-        let result = await BuiltinToolRegistry.execute(
+        let result = await ToolInvoker.execute(
             call,
+            context: toolContext,
             report: { [weak generation] query in generation?.toolStatus = query },
-            contextLimit: contextLimit,
-            context: toolContext
+            contextLimit: contextLimit
         )
         VerbaLog.tools.notice("工具=\(call.name, privacy: .public) 耗时=\(String(format: "%.2f", Date().timeIntervalSince(start)), privacy: .public)s 结果=\(result.count, privacy: .public) 字")
         TraceStore.shared.record(traceRunID, TraceEvent(

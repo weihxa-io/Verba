@@ -47,6 +47,19 @@ struct SaveFileTool: BuiltinTool {
 
     func execute(arguments: String,
                  report: @MainActor @Sendable (String?) -> Void) async -> String {
+        await execute(arguments: arguments, report: report, runID: nil)
+    }
+
+    func execute(arguments: String,
+                 report: @MainActor @Sendable (String?) -> Void,
+                 contextLimit: Int,
+                 context: ToolContext) async -> String {
+        await execute(arguments: arguments, report: report, runID: context.runID)
+    }
+
+    private func execute(arguments: String,
+                         report: @MainActor @Sendable (String?) -> Void,
+                         runID: UUID?) async -> String {
         guard let content = ToolArguments.string(arguments, "content") else {
             return "保存失败：内容为空"
         }
@@ -63,7 +76,7 @@ struct SaveFileTool: BuiltinTool {
             try DocumentTextWriter.write(content, to: url)
             VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
             result = String(format: L("已保存到：%@"), url.path)
-            await ToolNotice.shared.show(message: String(format: L("已保存：%@"), url.lastPathComponent), folderURL: directory)
+            await ToolNotice.shared.showSaved(url, batchID: runID)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             VerbaLog.tools.error("保存文件失败：\(message, privacy: .public)")

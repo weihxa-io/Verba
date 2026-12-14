@@ -1214,3 +1214,8 @@
 "待执行" = "Pending";
 "已跳过" = "Skipped";
 "最近运行" = "Recent runs";
+
+/* ── Workflow agent step tools/skills; save reveal ── */
+"已保存 %d 个文件" = "Saved %d files";
+"限定工具（收窄；关闭则随绑定智能体或全部启用）" = "Limit tools (narrow only; off = follow the bound agent or all enabled)";
+"限定技能（收窄；关闭则随绑定智能体或全部启用）" = "Limit skills (narrow only; off = follow the bound agent or all enabled)";

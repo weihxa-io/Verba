@@ -148,15 +148,21 @@ struct WorkflowStep: Identifiable, Codable, Equatable {
     var parentID: UUID?
     /// 隶属分支：0 = 顺序体 / loop 体 / branch 的 then；1 = branch 的 else
     var branch: Int
+    /// 仅 `.agent` 步骤：限定工具（nil = 不限制，随绑定智能体或全部启用）
+    var toolIDs: [String]?
+    /// 仅 `.agent` 步骤：限定技能（nil = 不限制）
+    var skillIDs: [String]?
 
     init(id: UUID = UUID(), kind: WorkflowStepKind = .llm, title: String = "", enabled: Bool = true,
-         outputVar: String = "", config: StepConfig = StepConfig(), parentID: UUID? = nil, branch: Int = 0) {
+         outputVar: String = "", config: StepConfig = StepConfig(), parentID: UUID? = nil, branch: Int = 0,
+         toolIDs: [String]? = nil, skillIDs: [String]? = nil) {
         self.id = id; self.kind = kind; self.title = title; self.enabled = enabled
         self.outputVar = outputVar; self.config = config; self.parentID = parentID; self.branch = branch
+        self.toolIDs = toolIDs; self.skillIDs = skillIDs
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, title, enabled, outputVar, config, parentID, branch
+        case id, kind, title, enabled, outputVar, config, parentID, branch, toolIDs, skillIDs
         // 兼容旧版（递归 children/elseChildren 或平铺字段）
         case prompt, agentID, modelConfigID, toolName, toolArguments, template, message, itemsExpression, itemVar, condition
         case children, elseChildren
@@ -171,6 +177,8 @@ struct WorkflowStep: Identifiable, Codable, Equatable {
         outputVar = try c.decodeIfPresent(String.self, forKey: .outputVar) ?? ""
         parentID = try c.decodeIfPresent(UUID.self, forKey: .parentID)
         branch = try c.decodeIfPresent(Int.self, forKey: .branch) ?? 0
+        toolIDs = try c.decodeIfPresent([String].self, forKey: .toolIDs)
+        skillIDs = try c.decodeIfPresent([String].self, forKey: .skillIDs)
         if let cfg = try c.decodeIfPresent(StepConfig.self, forKey: .config) {
             config = cfg
         } else {
@@ -199,6 +207,8 @@ struct WorkflowStep: Identifiable, Codable, Equatable {
         try c.encode(config, forKey: .config)
         try c.encodeIfPresent(parentID, forKey: .parentID)
         try c.encode(branch, forKey: .branch)
+        try c.encodeIfPresent(toolIDs, forKey: .toolIDs)
+        try c.encodeIfPresent(skillIDs, forKey: .skillIDs)
     }
 }
 
@@ -377,7 +387,7 @@ enum WorkflowPresets {
                 为「{{input.topic}}」生成一个**完整、自包含的 HTML 报告 / 计划页面**。
                 要求：
                 - 需要事实 / 攻略时先用 web_search（必要时 web_fetch）检索；
-                - 从 <!doctype html> 开始，含 <head>（charset、viewport、title）与 <body>；所有样式写在 <style> 内，用简洁的浅色设计系统（卡片、时间线、响应式、中文排版）；**不引用任何外部资源**；
+                - 从 <!doctype html> 开始，含 <head>（charset、viewport、title）与 <body>；所有样式写在 <style> 内，用**简洁的浅色设计**（配色/排版/卡片/时间线/响应式），**布局与创意可自由发挥**；**不引用任何外部资源**；
                 - 行程路线 / 地图示意 / 时间线 / 图标用**内联 <svg>** 绘制，辅以 emoji；**不要使用网络图片**；
                 - 内容自包含、离线可看、结构清晰。
                 最后用 save_file 保存：filename 以 .html 结尾，content 为完整 HTML（会存到「知言输出」）。
