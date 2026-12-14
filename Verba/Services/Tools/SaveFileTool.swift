@@ -77,6 +77,7 @@ struct SaveFileTool: BuiltinTool {
             VerbaLog.tools.notice("已保存文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
             result = String(format: L("已保存到：%@"), url.path)
             await ToolNotice.shared.showSaved(url, batchID: runID)
+            await ArtifactStore.shared.record(url, runID: runID, kind: .saved)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             VerbaLog.tools.error("保存文件失败：\(message, privacy: .public)")

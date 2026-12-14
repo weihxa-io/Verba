@@ -5,13 +5,14 @@ import UniformTypeIdentifiers
 // MARK: - 共享：状态
 
 private enum NodeStatus {
-    case pending, running, done, failed, waiting, skipped
+    case pending, running, done, failed, waiting, skipped, cancelled
 
     var color: Color {
         switch self {
         case .running: return AppTheme.Colors.assistantAccent
         case .done: return AppTheme.Colors.assistantAccent
         case .failed, .waiting: return AppTheme.Colors.danger
+        case .cancelled: return AppTheme.Colors.secondaryText
         case .pending, .skipped: return AppTheme.Colors.secondaryText
         }
     }
@@ -24,6 +25,7 @@ private enum NodeStatus {
         case .waiting: Image(systemName: "hand.raised.fill")
         case .pending: Image(systemName: "circle")
         case .skipped: Image(systemName: "minus.circle")
+        case .cancelled: Image(systemName: "stop.circle")
         }
     }
 
@@ -35,6 +37,7 @@ private enum NodeStatus {
         case .failed: return L("失败")
         case .waiting: return L("需要确认")
         case .skipped: return L("已跳过")
+        case .cancelled: return L("已终止")
         }
     }
 }
@@ -57,6 +60,7 @@ private func nodeStatus(_ s: String) -> NodeStatus {
     case "failed", "error": return .failed
     case "waiting": return .waiting
     case "skipped": return .skipped
+    case "cancelled": return .cancelled
     default: return .pending
     }
 }
@@ -188,8 +192,77 @@ private struct OutputCard: View {
         if panel.runModal() == .OK, let url = panel.url {
             do {
                 try DocumentTextWriter.write(text, to: url)
-                Task { @MainActor in ToolNotice.shared.showSaved(url, batchID: batchID) }
+                Task { @MainActor in
+                    ToolNotice.shared.showSaved(url, batchID: batchID)
+                    ArtifactStore.shared.record(url, runID: batchID, kind: .saved)
+                }
             } catch {}
+        }
+    }
+}
+
+// MARK: - 产物卡片
+
+private struct ArtifactCard: View {
+    let artifacts: [WorkflowArtifact]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "shippingbox").font(.system(size: AppTheme.Typography.smallSize))
+                Text(String(format: L("产物 · %d"), artifacts.count)).font(AppTheme.Typography.small)
+                Spacer(minLength: 8)
+                Button(L("在访达中显示")) {
+                    NSWorkspace.shared.activateFileViewerSelecting(artifacts.map(\.url))
+                }
+                .buttonStyle(.borderless)
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.assistantAccent)
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+
+            ForEach(artifacts) { a in
+                HStack(spacing: 8) {
+                    Image(systemName: Self.icon(a))
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppTheme.Colors.assistantAccent)
+                    Text(a.name)
+                        .font(AppTheme.Typography.small)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    Button(L("打开")) { NSWorkspace.shared.open(a.url) }
+                        .buttonStyle(.borderless)
+                        .font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.assistantAccent)
+                        .contentShape(Rectangle())
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([a.url])
+                    } label: {
+                        Image(systemName: "magnifyingglass").font(.system(size: 11))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 8)
+                .background(AppTheme.Colors.codeBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+        }
+        .padding(12)
+        .background(AppTheme.Colors.floatingBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
+    }
+
+    private static func icon(_ a: WorkflowArtifact) -> String {
+        switch a.kind {
+        case .saved: return "square.and.arrow.down"
+        case .created: return "doc.badge.plus"
+        case .edited: return "square.and.pencil"
         }
     }
 }
@@ -199,41 +272,82 @@ private struct OutputCard: View {
 struct WorkflowLaunchView: View {
     let workflow: Workflow
     var preset: [String: String] = [:]
+    /// 该工作流当前活动运行 id（存在则顶栏显示"停止"）
+    var activeRunID: UUID?
     let onRun: (Workflow, [String: String]) -> Void
+    let onStop: (UUID) -> Void
 
     @State private var inputs: [String: String] = [:]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(workflow.name).font(.title3).bold()
-                    if !workflow.description.isEmpty {
-                        Text(workflow.description).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+        VStack(spacing: 0) {
+            topBar
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if workflow.inputs.isEmpty {
+                        Text(L("该工作流无需输入，直接点右上角运行即可。"))
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                            .frame(maxWidth: 720, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    } else {
+                        inputForm
+                            .frame(maxWidth: 720)
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
+                    flowTimeline
                 }
-                if workflow.inputs.isEmpty {
-                    Text(L("该工作流无需输入，直接运行即可。")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                } else {
-                    inputForm
-                }
-                HStack {
-                    Spacer()
-                    Button {
-                        onRun(workflow, resolvedInputs)
-                    } label: {
-                        Label(L("运行"), systemImage: "play.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                }
+                .padding(20)
             }
-            .padding(20)
-            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.Colors.messageBackground)
         .onAppear(perform: prime)
+    }
+
+    // MARK: 顶栏
+
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            Text(workflow.name).font(.headline)
+            tagPill
+            Spacer(minLength: 8)
+            if let rid = activeRunID {
+                Button { onStop(rid) } label: {
+                    Label(L("停止"), systemImage: "stop.fill")
+                }
+                .buttonStyle(.bordered)
+                .tint(AppTheme.Colors.danger)
+            } else {
+                Button { onRun(workflow, resolvedInputs) } label: {
+                    Label(L("运行"), systemImage: "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canRun)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private var tagPill: some View {
+        Text(workflow.isBuiltin ? L("内置") : L("我的工作流"))
+            .font(AppTheme.Typography.small)
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(AppTheme.Colors.codeBackground)
+            .clipShape(Capsule())
+    }
+
+    // MARK: 输入
+
+    private var canRun: Bool {
+        workflow.inputs.allSatisfy { input in
+            !input.required || !(inputs[input.key] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
     }
 
     private var resolvedInputs: [String: String] {
@@ -245,21 +359,80 @@ struct WorkflowLaunchView: View {
     private var inputForm: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(workflow.inputs) { input in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(input.label.isEmpty ? input.key : input.label)
-                        .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 4) {
+                        Text(input.label.isEmpty ? input.key : input.label)
+                            .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                        if input.required {
+                            Text("*").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
+                        }
+                    }
                     WorkflowInputField(input: input, value: binding(input.key))
                 }
             }
         }
         .padding(14)
         .background(AppTheme.Colors.floatingBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
     }
 
     private func binding(_ key: String) -> Binding<String> {
         Binding(get: { inputs[key] ?? "" }, set: { inputs[key] = $0 })
+    }
+
+    // MARK: 流程时间线（只读预览）
+
+    private var flowSteps: [(step: WorkflowStep, depth: Int)] {
+        var out: [(WorkflowStep, Int)] = []
+        func walk(_ parent: UUID?, _ depth: Int) {
+            for s in workflow.steps.filter({ $0.parentID == parent }).sorted(by: { $0.branch < $1.branch }) {
+                out.append((s, depth))
+                walk(s.id, depth + 1)
+            }
+        }
+        walk(nil, 0)
+        return out
+    }
+
+    private var flowTimeline: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("流程")).font(AppTheme.Typography.sessionTitle)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+            let steps = flowSteps
+            ForEach(Array(steps.enumerated()), id: \.element.step.id) { index, item in
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(spacing: 0) {
+                        Image(systemName: item.step.kind.symbol)
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppTheme.Colors.assistantAccent)
+                            .frame(width: 20, height: 20)
+                            .background(AppTheme.Colors.assistantAccent.opacity(0.12))
+                            .clipShape(Circle())
+                        if index != steps.count - 1 {
+                            Rectangle().fill(AppTheme.Colors.separator)
+                                .frame(width: 2).frame(maxHeight: .infinity)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.step.title.isEmpty ? item.step.kind.displayName : item.step.title)
+                            .font(AppTheme.Typography.body)
+                        Text(item.step.kind.displayName)
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
+                    .padding(.top, 1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, CGFloat(item.depth) * 16)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Colors.floatingBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
     }
 
     private func prime() {
@@ -277,6 +450,8 @@ struct WorkflowActiveRunView: View {
     let workflowName: String
     let onStop: () -> Void
 
+    @ObservedObject private var artifactStore = ArtifactStore.shared
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -291,6 +466,7 @@ struct WorkflowActiveRunView: View {
     }
 
     private var runStatus: NodeStatus {
+        if run.wasCancelled { return .cancelled }
         if run.pendingApproval != nil { return .waiting }
         if run.isRunning { return .running }
         if run.errorMessage != nil { return .failed }
@@ -328,6 +504,10 @@ struct WorkflowActiveRunView: View {
             }
             if !run.isRunning, !run.finalOutput.isEmpty {
                 OutputCard(text: run.finalOutput, name: workflowName, batchID: run.runID)
+            }
+            let arts = artifactStore.artifacts(for: run.runID)
+            if !arts.isEmpty {
+                ArtifactCard(artifacts: arts)
             }
         }
         .padding(14)
@@ -404,6 +584,9 @@ struct WorkflowRunRecordView: View {
             if !record.finalOutput.isEmpty {
                 OutputCard(text: record.finalOutput, name: record.name, batchID: record.id)
             }
+            if !record.artifacts.isEmpty {
+                ArtifactCard(artifacts: record.artifacts)
+            }
         }
         .padding(14)
     }
@@ -431,17 +614,40 @@ struct WorkflowInputField: View {
     var body: some View {
         switch input.type {
         case .longText:
-            TextEditor(text: $value).font(.system(size: 12)).frame(height: 80)
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
+            TextEditor(text: $value)
+                .font(AppTheme.Typography.body)
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 84)
+                .background(AppTheme.Colors.codeBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
         case .filePath:
-            HStack { TextField("", text: $value).textFieldStyle(.roundedBorder); Button(L("选择…")) { pick(dir: false) } }
+            HStack(spacing: 8) { field; pickButton(dir: false) }
         case .dirPath:
-            HStack { TextField("", text: $value).textFieldStyle(.roundedBorder); Button(L("选择…")) { pick(dir: true) } }
+            HStack(spacing: 8) { field; pickButton(dir: true) }
         case .select:
-            Picker("", selection: $value) { ForEach(input.options, id: \.self) { Text($0).tag($0) } }.labelsHidden()
+            Picker("", selection: $value) { ForEach(input.options, id: \.self) { Text($0).tag($0) } }
+                .labelsHidden()
         case .text:
-            TextField("", text: $value).textFieldStyle(.roundedBorder)
+            field
         }
+    }
+
+    private var field: some View {
+        TextField("", text: $value)
+            .textFieldStyle(.plain)
+            .font(AppTheme.Typography.body)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(AppTheme.Colors.codeBackground)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
+    }
+
+    private func pickButton(dir: Bool) -> some View {
+        Button(L("选择…")) { pick(dir: dir) }
+            .buttonStyle(.bordered)
     }
 
     private func pick(dir: Bool) {

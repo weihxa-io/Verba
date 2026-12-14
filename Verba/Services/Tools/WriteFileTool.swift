@@ -71,6 +71,7 @@ struct WriteFileTool: BuiltinTool {
                 try DocumentTextWriter.write(content, to: url)
                 VerbaLog.tools.notice("写入文件：\(url.path, privacy: .public) (\(content.count, privacy: .public) 字)")
                 await ToolNotice.shared.showSaved(url, batchID: context.runID)
+                await ArtifactStore.shared.record(url, runID: context.runID, kind: oldText.isEmpty ? .created : .edited)
                 if DocumentTextWriter.isGenerated(url) {
                     return String(format: L("已生成《%@》。"), rel)
                 }

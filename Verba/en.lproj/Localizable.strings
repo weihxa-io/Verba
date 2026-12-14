@@ -1219,3 +1219,16 @@
 "已保存 %d 个文件" = "Saved %d files";
 "限定工具（收窄；关闭则随绑定智能体或全部启用）" = "Limit tools (narrow only; off = follow the bound agent or all enabled)";
 "限定技能（收窄；关闭则随绑定智能体或全部启用）" = "Limit skills (narrow only; off = follow the bound agent or all enabled)";
+
+/* ── Workflow: sidebar cards / launch page / artifacts / cancel ── */
+"有新消息" = "New messages";
+"产物 · %d" = "Artifacts · %d";
+"流程" = "Flow";
+"搜索" = "Search";
+"没有匹配的工作流" = "No matching workflows";
+"没有匹配的记录" = "No matching records";
+"该工作流无需输入，直接点右上角运行即可。" = "This workflow needs no input — just click Run at the top right.";
+"已终止" = "Terminated";
+"打开" = "Open";
+
+"删除这条运行记录？" = "Delete this run record?";

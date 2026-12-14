@@ -50,6 +50,9 @@ final class WorkflowRun: ObservableObject {
     /// 本次运行标识（同次运行的多次保存合并为一条通知）
     let runID = UUID()
 
+    /// 是否被用户终止（终止不保留产物、历史只记基本信息）
+    private(set) var wasCancelled = false
+
     private var task: Task<Void, Never>?
     private var approvalContinuation: CheckedContinuation<Bool, Never>?
 
@@ -74,17 +77,25 @@ final class WorkflowRun: ObservableObject {
             self.isRunning = false
             self.pendingApproval = nil
             self.task = nil
-            WorkflowRunStore.shared.record(workflow: workflow, inputs: inputs, steps: self.steps,
-                                           finalOutput: self.finalOutput, error: self.errorMessage)
+            if self.wasCancelled {
+                WorkflowRunStore.shared.recordCancelled(workflow: workflow, inputs: inputs, steps: self.steps)
+            } else {
+                WorkflowRunStore.shared.record(workflow: workflow, inputs: inputs, steps: self.steps,
+                                               finalOutput: self.finalOutput, error: self.errorMessage,
+                                               artifacts: ArtifactStore.shared.artifacts(for: runID))
+            }
         }
     }
 
     func cancel() {
+        wasCancelled = true
         task?.cancel()
         task = nil
         isRunning = false
         if let c = approvalContinuation { approvalContinuation = nil; c.resume(returning: false) }
         pendingApproval = nil
+        // 终止运行不保留任何产物
+        ArtifactStore.shared.discard(runID)
     }
 
     func respondApproval(_ allowed: Bool) {
@@ -102,13 +113,15 @@ final class WorkflowRun: ObservableObject {
             let out = try await runSteps(workflow.rootSteps, workflow: workflow, ctx: ctx)
             await report(nil)
             WorkflowRunStore.shared.record(workflow: workflow, inputs: inputs, steps: Self.flattenStates(workflow.steps),
-                                           finalOutput: out, error: nil)
+                                           finalOutput: out, error: nil,
+                                           artifacts: ArtifactStore.shared.artifacts(for: runID))
             return out.isEmpty ? L("(空)") : out
         } catch {
             await report(nil)
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             WorkflowRunStore.shared.record(workflow: workflow, inputs: inputs, steps: Self.flattenStates(workflow.steps),
-                                           finalOutput: "", error: message)
+                                           finalOutput: "", error: message,
+                                           artifacts: ArtifactStore.shared.artifacts(for: runID))
             return String(format: L("工作流失败：%@"), message)
         }
     }

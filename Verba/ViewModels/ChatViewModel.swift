@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import Combine
 
 @MainActor
 final class ChatViewModel: ObservableObject {
@@ -10,9 +11,12 @@ final class ChatViewModel: ObservableObject {
     }
     /// 正在生成中的会话集合（驱动侧边栏指示）
     @Published private(set) var generatingConversationIDs: Set<UUID> = []
+    /// 后台完成、尚未查看的会话集合（驱动侧边栏未读点）
+    @Published private(set) var unreadConversationIDs: Set<UUID> = []
 
     let store: ConversationStore
     private let models: ModelsStore
+    private var cancellables = Set<AnyCancellable>()
 
     /// 每个会话的输入态与生成态（懒创建）
     private var generations: [UUID: ConversationGeneration] = [:]
@@ -35,6 +39,18 @@ final class ChatViewModel: ObservableObject {
         self.models = models
         // 初始化赋值不触发 didSet，不会重复写入
         self.searchEnabled = UserDefaults.standard.object(forKey: Self.searchEnabledKey) as? Bool ?? false
+        // 选中会话即清除其未读标记
+        store.$selectedID
+            .sink { [weak self] id in
+                guard let id else { return }
+                self?.unreadConversationIDs.remove(id)
+            }
+            .store(in: &cancellables)
+    }
+
+    /// 手动标记会话已读
+    func markRead(_ id: UUID) {
+        unreadConversationIDs.remove(id)
     }
 
     // MARK: - 按会话状态
@@ -59,6 +75,7 @@ final class ChatViewModel: ObservableObject {
         generations[id]?.cancelTask()
         generations[id] = nil
         generatingConversationIDs.remove(id)
+        unreadConversationIDs.remove(id)
     }
 
     // MARK: - 发送 / 重新生成
@@ -291,6 +308,10 @@ final class ChatViewModel: ObservableObject {
             generation.generatingMessageID = nil
             generation.task = nil
             self.generatingConversationIDs.remove(conversationID)
+            // 后台完成（非取消、非当前会话）→ 标未读
+            if !Task.isCancelled, self.store.selectedID != conversationID {
+                self.unreadConversationIDs.insert(conversationID)
+            }
         }
     }
 

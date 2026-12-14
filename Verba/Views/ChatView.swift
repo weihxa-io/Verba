@@ -18,6 +18,7 @@ struct ChatView: View {
     @StateObject private var chatVM: ChatViewModel
     @StateObject private var imageVM: ImageViewModel
     @ObservedObject private var updater = UpdateChecker.shared
+    @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
 
     @MainActor
     init() {
@@ -95,6 +96,13 @@ struct ChatView: View {
         .onAppear { consumePendingWorkflow() }
         .onChange(of: nav.pendingWorkflowID) { _ in consumePendingWorkflow() }
         .onChange(of: nav.pendingRunID) { _ in consumePendingWorkflow() }
+        .overlay(alignment: .topTrailing) { ToolNoticeBanner() }
+        .overlay(alignment: .topTrailing) {
+            KnowledgeIngestHUD()
+                .padding(.top, 6)
+                .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
+                .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
+        }
     }
 
     /// 第一栏：分区菜单（对话 / 工作流）
@@ -131,8 +139,8 @@ struct ChatView: View {
         case .workflow:
             WorkflowDetail(selection: wfSelection, preset: nav.pendingPresetInput,
                            onStart: { wf, inputs in
-                               let id = WorkflowRunController.shared.start(wf, inputs: inputs)
-                               wfSelection = .run(id)
+                               // 运行后停留在当前页（不跳转），运行状态在第二栏「运行历史」/本页顶栏体现
+                               _ = WorkflowRunController.shared.start(wf, inputs: inputs)
                            },
                            onStop: { id in WorkflowRunController.shared.cancel(id) })
         }
@@ -238,8 +246,6 @@ struct ChatDetail: View {
     @ObservedObject var generation: ConversationGeneration
     /// 工具执行的二次确认
     @ObservedObject private var toolConfirmation = ToolConfirmation.shared
-    /// 工具执行的轻提示（如"文件已保存"）
-    @ObservedObject private var toolNotice = ToolNotice.shared
     /// 技能仓库（输入栏手动选择技能）
     @ObservedObject private var skillStore = SkillStore.shared
     /// 工作区设置（最近工作区等）
@@ -499,21 +505,6 @@ struct ChatDetail: View {
                 }
             }
         }
-        .overlay(alignment: .topTrailing) {
-            ZStack {
-                if let notice = toolNotice.notice {
-                    noticeBanner(notice)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(AppTheme.AnimatedTokens.quick, value: toolNotice.notice)
-        }
-        .overlay(alignment: .topTrailing) {
-            KnowledgeIngestHUD()
-                .padding(.top, 6)
-                .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
-                .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
-        }
         .onChange(of: messages) { newValue in
             guard let cid = conversation?.id else { return }
             transcript.apply(messages: newValue, conversationID: cid)
@@ -533,49 +524,6 @@ struct ChatDetail: View {
             guard let cid = conversation?.id else { return }
             transcript.load(messages: messages, conversationID: cid)
         }
-    }
-
-    /// 顶部轻提示条：紧凑胶囊，如"已保存 …"，带「打开文件夹」与关闭
-    private func noticeBanner(_ notice: ToolNotice.Notice) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: AppTheme.Typography.smallSize))
-                .foregroundStyle(AppTheme.Colors.assistantAccent)
-            Text(notice.message)
-                .font(AppTheme.Typography.small)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: 240, alignment: .leading)
-            if !notice.fileURLs.isEmpty {
-                Button(L("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting(notice.fileURLs) }
-                    .buttonStyle(.borderless)
-                    .font(AppTheme.Typography.small)
-                    .foregroundStyle(AppTheme.Colors.assistantAccent)
-            } else if let folder = notice.folderURL {
-                Button(L("打开文件夹")) { NSWorkspace.shared.open(folder) }
-                    .buttonStyle(.borderless)
-                    .font(AppTheme.Typography.small)
-                    .foregroundStyle(AppTheme.Colors.assistantAccent)
-            }
-            Button {
-                toolNotice.dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .semibold))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(AppTheme.Colors.secondaryText)
-        }
-        .padding(.horizontal, AppTheme.Spacing.bubbleHorizontal)
-        .padding(.vertical, 6)
-        .background(AppTheme.Colors.floatingBackground)
-        .clipShape(Capsule())
-        .overlay(Capsule().strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
-        .shadow(color: AppTheme.Colors.floatingShadow, radius: 5, y: 1)
-        .fixedSize()
-        .padding(.top, 10)
-        .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
     }
 
     // MARK: - 编辑 / 重新回答
@@ -1613,3 +1561,65 @@ private struct ToolConfirmSheet: View {
     }
 }
 
+
+// MARK: - 顶部轻提示条（全窗口：对话 / 工作流 分区都可见）
+
+/// 工具执行的轻提示：如"已保存 …"，带「在访达中显示 / 打开文件夹」与关闭。
+/// 挂在主窗口根 overlay，避免只在对话分区显示。
+struct ToolNoticeBanner: View {
+    @ObservedObject private var toolNotice = ToolNotice.shared
+
+    var body: some View {
+        ZStack {
+            if let notice = toolNotice.notice {
+                banner(notice)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(AppTheme.AnimatedTokens.quick, value: toolNotice.notice)
+    }
+
+    private func banner(_ notice: ToolNotice.Notice) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: AppTheme.Typography.smallSize))
+                .foregroundStyle(AppTheme.Colors.assistantAccent)
+            Text(notice.message)
+                .font(AppTheme.Typography.small)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 320, alignment: .leading)
+            if !notice.fileURLs.isEmpty {
+                Button(L("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting(notice.fileURLs) }
+                    .buttonStyle(.borderless)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+                    .contentShape(Rectangle())
+            } else if let folder = notice.folderURL {
+                Button(L("打开文件夹")) { NSWorkspace.shared.open(folder) }
+                    .buttonStyle(.borderless)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+                    .contentShape(Rectangle())
+            }
+            Button {
+                toolNotice.dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+        .padding(.horizontal, AppTheme.Spacing.bubbleHorizontal)
+        .padding(.vertical, 6)
+        .background(AppTheme.Colors.floatingBackground)
+        .clipShape(Capsule())
+        .overlay(Capsule().strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
+        .shadow(color: AppTheme.Colors.floatingShadow, radius: 5, y: 1)
+        .fixedSize()
+        .padding(.top, 10)
+        .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
+    }
+}

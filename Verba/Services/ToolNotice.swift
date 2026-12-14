@@ -18,13 +18,16 @@ final class ToolNotice: ObservableObject {
     @Published var notice: Notice?
 
     private var clearTask: Task<Void, Never>?
-    /// 自动消失时长（秒）
+    /// 普通通知自动消失时长（秒）
     private let autoDismissSeconds: UInt64 = 6
+    /// 保存类通知停留更久（秒）
+    private let savedDismissSeconds: UInt64 = 12
 
     private init() {}
 
     func show(message: String, folderURL: URL? = nil) {
-        schedule(Notice(message: message, fileURLs: [], folderURL: folderURL, batchID: nil))
+        schedule(Notice(message: message, fileURLs: [], folderURL: folderURL, batchID: nil),
+                 seconds: autoDismissSeconds)
     }
 
     /// 文件已保存：同一次运行（batchID 相同）内多次保存合并为一条（"已保存 N 个文件"）。
@@ -40,14 +43,15 @@ final class ToolNotice: ObservableObject {
             ? String(format: L("已保存：%@"), url.lastPathComponent)
             : String(format: L("已保存 %d 个文件"), files.count)
         schedule(Notice(message: message, fileURLs: files,
-                        folderURL: url.deletingLastPathComponent(), batchID: batchID))
+                        folderURL: url.deletingLastPathComponent(), batchID: batchID),
+                 seconds: savedDismissSeconds)
     }
 
-    private func schedule(_ value: Notice) {
+    private func schedule(_ value: Notice, seconds: UInt64) {
         clearTask?.cancel()
         notice = value
         clearTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: autoDismissSeconds * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
             guard !Task.isCancelled else { return }
             self?.notice = nil
         }

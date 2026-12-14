@@ -424,3 +424,39 @@ enum WorkflowPresets {
         isBuiltin: true
     ) }
 }
+
+/// 工作流运行产物：一次运行中生成或保存的文件。
+struct WorkflowArtifact: Identifiable, Codable, Equatable, Hashable {
+    enum Kind: String, Codable {
+        case saved    // save_file 导出
+        case created  // write_file 新建
+        case edited   // write_file/edit_file 修改
+    }
+
+    var id: UUID
+    var path: String
+    var name: String
+    var kind: Kind
+    var createdAt: Date
+
+    init(id: UUID = UUID(), url: URL, kind: Kind, createdAt: Date = Date()) {
+        self.id = id
+        self.path = url.path
+        self.name = url.lastPathComponent
+        self.kind = kind
+        self.createdAt = createdAt
+    }
+
+    var url: URL { URL(fileURLWithPath: path) }
+
+    private enum CodingKeys: String, CodingKey { case id, path, name, kind, createdAt }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? (path as NSString).lastPathComponent
+        kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .saved
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+    }
+}

@@ -45,6 +45,7 @@
 		ED0DE68030B997B8006A44DB /* BuiltinTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69030B997B8006A44DB /* BuiltinTool.swift */; };
 		ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */; };
 		ED0DE80930B997BB006A44DB /* ToolInvoker.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE80830B997BB006A44DB /* ToolInvoker.swift */; };
+		FE0DEAA130B997BB006A44D2 /* ArtifactStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */; };
 		ED0DE77030B997BB006A44DB /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77130B997BB006A44DB /* Skill.swift */; };
 		ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77330B997BB006A44DB /* SkillStore.swift */; };
 		ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */; };
@@ -221,6 +222,7 @@
 		ED0DE69030B997B8006A44DB /* BuiltinTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinTool.swift; sourceTree = "<group>"; };
 		ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinToolRegistry.swift; sourceTree = "<group>"; };
 		ED0DE80830B997BB006A44DB /* ToolInvoker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolInvoker.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactStore.swift; sourceTree = "<group>"; };
 		ED0DE77130B997BB006A44DB /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
 		ED0DE77330B997BB006A44DB /* SkillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillStore.swift; sourceTree = "<group>"; };
 		ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillFrontmatter.swift; sourceTree = "<group>"; };
@@ -477,6 +479,7 @@
 				ED0DE60530B997B8006A44DB /* LLMService.swift */,
 				ED0DE75130B997BB006A44DB /* ToolConfirmation.swift */,
 				ED0DE75930B997BB006A44DB /* ToolNotice.swift */,
+				FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */,
 				ED0DE7FA30B997BB006A44DB /* NotificationService.swift */,
 				ED0DE60930B997B8006A44DB /* ConversationStore.swift */,
 				ED0DE74130B997BB006A44DB /* ConversationSummarizer.swift */,
@@ -852,6 +855,7 @@
 				ED0DE68030B997B8006A44DB /* BuiltinTool.swift in Sources */,
 				ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */,
 				ED0DE80930B997BB006A44DB /* ToolInvoker.swift in Sources */,
+				FE0DEAA130B997BB006A44D2 /* ArtifactStore.swift in Sources */,
 				ED0DE77030B997BB006A44DB /* Skill.swift in Sources */,
 				ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */,
 				ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */,

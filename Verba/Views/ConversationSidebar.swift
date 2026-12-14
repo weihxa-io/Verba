@@ -188,6 +188,11 @@ struct ConversationSidebar: View {
                 ProgressView()
                     .controlSize(.small)
                     .scaleEffect(0.6)
+            } else if chatVM.unreadConversationIDs.contains(conversation.id) {
+                Circle()
+                    .fill(AppTheme.Colors.assistantAccent)
+                    .frame(width: 8, height: 8)
+                    .help(L("有新消息"))
             }
 
             Button {

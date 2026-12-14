@@ -110,6 +110,15 @@ final class WorkflowRunController: ObservableObject {
 
     private func finish(_ ar: ActiveRun) {
         guard activeRuns.contains(where: { $0.id == ar.id }) else { return }
+        // 被终止：不发"完成"通知，状态记为已取消
+        if ar.run.wasCancelled {
+            ar.status = .cancelled
+            ar.cancellables.forEach { $0.cancel() }
+            trimFinished()
+            pump()
+            objectWillChange.send()
+            return
+        }
         let failed = ar.run.errorMessage != nil
         ar.status = failed ? .failed : .done
         ar.cancellables.forEach { $0.cancel() }

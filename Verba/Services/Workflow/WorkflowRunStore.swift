@@ -28,12 +28,23 @@ struct WorkflowRunRecord: Identifiable {
     let name: String
     let startedAt: Date
     let finishedAt: Date
-    /// "done" / "error"
+    /// "done" / "error" / "cancelled"
     let status: String
     /// 输入摘要（键=值，换行）
     let inputSummary: String
     let finalOutput: String
     let steps: [StepRecord]
+    /// 本次运行产生/保存的文件（终止运行的空）
+    let artifacts: [WorkflowArtifact]
+
+    init(id: UUID, workflowID: UUID, name: String, startedAt: Date, finishedAt: Date,
+         status: String, inputSummary: String, finalOutput: String,
+         steps: [StepRecord], artifacts: [WorkflowArtifact] = []) {
+        self.id = id; self.workflowID = workflowID; self.name = name
+        self.startedAt = startedAt; self.finishedAt = finishedAt; self.status = status
+        self.inputSummary = inputSummary; self.finalOutput = finalOutput
+        self.steps = steps; self.artifacts = artifacts
+    }
 }
 
 /// 工作流运行历史仓库：内存缓存 + 落库（workflow_runs 表）。
@@ -47,7 +58,7 @@ final class WorkflowRunStore: ObservableObject {
     private init() { load() }
 
     func record(workflow: Workflow, inputs: [String: String], steps: [WorkflowRun.StepState],
-                finalOutput: String, error: String?) {
+                finalOutput: String, error: String?, artifacts: [WorkflowArtifact] = []) {
         let now = Date()
         let inputSummary = workflow.inputs
             .map { "\($0.label.isEmpty ? $0.key : $0.label)：\(inputs[$0.key] ?? "")" }
@@ -58,7 +69,27 @@ final class WorkflowRunStore: ObservableObject {
         let record = WorkflowRunRecord(id: UUID(), workflowID: workflow.id, name: workflow.name,
                                        startedAt: now, finishedAt: now,
                                        status: error == nil ? "done" : "error",
-                                       inputSummary: inputSummary, finalOutput: finalOutput, steps: stepRecords)
+                                       inputSummary: inputSummary, finalOutput: finalOutput,
+                                       steps: stepRecords, artifacts: artifacts)
+        records.insert(record, at: 0)
+        if records.count > keep { records = Array(records.prefix(keep)) }
+        persist(record)
+    }
+
+    /// 记录一次被终止的运行：只保留基本信息与状态，无产物、无最终输出。
+    func recordCancelled(workflow: Workflow, inputs: [String: String], steps: [WorkflowRun.StepState]) {
+        let now = Date()
+        let inputSummary = workflow.inputs
+            .map { "\($0.label.isEmpty ? $0.key : $0.label)：\(inputs[$0.key] ?? "")" }
+            .joined(separator: "\n")
+        let stepRecords = steps.map {
+            WorkflowRunRecord.StepRecord(title: $0.title, status: "skipped", output: nil, depth: $0.depth)
+        }
+        let record = WorkflowRunRecord(id: UUID(), workflowID: workflow.id, name: workflow.name,
+                                       startedAt: now, finishedAt: now,
+                                       status: "cancelled",
+                                       inputSummary: inputSummary, finalOutput: "",
+                                       steps: stepRecords, artifacts: [])
         records.insert(record, at: 0)
         if records.count > keep { records = Array(records.prefix(keep)) }
         persist(record)
@@ -81,24 +112,27 @@ final class WorkflowRunStore: ObservableObject {
         let decoder = JSONDecoder()
         records = rows.map { row in
             let steps = (row.stepsJSON.data(using: .utf8)).flatMap { try? decoder.decode([WorkflowRunRecord.StepRecord].self, from: $0) } ?? []
+            let artifacts = (row.artifactsJSON.data(using: .utf8)).flatMap { try? decoder.decode([WorkflowArtifact].self, from: $0) } ?? []
             let inputs = (row.inputJSON.data(using: .utf8)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]
             let inputSummary = inputs.map { "\($0.key)：\($0.value)" }.sorted().joined(separator: "\n")
             return WorkflowRunRecord(id: row.id, workflowID: row.workflowID, name: row.name,
                                      startedAt: row.startedAt, finishedAt: row.finishedAt,
                                      status: row.status, inputSummary: inputSummary,
-                                     finalOutput: row.finalOutput, steps: steps)
+                                     finalOutput: row.finalOutput, steps: steps, artifacts: artifacts)
         }
     }
 
     private func persist(_ record: WorkflowRunRecord) {
         let encoder = JSONEncoder()
         let stepsJSON = (try? encoder.encode(record.steps)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let artifactsJSON = (try? encoder.encode(record.artifacts)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         let inputJSON = (try? JSONSerialization.data(withJSONObject: Self.inputsFromSummary(record.inputSummary)))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         VerbaDB.shared.saveWorkflowRun(id: record.id, workflowID: record.workflowID, name: record.name,
                                        startedAt: record.startedAt, finishedAt: record.finishedAt,
                                        status: record.status, inputJSON: inputJSON,
-                                       stepsJSON: stepsJSON, finalOutput: record.finalOutput)
+                                       stepsJSON: stepsJSON, finalOutput: record.finalOutput,
+                                       artifactsJSON: artifactsJSON)
     }
 
     private static func inputsFromSummary(_ summary: String) -> [String: String] {
