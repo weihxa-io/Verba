@@ -12,14 +12,15 @@ struct WriteFileTool: BuiltinTool {
         ToolDefinition(
             name: name,
             description: toolText("""
-            把内容写入工作区内的文件：文件不存在则创建，存在则整体覆盖。
-            路径相对工作区根目录；中间目录会自动创建。若只是小幅修改已有文件，优先用 edit_file。
-            按扩展名自动生成文档：.xlsx（每行一条记录，制表符或逗号分隔列）、.docx（每行一段）、.pptx（空行分页）、.pdf（纯文本）。
+            在工作区内创建/覆盖**项目文件**（需要一个已选择工作区的会话）。
+            文件不存在则创建，存在则整体覆盖；路径相对工作区根目录；中间目录会自动创建。
+            小幅修改已有文件优先用 edit_file。按扩展名可生成文档：.xlsx（每行一条记录，制表符或逗号分隔列）、.docx（每行一段）、.pptx（空行分页）、.pdf（纯文本）。
+            用途区分：**改工作区/项目里的文件**用本工具或 edit_file；**想把一段结果导出一份文件**请用 save_file。
             """, """
-            Write content to a file in the workspace: create it if missing, otherwise overwrite it entirely.
-            Path is relative to the workspace root; intermediate folders are created automatically. For small edits to an
-            existing file, prefer edit_file.
-            Generates documents by extension: .xlsx (one row per line; columns split by tab or comma), .docx (one paragraph per line), .pptx (blank line starts a new slide), .pdf (plain text).
+            Create/overwrite a project file inside the workspace (needs a session with a selected workspace).
+            Creates it if missing, otherwise overwrites it entirely; path is relative to the workspace root; intermediate folders are created automatically.
+            For small edits to an existing file, prefer edit_file. Generates documents by extension: .xlsx (one row per line; columns split by tab or comma), .docx (one paragraph per line), .pptx (blank line starts a new slide), .pdf (plain text).
+            Scope: to edit files in the workspace/project use this or edit_file; to export a piece of content as a file use save_file.
             """),
             parameters: .object([
                 "type": .string("object"),

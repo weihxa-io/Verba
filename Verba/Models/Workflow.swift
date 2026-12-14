@@ -298,7 +298,7 @@ struct Workflow: Identifiable, Codable, Equatable {
 
 /// 内置工作流模板（只读）
 enum WorkflowPresets {
-    static var builtin: [Workflow] { [writingPipeline, meetingActions, knowledgeReport, singleFileOrganize] }
+    static var builtin: [Workflow] { [writingPipeline, meetingActions, knowledgeReport, singleFileOrganize, illustratedPlan] }
 
     static var writingPipeline: Workflow { Workflow(
         id: UUID(uuidString: "B0A1C000-0000-4000-8000-000000000001")!,
@@ -361,6 +361,37 @@ enum WorkflowPresets {
                                  "Check the facts, logic and grammar of the text below; output only the final version:\n\n{{answer}}"))),
             WorkflowStep(kind: .tool, title: L("保存报告"), config: StepConfig(
                 toolName: "write_file", toolArguments: "{\"path\": \"{{input.path}}\", \"content\": \"{{final}}\"}"))
+        ],
+        isBuiltin: true
+    ) }
+
+    /// 图文计划：联网检索 → 生成自包含 HTML 报告/计划页 → 保存到「知言输出」
+    static var illustratedPlan: Workflow { Workflow(
+        id: UUID(uuidString: "B0A1C000-0000-4000-8000-000000000005")!,
+        name: L("图文计划"),
+        description: L("联网检索 → 用模型生成自包含 HTML 报告/计划页（内联 SVG 示意图）→ 保存到「知言输出」"),
+        inputs: [WorkflowInput(key: "topic", label: L("主题 / 需求"), type: .longText)],
+        steps: [
+            WorkflowStep(kind: .agent, title: L("生成图文页面"), outputVar: "page", config: StepConfig(
+                prompt: toolText("""
+                为「{{input.topic}}」生成一个**完整、自包含的 HTML 报告 / 计划页面**。
+                要求：
+                - 需要事实 / 攻略时先用 web_search（必要时 web_fetch）检索；
+                - 从 <!doctype html> 开始，含 <head>（charset、viewport、title）与 <body>；所有样式写在 <style> 内，用简洁的浅色设计系统（卡片、时间线、响应式、中文排版）；**不引用任何外部资源**；
+                - 行程路线 / 地图示意 / 时间线 / 图标用**内联 <svg>** 绘制，辅以 emoji；**不要使用网络图片**；
+                - 内容自包含、离线可看、结构清晰。
+                最后用 save_file 保存：filename 以 .html 结尾，content 为完整 HTML（会存到「知言输出」）。
+                对话里只回简短说明，不要粘贴整段 HTML。
+                """, """
+                Produce a **complete, self-contained HTML report / plan page** for "{{input.topic}}".
+                Requirements:
+                - For facts / guides, first use web_search (and web_fetch when needed);
+                - Start with <!doctype html>, include <head> (charset, viewport, title) and <body>; put all CSS inside <style> with a clean light design system (cards, timeline, responsive, proper typography); do NOT reference any external resources;
+                - Draw routes / map sketches / timelines / icons with **inline <svg>**, plus emoji; do NOT use network images;
+                - Keep it self-contained, readable offline, and well structured.
+                Finally save with save_file: filename ending in .html, content = the full HTML (saved to the "知言输出" folder).
+                In the chat, give only a short note; do not paste the whole HTML.
+                """)))
         ],
         isBuiltin: true
     ) }

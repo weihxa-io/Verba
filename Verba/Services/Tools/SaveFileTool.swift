@@ -5,23 +5,24 @@ struct SaveFileTool: BuiltinTool {
     let name = "save_file"
     var displayName: String { L("保存到文件") }
     let defaultsKey = "tools.save_file"
-    let enabledByDefault = false
+    let enabledByDefault = true
 
     var definition: ToolDefinition {
         ToolDefinition(
             name: name,
             description: toolText("""
-            把一段文本内容保存为本地文件。当用户要求"把结果写成/保存为文件""整理成文档""导出"时调用。
-            文件固定保存到用户的「知言输出」目录；可指定 filename（不含路径，可含扩展名）与 format。
+            把一段结果**导出为一个文件**（不需要工作区）。当用户要求"导出""把结果保存为文件""整理成文档""另存为 PDF/Word/Excel/PPT"时调用。
+            文件固定保存到用户的「知言输出」目录（不覆盖：重名自动加序号）；只需指定 filename（不含路径，可含扩展名）或 format。
             内容应是你已经组织好的最终文本，而不是原始搜索结果。
-            按扩展名会生成对应文档：md/txt/csv 为纯文本；xlsx（每行一条记录，制表符或逗号分列）、docx（每行一段）、pptx（空行分页）、pdf（纯文本排版）为真正的对应文件。
-            用户要"导出为 PDF/Word/Excel/PPT"时，请用对应扩展名（如 format=pdf 或 filename=报告.pdf）。
+            按扩展名生成对应文档：md/txt/csv 为纯文本；xlsx（每行一条记录，制表符或逗号分列）、docx（每行一段）、pptx（空行分页）、pdf（纯文本排版）为真正的对应文件；用户要 PDF/Word/Excel/PPT 就用对应扩展名。
+            用途区分：**导出结果成文件**用本工具；**改工作区/项目里的文件**请用 write_file/edit_file。
             """, """
-            Save a piece of text as a local file. Call it when the user asks to "write/save the result to a file",
-            "put it into a document", or "export". Files are saved to the user's "知言输出" folder; you may set filename
-            (no path, extension allowed) and format. Content should be your final organized text, not raw search results.
-            By extension it generates a real document: md/txt/csv are plain text; xlsx (one row per line; columns split by tab or comma), docx (one paragraph per line), pptx (blank line starts a new slide), pdf (plain text layout) produce a real file.
-            When the user asks to "export as PDF/Word/Excel/PPT", use the matching extension (e.g. format=pdf or filename=report.pdf).
+            Export a piece of content as a file (no workspace needed). Call it when the user asks to "export",
+            "save the result to a file", "put it into a document", or "save as PDF/Word/Excel/PPT".
+            Files are saved to the user's "知言输出" folder (no overwrite: duplicate names get an index); set filename (no path, extension allowed) or format only.
+            Content should be your final organized text, not raw search results.
+            By extension it generates a real document: md/txt/csv are plain text; xlsx (one row per line; columns split by tab or comma), docx (one paragraph per line), pptx (blank line starts a new slide), pdf (plain text layout) produce a real file; use the matching extension for PDF/Word/Excel/PPT.
+            Scope: to export content as a file use this; to edit files in the workspace/project use write_file/edit_file.
             """),
             parameters: .object([
                 "type": .string("object"),

@@ -40,7 +40,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **工作区（可读写文件）**：按对话绑定一个文件夹，模型可在其内列目录、检索文本、读取/编辑/写入/删除文件，并运行构建 / 测试 / 运行 / 静态检查等命令；改动前弹出**带行号的 diff 对比确认**，命令输出实时显示在底部**运行面板**，并内置 `git_status` / `git_diff`；支持**一次授权**（本会话/始终不再询问）
 - **思考过程**：兼容 `reasoning` / `reasoning_content`，推理模型的思考以可折叠区块展示（附 token 数）；每次工具改动在会话内内联成**可展开卡片**（含红绿 diff）
 - **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、**读/写文件**（读：文本/代码，以及 **PDF / Word / Excel / PPT** 的文本提取；写：普通文本，且按扩展名可**生成 `.xlsx` / `.docx` / `.pptx` / `.pdf`**）、打开链接或文件、运行工作流
-- **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具
+- **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具。内置含 **「网页/报告生成」**——把需求生成**自包含 HTML 页面/图文报告**（内联样式与 SVG 示意图，无外链），保存到「知言输出」并在浏览器打开
 - **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
@@ -148,7 +148,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **Workspace (read & write files)**: bind a folder per conversation; the model can list, search, read, edit, write and delete files inside it, and run build / test / run / lint commands. Edits are confirmed with a **line-numbered diff preview**, command output streams into a bottom **run panel**, and `git_status` / `git_diff` are built in; supports **one-time authorization** (this session / always)
 - **Reasoning**: supports `reasoning` / `reasoning_content`; a reasoning model's thoughts show as a collapsible block (with token count), and each tool change appears inline as an **expandable card** (with red/green diff)
 - **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, **read/write file** (read: text/code, plus text extraction from **PDF / Word / Excel / PPT**; write: plain text, and **generates `.xlsx` / `.docx` / `.pptx` / `.pdf` by extension**), open link/file, run workflow
-- **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping
+- **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping. Ships a **"Web / Report Page"** skill that turns a request into a **self-contained HTML page / illustrated report** (inlined styles and SVG sketches, no external links), saved to the "知言输出" folder and opened in the browser
 - **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)

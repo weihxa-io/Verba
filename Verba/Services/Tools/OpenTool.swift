@@ -6,7 +6,7 @@ struct OpenTool: BuiltinTool {
     let name = "open"
     var displayName: String { L("打开链接或文件") }
     let defaultsKey = "tools.open"
-    let enabledByDefault = false
+    let enabledByDefault = true
 
     var definition: ToolDefinition {
         ToolDefinition(
