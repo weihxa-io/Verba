@@ -9,8 +9,6 @@ struct ChatView: View {
     @ObservedObject private var nav = AppNavigation.shared
     /// 工作流分区状态
     @State private var wfSelection: WorkflowSelection?
-    @State private var wfEditing: Workflow?
-    @State private var wfShowNew = false
     @State private var wfShowHistory = false
 
     @StateObject private var store: ConversationStore
@@ -90,8 +88,6 @@ struct ChatView: View {
         } message: { prompt in
             Text(prompt.message)
         }
-        .sheet(item: $wfEditing) { WorkflowEditorSheet(existing: $0) }
-        .sheet(isPresented: $wfShowNew) { WorkflowEditorSheet(existing: nil) }
         .sheet(isPresented: $wfShowHistory) { WorkflowHistoryView() }
         .onAppear { consumePendingWorkflow() }
         .onChange(of: nav.pendingWorkflowID) { _ in consumePendingWorkflow() }
@@ -125,8 +121,8 @@ struct ChatView: View {
             ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
         case .workflow:
             WorkflowSidebar(selection: $wfSelection,
-                            onEdit: { wfEditing = $0 },
-                            onNew: { wfShowNew = true },
+                            onEdit: { WorkflowEditorWindowController.shared.open(existing: $0) },
+                            onNew: { WorkflowEditorWindowController.shared.open(existing: nil) },
                             onHistory: { wfShowHistory = true })
         }
     }

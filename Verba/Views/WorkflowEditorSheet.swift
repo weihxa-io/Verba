@@ -1,12 +1,12 @@
 import SwiftUI
 import AppKit
 
-/// 工作流编辑弹窗
+/// 工作流编辑弹窗（由 WorkflowEditorWindowController 以独立窗口承载）
 struct WorkflowEditorSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = WorkflowStore.shared
 
     let existing: Workflow?
+    let onClose: () -> Void
 
     @State private var name = ""
     @State private var description = ""
@@ -16,11 +16,10 @@ struct WorkflowEditorSheet: View {
     @State private var steps: [WorkflowStep] = []
     @State private var trigger = WorkflowTrigger()
     @State private var pendingDelete = false
-    @State private var hostWindow: NSWindow?
-    @State private var dragOrigin: NSPoint?
 
-    init(existing: Workflow?) {
+    init(existing: Workflow?, onClose: @escaping () -> Void = {}) {
         self.existing = existing
+        self.onClose = onClose
         if let w = existing {
             _name = State(initialValue: w.name)
             _description = State(initialValue: w.description)
@@ -42,15 +41,9 @@ struct WorkflowEditorSheet: View {
             Divider()
             footer
         }
-        .frame(minWidth: 700, idealWidth: 760, minHeight: 480, idealHeight: 720)
-        .background(EditorWindowAccessor { window in
-            window.styleMask.insert(.resizable)
-            window.minSize = NSSize(width: 700, height: 480)
-            window.maxSize = NSSize(width: 100_000, height: 100_000)
-            hostWindow = window
-        })
+        .frame(minWidth: 700, minHeight: 480)
         .confirmationDialog(L("删除该工作流？"), isPresented: $pendingDelete, titleVisibility: .visible) {
-            Button(L("删除"), role: .destructive) { if let existing { store.remove(existing.id) }; dismiss() }
+            Button(L("删除"), role: .destructive) { if let existing { store.remove(existing.id) }; onClose() }
             Button(L("取消"), role: .cancel) {}
         }
     }
@@ -62,16 +55,6 @@ struct WorkflowEditorSheet: View {
             Spacer()
         }
         .padding(14)
-        .contentShape(Rectangle())
-        .gesture(DragGesture()
-            .onChanged { value in
-                guard let window = hostWindow else { return }
-                if dragOrigin == nil { dragOrigin = window.frame.origin }
-                guard let origin = dragOrigin else { return }
-                window.setFrameOrigin(NSPoint(x: origin.x + value.translation.width,
-                                              y: origin.y - value.translation.height))
-            }
-            .onEnded { _ in dragOrigin = nil })
     }
 
     private var form: some View {
@@ -107,7 +90,7 @@ struct WorkflowEditorSheet: View {
 
     private var footer: some View {
         HStack {
-            Button(L("取消")) { dismiss() }
+            Button(L("取消")) { onClose() }
             Spacer()
             if existing != nil && editable {
                 Button(role: .destructive) { pendingDelete = true } label: { Text(L("删除")) }
@@ -285,7 +268,7 @@ struct WorkflowEditorSheet: View {
     private func save() {
         let wf = buildWorkflow()
         if existing == nil || existing?.isBuiltin == true { store.add(wf) } else { store.update(wf) }
-        dismiss()
+        onClose()
     }
 }
 
@@ -486,15 +469,59 @@ struct WorkflowStepEditor: View {
     }
 }
 
-/// 拿到编辑器所在窗口，用于开启缩放并设置最小/最大尺寸
-private struct EditorWindowAccessor: NSViewRepresentable {
-    let onWindow: (NSWindow) -> Void
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { if let w = view.window { onWindow(w) } }
-        return view
+/// 工作流编辑窗口控制器：单实例复用，独立可拖动、可缩放的窗口。
+@MainActor
+final class WorkflowEditorWindowController: NSObject, NSWindowDelegate {
+    static let shared = WorkflowEditorWindowController()
+
+    private var window: NSWindow?
+    private var hosting: NSHostingController<WorkflowEditorSheet>?
+
+    private override init() { super.init() }
+
+    func open(existing: Workflow?) {
+        let title = existing == nil
+            ? L("新建工作流")
+            : (existing!.isBuiltin ? L("查看工作流") : L("编辑工作流"))
+        let root = WorkflowEditorSheet(existing: existing) { [weak self] in self?.close() }
+
+        if let window {
+            hosting?.rootView = root
+            window.title = title
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let win = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 720),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            backing: .buffered,
+            defer: false)
+        win.title = title
+        win.minSize = NSSize(width: 700, height: 480)
+        win.maxSize = NSSize(width: 100_000, height: 100_000)
+        win.isReleasedWhenClosed = false
+        win.delegate = self
+        let host = NSHostingController(rootView: root)
+        win.contentViewController = host
+        win.setContentSize(NSSize(width: 760, height: 720))
+        win.setFrameAutosaveName("WorkflowEditorWindow")
+        win.center()
+        window = win
+        hosting = host
+        win.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { if let w = nsView.window { onWindow(w) } }
+
+    func close() {
+        window?.close()
+    }
+
+    nonisolated func windowWillClose(_ notification: Notification) {
+        Task { @MainActor in
+            self.window = nil
+            self.hosting = nil
+        }
     }
 }
