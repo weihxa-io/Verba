@@ -5,6 +5,8 @@ enum WorkflowError: LocalizedError {
     case noKey
     case noSteps
     case toolMissing(String)
+    case graphCycle
+    case graphStuck
 
     var errorDescription: String? {
         switch self {
@@ -12,6 +14,8 @@ enum WorkflowError: LocalizedError {
         case .noKey: return L("所选模型的服务商未配置 API Key。")
         case .noSteps: return L("该工作流没有启用的步骤。")
         case .toolMissing(let name): return String(format: L("未找到工具：%@"), name)
+        case .graphCycle: return L("工作流图存在环，无法执行。")
+        case .graphStuck: return L("工作流图无法推进（可能存在不可达或死锁的节点）。")
         }
     }
 }

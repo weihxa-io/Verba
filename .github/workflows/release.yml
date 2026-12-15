@@ -23,6 +23,16 @@ jobs:
           sw_vers
           xcodebuild -version
 
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 构建工作流画布前端资源
+        run: |
+          chmod +x scripts/build-canvas.sh
+          ./scripts/build-canvas.sh
+
       - name: 构建两个架构的 DMG（ad-hoc 签名，未公证）
         env:
           VERSION: ${{ inputs.version }}

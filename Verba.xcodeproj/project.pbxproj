@@ -46,6 +46,10 @@
 		ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */; };
 		ED0DE80930B997BB006A44DB /* ToolInvoker.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE80830B997BB006A44DB /* ToolInvoker.swift */; };
 		FE0DEAA130B997BB006A44D2 /* ArtifactStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */; };
+		FE0DEAA130B997BB006A44E2 /* WorkflowGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44E1 /* WorkflowGraph.swift */; };
+		FE0DEAA130B997BB006A44E4 /* GraphStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44E3 /* GraphStore.swift */; };
+		FE0DEAA130B997BB006A44E6 /* GraphRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44E5 /* GraphRunner.swift */; };
+		FE0DEAA130B997BB006A44E8 /* WorkflowCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */; };
 		ED0DE77030B997BB006A44DB /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77130B997BB006A44DB /* Skill.swift */; };
 		ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77330B997BB006A44DB /* SkillStore.swift */; };
 		ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */; };
@@ -223,6 +227,10 @@
 		ED0DE69130B997B8006A44DB /* BuiltinToolRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinToolRegistry.swift; sourceTree = "<group>"; };
 		ED0DE80830B997BB006A44DB /* ToolInvoker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolInvoker.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactStore.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A44E1 /* WorkflowGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowGraph.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A44E3 /* GraphStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphStore.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A44E5 /* GraphRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphRunner.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowCanvasView.swift; sourceTree = "<group>"; };
 		ED0DE77130B997BB006A44DB /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
 		ED0DE77330B997BB006A44DB /* SkillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillStore.swift; sourceTree = "<group>"; };
 		ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillFrontmatter.swift; sourceTree = "<group>"; };
@@ -316,6 +324,8 @@
 				ED0DE7E330B997BB006A44DB /* WorkflowRunStore.swift */,
 				ED0DE7E530B997BB006A44DB /* WorkflowTriggerService.swift */,
 				ED0DE7F830B997BB006A44DB /* WorkflowRunController.swift */,
+				FE0DEAA130B997BB006A44E3 /* GraphStore.swift */,
+				FE0DEAA130B997BB006A44E5 /* GraphRunner.swift */,
 			);
 			path = Workflow;
 			sourceTree = "<group>";
@@ -462,6 +472,7 @@
 				ED0DE7A830B997BB006A44DB /* MCPServerConfig.swift */,
 				ED0DE7B130B997BB006A44DB /* GuardrailRule.swift */,
 				ED0DE7B830B997BB006A44DB /* Workflow.swift */,
+				FE0DEAA130B997BB006A44E1 /* WorkflowGraph.swift */,
 				EE0DE91930B997B8006A44DB /* WorkspaceCommandConfig.swift */,
 				EE0DE92B30B997B8006A44DB /* RAGRoot.swift */,
 				EE0DE92D30B997B8006A44DB /* RAGFileMeta.swift */,
@@ -646,6 +657,7 @@
 				ED0DE7AE30B997BB006A44DB /* MCPManagerView.swift */,
 				ED0DE7B530B997BB006A44DB /* GuardrailView.swift */,
 				ED0DE7FC30B997BB006A44DB /* WorkflowRunView.swift */,
+				FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */,
 				ED0DE7FE30B997BB006A44DB /* WorkflowSidebar.swift */,
 				ED0DE80030B997BB006A44DB /* WorkflowEditorSheet.swift */,
 				ED0DE80230B997BB006A44DB /* WorkflowHistoryView.swift */,
@@ -682,6 +694,7 @@
 				ED0DE71230B997BB006A44DB /* Copy Starry */,
 				ED0DE77B30B997BB006A44DB /* Copy Skills */,
 				EE0DE94F30B997B8006A44DB /* Copy Transcript */,
+				FE0DEAA130B997BB006A44EA /* Copy WorkflowCanvas */,
 			);
 			buildRules = (
 			);
@@ -796,6 +809,20 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\nSRC=\"$SRCROOT/Verba/Resources/Transcript\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Transcript\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no Transcript at $SRC\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\nrsync -a \"$SRC/\" \"$DST/\"\n";
 		};
+		FE0DEAA130B997BB006A44EA /* Copy WorkflowCanvas */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy WorkflowCanvas";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"$SRCROOT/web/workflow-canvas/dist\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/WorkflowCanvas\"\nif [ ! -d \"$SRC\" ]; then\n  echo \"warning: no WorkflowCanvas dist at $SRC (run web/workflow-canvas build)\"\n  exit 0\nfi\nrm -rf \"$DST\"\nmkdir -p \"$DST\"\nrsync -a \"$SRC/\" \"$DST/\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -856,6 +883,10 @@
 				ED0DE68130B997B8006A44DB /* BuiltinToolRegistry.swift in Sources */,
 				ED0DE80930B997BB006A44DB /* ToolInvoker.swift in Sources */,
 				FE0DEAA130B997BB006A44D2 /* ArtifactStore.swift in Sources */,
+				FE0DEAA130B997BB006A44E2 /* WorkflowGraph.swift in Sources */,
+				FE0DEAA130B997BB006A44E4 /* GraphStore.swift in Sources */,
+				FE0DEAA130B997BB006A44E6 /* GraphRunner.swift in Sources */,
+				FE0DEAA130B997BB006A44E8 /* WorkflowCanvasView.swift in Sources */,
 				ED0DE77030B997BB006A44DB /* Skill.swift in Sources */,
 				ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */,
 				ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */,

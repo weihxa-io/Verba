@@ -1,0 +1,57 @@
+// 与 Swift 侧 WorkflowGraph 对齐的数据模型（P0 最小子集）
+
+export type NodeType =
+  | "start"
+  | "llm"
+  | "agent"
+  | "tool"
+  | "transform"
+  | "ifElse"
+  | "end";
+
+export type NodeStatus =
+  | "pending"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
+
+export interface XY {
+  x: number;
+  y: number;
+}
+
+export interface GraphNode {
+  id: string;
+  type: NodeType;
+  title: string;
+  position: XY;
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+  branch?: string | null;
+}
+
+export interface WorkflowDef {
+  version: number;
+  id: string;
+  name: string;
+  description: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+// Swift → 画布 的消息
+export type HostMessage =
+  | { type: "load.graph"; payload: WorkflowDef }
+  | { type: "load.strings"; payload: Record<string, string> }
+  | { type: "load.theme"; payload: { dark: boolean } }
+  | { type: "run.status"; payload: { nodeId: string; status: NodeStatus } }
+  | { type: "run.reset"; payload: Record<string, never> }
+  | { type: "run.done"; payload: { ok: boolean } }
+  | { type: "select.node"; payload: { nodeId: string } };
