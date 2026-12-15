@@ -56,6 +56,35 @@ final class WorkflowRun: ObservableObject {
     private var task: Task<Void, Never>?
     private var approvalContinuation: CheckedContinuation<Bool, Never>?
 
+    // MARK: - 流式输出合并（把"每 token 发布"降频到 ~16 次/秒，避免主线程卡顿）
+
+    private var pendingChunks: [UUID: [String]] = [:]
+    private var flushScheduled = false
+
+    private func scheduleFlush() {
+        guard !flushScheduled else { return }
+        flushScheduled = true
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000)
+            self?.flushPending()
+        }
+    }
+
+    /// 把缓冲的输出一次性写回 steps（每次调用最多触发一次重渲染）
+    private func flushPending() {
+        flushScheduled = false
+        guard !pendingChunks.isEmpty else { return }
+        let pending = pendingChunks
+        pendingChunks = [:]
+        var any = false
+        for (id, chunks) in pending {
+            guard let i = steps.firstIndex(where: { $0.id == id }) else { continue }
+            steps[i].output = (steps[i].output ?? "") + chunks.joined()
+            any = true
+        }
+        _ = any
+    }
+
     func start(_ workflow: Workflow, inputs: [String: String]) {
         guard !isRunning else { return }
         errorMessage = nil
@@ -74,6 +103,7 @@ final class WorkflowRun: ObservableObject {
             } catch {
                 self.errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
+            self.flushPending()
             self.isRunning = false
             self.pendingApproval = nil
             self.task = nil
@@ -268,18 +298,19 @@ final class WorkflowRun: ObservableObject {
         var restrict: Set<String>?
         for _ in 0..<6 {
             try Task.checkCancellation()
-            var content = ""
+            var contentChunks: [String] = []
             var calls: [ToolCall] = []
             for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                          messages: messages, temperature: 0.7, maxTokens: nil,
                                                          topP: nil, tools: buildTools(restrict: restrict)) {
                 try Task.checkCancellation()
                 switch event {
-                case .content(let t): content += t; appendOutput(step.id, t)
+                case .content(let t): contentChunks.append(t); appendOutput(step.id, t)
                 case .toolCall(let c): calls.append(c)
                 default: break
                 }
             }
+            let content = contentChunks.joined()
             if calls.isEmpty { acc = content; break }
             messages.append(Message(role: .assistant, content: content, toolCalls: calls))
             for c in calls {
@@ -364,18 +395,17 @@ final class WorkflowRun: ObservableObject {
 
     private func streamComplete(baseURL: String, key: String, model: String, messages: [Message],
                                 tools: [ToolDefinition]?, stepID: UUID, ctx: Ctx) async throws -> String {
-        var content = ""
+        var chunks: [String] = []
         for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                      messages: messages, temperature: 0.7, maxTokens: nil,
                                                      topP: nil, tools: tools) {
             try Task.checkCancellation()
             switch event {
-            case .content(let t): content += t; appendOutput(stepID, t)
-            case .reasoning(let t): appendOutput(stepID, t)
-            default: break
+            case .content(let t): chunks.append(t); appendOutput(stepID, t)
+            default: break   // 推理内容不计入输出
             }
         }
-        return content
+        return chunks.joined()
     }
 
     // MARK: - 占位符 / 变量
@@ -433,18 +463,20 @@ final class WorkflowRun: ObservableObject {
     // MARK: - 状态维护
 
     private func setStatus(_ id: UUID, _ status: StepStatus) {
+        flushPending()
         guard let i = steps.firstIndex(where: { $0.id == id }) else { return }
         steps[i].status = status
     }
 
     private func setOutput(_ id: UUID, _ output: String) {
+        flushPending()
         guard let i = steps.firstIndex(where: { $0.id == id }) else { return }
         steps[i].output = output
     }
 
     private func appendOutput(_ id: UUID, _ text: String) {
-        guard let i = steps.firstIndex(where: { $0.id == id }) else { return }
-        steps[i].output = (steps[i].output ?? "") + text
+        pendingChunks[id, default: []].append(text)
+        scheduleFlush()
     }
 
     // MARK: - 辅助

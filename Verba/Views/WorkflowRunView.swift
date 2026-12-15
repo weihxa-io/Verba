@@ -121,13 +121,22 @@ private struct StepTimelineRow: View {
     @ViewBuilder
     private func outputText(_ text: String) -> some View {
         let long = text.count > 200 || text.contains("\n")
+        // 运行中只渲染尾部，约束文本布局成本；完成后渲染全文
+        let cap = 6000
+        let display = (live && text.count > cap)
+            ? String(format: L("… 已省略 %d 字\n"), text.count - cap) + String(text.suffix(cap))
+            : text
+        let base = Text(display)
+            .font(AppTheme.Typography.small)
+            .foregroundStyle(AppTheme.Colors.secondaryText)
+            .lineLimit(live || expanded ? nil : 3)
+            .fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 3) {
-            Text(text)
-                .font(AppTheme.Typography.small)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-                .textSelection(.enabled)
-                .lineLimit(live || expanded ? nil : 3)
-                .fixedSize(horizontal: false, vertical: true)
+            if live {
+                base
+            } else {
+                base.textSelection(.enabled)
+            }
             if long && !live {
                 Button(expanded ? L("收起") : L("展开")) { expanded.toggle() }
                     .buttonStyle(.plain)
