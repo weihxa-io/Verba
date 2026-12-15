@@ -42,6 +42,12 @@ struct VerbaApp: App {
                     // 装载工作流触发器（定时 / 目录变化）
                     WorkflowTriggerService.shared.reload()
                 }
+                .task {
+                    // 开发用：VERBA_PREVIEW_CANVAS=1 时启动即打开画布预览窗口
+                    if ProcessInfo.processInfo.environment["VERBA_PREVIEW_CANVAS"] == "1" {
+                        openWindow(id: "graphcanvas")
+                    }
+                }
         }
         .windowStyle(.titleBar)
         .defaultSize(width: 980, height: 640)

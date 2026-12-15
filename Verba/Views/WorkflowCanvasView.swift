@@ -7,6 +7,7 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     @Published private(set) var isReady = false
 
     let webView: WKWebView
+    private let schemeHandler = FileSchemeHandler()
 
     /// 画布返回的事件回调
     var onGraphChanged: ((WorkflowGraph.CanvasPayload) -> Void)?
@@ -16,9 +17,12 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     override init() {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        // 自定义 scheme：所有资源同源，避免 file:// 跨源屏蔽脚本错误/拦截模块（handler 需强引用）
+        config.setURLSchemeHandler(schemeHandler, forURLScheme: "verba-file")
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         webView.configuration.userContentController.add(self, name: "verba")
+        if #available(macOS 13.3, *) { webView.isInspectable = true }
     }
 
     func load() {
@@ -26,7 +30,12 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
             VerbaLog.tools.error("未找到 WorkflowCanvas/index.html（构建阶段 Copy WorkflowCanvas 是否执行？）")
             return
         }
-        webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        // 注意：bundle 路径可能含非 ASCII（知言.app），必须用 URLComponents 构造（URL(string:) 会返回 nil）
+        var comps = URLComponents()
+        comps.scheme = "verba-file"
+        comps.path = url.path
+        guard let schemeURL = comps.url else { return }
+        webView.load(URLRequest(url: schemeURL))
     }
 
     // MARK: - Swift → JS
@@ -85,6 +94,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
                 if let id = payload["nodeId"] as? String { self.onNodeSelected?(id) }
             case "run.requested":
                 self.onRunRequested?()
+            case "js.error":
+                VerbaLog.tools.error("画布脚本错误：\((payload["message"] as? String) ?? "?")")
             default:
                 break
             }
