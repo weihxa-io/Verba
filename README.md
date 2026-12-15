@@ -41,7 +41,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 - **思考过程**：兼容 `reasoning` / `reasoning_content`，推理模型的思考以可折叠区块展示（附 token 数）；每次工具改动在会话内内联成**可展开卡片**（含红绿 diff）
 - **内置工具**：联网搜索、网页抓取、查本地知识库、计算、单位换算、时区换算、**读/写文件**（读：文本/代码，以及 **PDF / Word / Excel / PPT** 的文本提取；写：普通文本，且按扩展名可**生成 `.xlsx` / `.docx` / `.pptx` / `.pdf`**）、打开链接或文件、运行工作流
 - **技能（Skills）**：`SKILL.md` 指令包，模型可自动调用，也可在输入栏手动选择；支持附带资源与限定工具。内置含 **「网页/报告生成」**——把需求生成**自包含 HTML 页面/图文报告**（内联样式与 SVG 示意图，无外链），保存到「知言输出」并在浏览器打开
-- **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持任务规划、子代理委派、多智能体交接
+- **智能体（Agents）**：把「提示词 + 模型 + 工具 + 技能」打包；支持子代理委派、多智能体交接
 - **MCP**：接入本地命令（stdio）或 HTTP 接口形式的外部 MCP 服务器
 - **护栏 + 人在环**：输入/输出规则；工具审批策略（自动 / 询问 / 禁止）
 - **工作流**：确定性编排，独立于对话的**「工作流」分区**——步骤类型含**模型 / 智能体 / 工具 / 转换 / 人工确认 / 循环 / 分支**，支持**类型化输入**与 `{{变量}}` 引用；**智能体步骤可用工具与技能（可单独限定）**；**流式**运行；**多运行并行**（默认上限 3、可配置、超出排队）；左侧列表为**可折叠卡片**（内置模板 / 我的工作流 / 运行历史，标题到顶**吸附**、每区独立**搜索**），启动页含**顶栏（名称 + 内置/我的标签 + 运行/停止）**、精致输入卡片与**竖向流程时间线**；**点击运行不跳页**、可就地**终止**（终止不保留产物、历史只记基本信息并标注**已终止**）；每次运行的**产物**汇总为卡片（可在**访达中显示**）；支持**运行历史**与**触发器**（定时 / 目录变化）；完成后**系统通知**（前台仅应用内提示）
@@ -150,7 +150,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
 - **Reasoning**: supports `reasoning` / `reasoning_content`; a reasoning model's thoughts show as a collapsible block (with token count), and each tool change appears inline as an **expandable card** (with red/green diff)
 - **Built-in tools**: web search, page fetch, knowledge-base lookup, calculator, unit conversion, time-zone conversion, **read/write file** (read: text/code, plus text extraction from **PDF / Word / Excel / PPT**; write: plain text, and **generates `.xlsx` / `.docx` / `.pptx` / `.pdf` by extension**), open link/file, run workflow
 - **Skills**: `SKILL.md` instruction packs, auto-invoked or manually picked in the composer; with bundled resources and tool scoping. Ships a **"Web / Report Page"** skill that turns a request into a **self-contained HTML page / illustrated report** (inlined styles and SVG sketches, no external links), saved to the "知言输出" folder and opened in the browser
-- **Agents**: bundle prompt + model + tools + skills; task planning, sub-agent delegation, multi-agent handoff
+- **Agents**: bundle prompt + model + tools + skills; sub-agent delegation and multi-agent handoff
 - **MCP**: connect external MCP servers via local command (stdio) or HTTP endpoint
 - **Guardrails + human-in-the-loop**: input/output rules; per-tool approval policy (auto / ask / deny)
 - **Workflows**: deterministic orchestration in a dedicated **"Workflows" section** — step types include **model / agent / tool / transform / approval / loop / branch**, with **typed inputs** and `{{var}}` references; **agent steps can use tools and skills (individually scoped)**; **streamed** runs; **multiple concurrent runs** (cap 3 by default, configurable, queued beyond); the left list is **collapsible cards** (Built-in / Mine / Run history, headers **pin** on scroll, **per-section search**), and the launch page has a **top bar (name + built-in/mine tag + Run/Stop)**, refined input card, and a **vertical flow timeline**; **running does not navigate away** and a run can be **stopped in place** (stopping keeps no artifacts, history keeps only basic info marked **Terminated**); each run's **artifacts** collect into a card (reveal in **Finder**); **run history** and **triggers** (schedule / folder change); **system notifications** on completion (in-app hints only when foregrounded)
