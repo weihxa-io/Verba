@@ -329,6 +329,7 @@ struct WorkflowLaunchView: View {
                     Label(L("运行"), systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(canRun ? AppTheme.Colors.assistantAccent : AppTheme.Colors.secondaryText)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canRun)
             }
@@ -435,7 +436,7 @@ struct WorkflowLaunchView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Colors.floatingBackground)
+        .background(AppTheme.Colors.messageBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
     }
@@ -629,7 +630,7 @@ struct WorkflowInputField: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .frame(height: 84)
-                .background(AppTheme.Colors.codeBackground)
+                .background(AppTheme.Colors.messageBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
         case .filePath:
@@ -650,7 +651,7 @@ struct WorkflowInputField: View {
             .font(AppTheme.Typography.body)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(AppTheme.Colors.codeBackground)
+            .background(AppTheme.Colors.messageBackground)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
     }
