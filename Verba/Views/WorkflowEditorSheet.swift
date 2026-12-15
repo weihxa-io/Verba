@@ -16,6 +16,8 @@ struct WorkflowEditorSheet: View {
     @State private var steps: [WorkflowStep] = []
     @State private var trigger = WorkflowTrigger()
     @State private var pendingDelete = false
+    @State private var hostWindow: NSWindow?
+    @State private var dragOrigin: NSPoint?
 
     init(existing: Workflow?) {
         self.existing = existing
@@ -40,7 +42,13 @@ struct WorkflowEditorSheet: View {
             Divider()
             footer
         }
-        .frame(width: 700, height: 720)
+        .frame(minWidth: 700, idealWidth: 760, minHeight: 480, idealHeight: 720)
+        .background(EditorWindowAccessor { window in
+            window.styleMask.insert(.resizable)
+            window.minSize = NSSize(width: 700, height: 480)
+            window.maxSize = NSSize(width: 100_000, height: 100_000)
+            hostWindow = window
+        })
         .confirmationDialog(L("删除该工作流？"), isPresented: $pendingDelete, titleVisibility: .visible) {
             Button(L("删除"), role: .destructive) { if let existing { store.remove(existing.id) }; dismiss() }
             Button(L("取消"), role: .cancel) {}
@@ -54,6 +62,16 @@ struct WorkflowEditorSheet: View {
             Spacer()
         }
         .padding(14)
+        .contentShape(Rectangle())
+        .gesture(DragGesture()
+            .onChanged { value in
+                guard let window = hostWindow else { return }
+                if dragOrigin == nil { dragOrigin = window.frame.origin }
+                guard let origin = dragOrigin else { return }
+                window.setFrameOrigin(NSPoint(x: origin.x + value.translation.width,
+                                              y: origin.y - value.translation.height))
+            }
+            .onEnded { _ in dragOrigin = nil })
     }
 
     private var form: some View {
@@ -465,5 +483,18 @@ struct WorkflowStepEditor: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
                 .disabled(!editable)
         }
+    }
+}
+
+/// 拿到编辑器所在窗口，用于开启缩放并设置最小/最大尺寸
+private struct EditorWindowAccessor: NSViewRepresentable {
+    let onWindow: (NSWindow) -> Void
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { if let w = view.window { onWindow(w) } }
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { if let w = nsView.window { onWindow(w) } }
     }
 }

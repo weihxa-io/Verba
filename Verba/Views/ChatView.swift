@@ -103,6 +103,7 @@ struct ChatView: View {
                 .padding(.trailing, AppTheme.Spacing.messageAreaPadding)
                 .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
         }
+        .background(WindowTitleSync(title: toolText("知言", "Verba")))
     }
 
     /// 第一栏：分区菜单（对话 / 工作流）
@@ -232,7 +233,17 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.Colors.messageBackground)
-        .navigationTitle("Verba")
+        .navigationTitle(toolText("知言", "Verba"))
+    }
+}
+
+/// 同步主窗口标题为当前语言下的应用名（窗口标题不随 SwiftUI 本地化自动切换）
+private struct WindowTitleSync: NSViewRepresentable {
+    let title: String
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ nsView: NSView, context: Context) {
+        let t = title
+        DispatchQueue.main.async { nsView.window?.title = t }
     }
 }
 

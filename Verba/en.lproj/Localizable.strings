@@ -1239,3 +1239,9 @@
 "终止这次运行？终止后不保留本次运行的产物。" = "Stop this run? Its artifacts will be discarded.";
 
 "… 已省略 %d 字\n" = "… %d characters omitted\n";
+
+/* ── Workflow 图文计划 preset ── */
+"图文计划" = "Illustrated Plan";
+"联网检索 → 用模型生成自包含 HTML 报告/计划页（内联 SVG 示意图）→ 保存到「知言输出」" = "Web search → generate a self-contained HTML report/plan page (inline SVG diagrams) → save to the \"知言输出\" folder";
+"主题 / 需求" = "Topic / Requirement";
+"生成图文页面" = "Generate illustrated page";
