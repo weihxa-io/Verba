@@ -27,8 +27,11 @@ const KIND_ICON: Record<NodeType, string> = {
   llm: "✦",
   agent: "☺",
   tool: "🔧",
+  knowledge: "📚",
   transform: "⇄",
+  aggregator: "⧉",
   ifElse: "⑂",
+  approval: "✋",
   end: "⏹"
 };
 
@@ -37,13 +40,16 @@ const KIND_LABEL: Record<NodeType, string> = {
   llm: "模型",
   agent: "智能体",
   tool: "工具",
+  knowledge: "知识库",
   transform: "转换",
+  aggregator: "聚合",
   ifElse: "条件",
+  approval: "人工确认",
   end: "结束"
 };
 
 // 可在画布上新增的节点类型（不含 start/end，二者唯一、由模板内置）
-const PALETTE: NodeType[] = ["llm", "agent", "tool", "transform", "ifElse"];
+const PALETTE: NodeType[] = ["llm", "agent", "tool", "knowledge", "transform", "aggregator", "ifElse", "approval"];
 
 const STATUS_COLOR: Record<NodeStatus, string> = {
   pending: "#9aa0a6",
@@ -70,7 +76,15 @@ function VerbaNode({ data, selected }: NodeProps<Node<VerbaData>>) {
         <span className="verba-node-title">{d.title || KIND_LABEL[d.kind] || d.kind}</span>
       </div>
       <div className="verba-node-sub" style={{ color }}>{d.kind}</div>
-      <Handle type="source" position={Position.Bottom} />
+      {d.kind === "ifElse" ? (
+        <>
+          <Handle type="source" id="true" position={Position.Bottom} style={{ left: "30%" }} />
+          <Handle type="source" id="false" position={Position.Bottom} style={{ left: "70%" }} />
+          <div className="verba-branch-labels"><span>是</span><span>否</span></div>
+        </>
+      ) : (
+        <Handle type="source" position={Position.Bottom} />
+      )}
     </div>
   );
 }
@@ -162,8 +176,12 @@ function Canvas() {
 
   const onConnect = useCallback(
     (conn: Connection) => {
+      const branch = conn.sourceHandle === "true" || conn.sourceHandle === "false" ? conn.sourceHandle : null;
       setEdges((es) => {
-        const next = addEdge({ ...conn, id: `e-${conn.source}-${conn.target}-${Date.now()}` }, es);
+        const next = addEdge(
+          { ...conn, id: `e-${conn.source}-${conn.target}-${Date.now()}`, label: branch ?? undefined },
+          es
+        );
         emitGraph(nodesRef.current, next);
         return next;
       });

@@ -65,6 +65,14 @@ struct WorkflowGraphDetail: View {
         .background(AppTheme.Colors.messageBackground)
         .sheet(isPresented: $showInputs) { inputsSheet }
         .sheet(isPresented: $showSettings) { settingsSheet }
+        .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
+            Button(L("继续")) { runner.respondApproval(true) }
+            Button(L("取消"), role: .cancel) { runner.respondApproval(false) }
+        }
+    }
+
+    private var approvalBinding: Binding<Bool> {
+        Binding(get: { runner.pendingApproval != nil }, set: { _ in })
     }
 
     private var topBar: some View {

@@ -27,10 +27,31 @@ struct WorkflowNodeInspector: View {
 
                 Divider()
                 kindFields
+                iterateSection
             }
             .padding(14)
         }
         .background(AppTheme.Colors.floatingBackground)
+    }
+
+    @ViewBuilder
+    private var iterateSection: some View {
+        if [WorkflowNodeType.llm, .agent, .tool, .knowledge, .transform].contains(node.type) {
+            Divider()
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(L("对列表逐项执行"), isOn: Binding(
+                    get: { node.iterates }, set: { node.iterates = $0; onChanged(node) }
+                ))
+                if node.iterates {
+                    editor(L("列表表达式（按行/逗号分项，如 {{items}}）"), text: $node.config.itemsExpression)
+                    HStack(spacing: 6) {
+                        Text(L("项变量名")).font(AppTheme.Typography.small)
+                        TextField("item", text: $node.config.itemVar).textFieldStyle(.roundedBorder).frame(width: 110)
+                            .onChange(of: node.config.itemVar) { _ in onChanged(node) }
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -66,8 +87,17 @@ struct WorkflowNodeInspector: View {
             editor(L("参数（JSON，含占位符）"), text: $node.config.toolArguments)
         case .transform:
             editor(L("模板（{{变量}} 拼接）"), text: $node.config.template)
+        case .knowledge:
+            editor(L("检索内容（支持 {{变量}}，默认取上一步输出）"), text: $node.config.prompt)
+        case .aggregator:
+            Text(L("把上游各节点输出合并为一段文本。")).font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+        case .approval:
+            editor(L("确认提示（支持 {{变量}}）"), text: $node.config.message)
         case .ifElse:
             editor(L("条件（如 {{var}} contains 紧急 / {{var}} == yes）"), text: $node.config.condition)
+            Text(L("从节点底部「是 / 否」两个出口分别连线。")).font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
         }
     }
 

@@ -5,8 +5,11 @@ export type NodeType =
   | "llm"
   | "agent"
   | "tool"
+  | "knowledge"
   | "transform"
+  | "aggregator"
   | "ifElse"
+  | "approval"
   | "end";
 
 export type NodeStatus =

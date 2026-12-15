@@ -122,8 +122,8 @@ extension WorkflowGraph {
         case .agent: return .agent
         case .tool: return .tool
         case .transform: return .transform
-        case .approval: return .transform   // P2 增加 approval 节点
-        case .loop: return .transform       // P2 增加 iteration 节点
+        case .approval: return .approval
+        case .loop: return .transform       // 逐项执行后续以节点开关表达
         case .branch: return .ifElse
         }
     }

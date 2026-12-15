@@ -15,6 +15,7 @@ final class GraphRunner: ObservableObject {
 
     let runID = UUID()
     private var task: Task<Void, Never>?
+    private var branchDecision: [String: String] = [:]
 
     /// 启动执行。onStatus 在节点状态变化时回调（供画布着色）。
     func start(_ graph: WorkflowGraph, inputs: [String: String],
@@ -42,6 +43,8 @@ final class GraphRunner: ObservableObject {
         task?.cancel()
         task = nil
         isRunning = false
+        if let c = approvalContinuation { approvalContinuation = nil; c.resume(returning: false) }
+        pendingApproval = nil
     }
 
     // MARK: - 调度
@@ -68,44 +71,48 @@ final class GraphRunner: ObservableObject {
 
         var remaining = graph.nodes.count
         var guardCounter = 0
+        var deadEdges = Set<String>()
+        branchDecision = [:]
+
         while done.count < graph.nodes.count {
             try Task.checkCancellation()
             guardCounter += 1
-            if guardCounter > graph.nodes.count * 4 { throw WorkflowError.graphStuck }
+            if guardCounter > graph.nodes.count * 8 { throw WorkflowError.graphStuck }
 
-            // 就绪：所有入边源已完成（或跳过/失败）
-            let ready = graph.nodes.filter { node in
-                !done.contains(node.id) &&
-                (incoming[node.id] ?? []).allSatisfy { done.contains($0.source) }
-            }
-            if ready.isEmpty { break }
-
-            // 上游有失败/跳过 → 本节点跳过
             var toRun: [GraphNode] = []
-            for node in ready {
-                let bad = (incoming[node.id] ?? []).contains { e in
-                    let s = nodeStatus[e.source]
-                    return s == .failed || s == .skipped
-                }
-                if bad {
-                    setStatus(node.id, .skipped, onStatus)
-                    done.insert(node.id)
-                    remaining -= 1
-                } else {
+            var newlyDone: [String] = []
+            for node in graph.nodes where !done.contains(node.id) {
+                let inc = incoming[node.id] ?? []
+                let alive = inc.filter { !deadEdges.contains($0.id) }
+                if inc.isEmpty {
                     toRun.append(node)
+                } else if alive.isEmpty {
+                    setStatus(node.id, .skipped, onStatus)     // 入边全被剪除（未走的分支）
+                    newlyDone.append(node.id)
+                } else if alive.allSatisfy({ done.contains($0.source) }) {
+                    if alive.contains(where: { nodeStatus[$0.source] == .failed }) {
+                        setStatus(node.id, .skipped, onStatus)
+                        newlyDone.append(node.id)
+                    } else {
+                        toRun.append(node)
+                    }
                 }
             }
-            if toRun.isEmpty { continue }
+            for id in newlyDone { done.insert(id); remaining -= 1 }
+            if toRun.isEmpty { if newlyDone.isEmpty { break }; continue }
 
             // 并行执行就绪节点
             let varsForWave = vars
+            let valuesForWave = values
             try await withThrowingTaskGroup(of: (String, Result<String, Error>).self) { group in
                 for node in toRun {
                     setStatus(node.id, .running, onStatus)
+                    let preds = (incoming[node.id] ?? []).compactMap { valuesForWave[$0.source] }
                     group.addTask { [weak self] in
                         guard let self else { return (node.id, .success("")) }
                         do {
-                            let out = try await self.runNode(node, graph: graph, vars: varsForWave, inputs: inputs)
+                            let out = try await self.runNode(node, graph: graph, vars: varsForWave,
+                                                             inputs: inputs, predecessors: preds)
                             return (node.id, .success(out))
                         } catch {
                             return (node.id, .failure(error))
@@ -118,7 +125,15 @@ final class GraphRunner: ObservableObject {
                     switch result {
                     case .success(let out):
                         values[id] = out
-                        if let n = graph.node(id), !n.outputVar.isEmpty { vars[n.outputVar] = out }
+                        if let n = graph.node(id) {
+                            if !n.outputVar.isEmpty { vars[n.outputVar] = out }
+                            if n.type == .ifElse {
+                                let taken = branchDecision[id] ?? "true"
+                                for e in graph.edges where e.source == id {
+                                    if let b = e.branch, !b.isEmpty, b != taken { deadEdges.insert(e.id) }
+                                }
+                            }
+                        }
                         vars["__prev"] = out
                         setStatus(id, .done, onStatus)
                         finalOutput = out.isEmpty ? finalOutput : out
@@ -134,20 +149,53 @@ final class GraphRunner: ObservableObject {
     // MARK: - 单节点执行
 
     private func runNode(_ node: GraphNode, graph: WorkflowGraph, vars: [String: String],
-                         inputs: [String: String]) async throws -> String {
+                         inputs: [String: String],
+                         predecessors: [String]) async throws -> String {
+        // 逐项执行：对列表每项跑一次本节点动作，输出拼接
+        if node.iterates, !node.config.itemsExpression.isEmpty,
+           [WorkflowNodeType.llm, .agent, .tool, .knowledge, .transform].contains(node.type) {
+            let items = render(node.config.itemsExpression, vars: vars)
+                .split(whereSeparator: { $0 == "\n" || $0 == "," })
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            let itemVar = node.config.itemVar.isEmpty ? "item" : node.config.itemVar
+            var outs: [String] = []
+            for (i, item) in items.enumerated() {
+                try Task.checkCancellation()
+                var v = vars
+                v[itemVar] = item
+                v["index"] = String(i + 1)
+                outs.append(try await coreAction(node, graph: graph, vars: v, inputs: inputs, predecessors: predecessors))
+            }
+            return outs.joined(separator: "\n\n")
+        }
+        return try await coreAction(node, graph: graph, vars: vars, inputs: inputs, predecessors: predecessors)
+    }
+
+    private func coreAction(_ node: GraphNode, graph: WorkflowGraph, vars: [String: String],
+                            inputs: [String: String], predecessors: [String]) async throws -> String {
         switch node.type {
         case .start, .end:
             return ""
         case .transform:
             let tpl = node.config.template.isEmpty ? node.config.prompt : node.config.template
             return render(tpl, vars: vars)
+        case .aggregator:
+            return predecessors.filter { !$0.isEmpty }.joined(separator: "\n\n")
         case .tool:
             return try await runTool(node, vars: vars)
+        case .knowledge:
+            let query = render(node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt, vars: vars)
+            return await runBuiltin("search_knowledge", args: ["query": query])
+        case .approval:
+            let msg = node.config.message.isEmpty ? L("继续执行？") : render(node.config.message, vars: vars)
+            let ok = await requestApproval(msg)
+            if !ok { throw CancellationError() }
+            return ""
         case .llm:
             let (baseURL, key, model) = try resolveModel(node, graph: graph)
             let raw = node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt
             let prompt = render(raw, vars: vars)
-            var messages: [Message] = [Message(role: .user, content: prompt.isEmpty ? firstInput(inputs) : prompt)]
+            let messages: [Message] = [Message(role: .user, content: prompt.isEmpty ? firstInput(inputs) : prompt)]
             return try await streamComplete(baseURL: baseURL, key: key, model: model, messages: messages, tools: nil, nodeID: node.id)
         case .agent:
             let (baseURL, key, model) = try resolveModel(node, graph: graph)
@@ -156,20 +204,69 @@ final class GraphRunner: ObservableObject {
             return try await runAgent(node, graph: graph, baseURL: baseURL, key: key, model: model,
                                       prompt: prompt.isEmpty ? firstInput(inputs) : prompt)
         case .ifElse:
-            // P0：直通（分支语义在 P1+ 落地）
+            branchDecision[node.id] = evalCondition(node.config.condition, vars: vars) ? "true" : "false"
             return ""
         }
     }
 
-    private func runTool(_ node: GraphNode, vars: [String: String]) async throws -> String {
-        guard BuiltinToolRegistry.tool(named: node.config.toolName) != nil else {
-            throw WorkflowError.toolMissing(node.config.toolName)
+    /// 简单条件求值（contains / == / != / 真值）
+    private func evalCondition(_ condition: String, vars: [String: String]) -> Bool {
+        let rendered = render(condition, vars: vars).trimmingCharacters(in: .whitespacesAndNewlines)
+        if let range = rendered.range(of: " contains ") {
+            let l = String(rendered[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let r = String(rendered[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+            return l.localizedCaseInsensitiveContains(r)
         }
+        if let range = rendered.range(of: "==") {
+            let l = String(rendered[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let r = String(rendered[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+            return l == r
+        }
+        if let range = rendered.range(of: "!=") {
+            let l = String(rendered[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let r = String(rendered[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+            return l != r
+        }
+        let low = rendered.lowercased()
+        return !(rendered.isEmpty || low == "false" || low == "0" || low == "no" || low == "否")
+    }
+
+    private func toolContext() -> ToolContext {
+        ToolContext(workspaceRoot: nil, runID: runID,
+                    allowWrite: WorkspaceStore.shared.allowWrite, allowShell: WorkspaceStore.shared.allowShell)
+    }
+
+    private func runTool(_ node: GraphNode, vars: [String: String]) async throws -> String {
+        let name = node.config.toolName
+        guard !name.isEmpty else { return "" }
         let args = render(node.config.toolArguments, vars: vars)
-        let ctx = ToolContext(workspaceRoot: workspaceURL(node, graph: nil), runID: runID,
-                              allowWrite: WorkspaceStore.shared.allowWrite, allowShell: WorkspaceStore.shared.allowShell)
-        let call = ToolCall(id: UUID().uuidString, name: node.config.toolName, arguments: args)
-        return await BuiltinToolRegistry.execute(call, report: { _ in }, contextLimit: 8000, context: ctx)
+        let call = ToolCall(id: UUID().uuidString, name: name, arguments: args)
+        return await ToolInvoker.execute(call, context: toolContext(), report: { _ in }, contextLimit: 8000)
+    }
+
+    private func runBuiltin(_ name: String, args: [String: String]) async -> String {
+        let json = (try? JSONSerialization.data(withJSONObject: args)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let call = ToolCall(id: UUID().uuidString, name: name, arguments: json)
+        return await ToolInvoker.execute(call, context: toolContext(), report: { _ in }, contextLimit: 8000)
+    }
+
+    // MARK: 人工确认
+
+    @Published var pendingApproval: String?
+    private var approvalContinuation: CheckedContinuation<Bool, Never>?
+
+    func respondApproval(_ ok: Bool) {
+        guard let c = approvalContinuation else { return }
+        approvalContinuation = nil
+        pendingApproval = nil
+        c.resume(returning: ok)
+    }
+
+    private func requestApproval(_ message: String) async -> Bool {
+        await withCheckedContinuation { c in
+            approvalContinuation = c
+            pendingApproval = message
+        }
     }
 
     private func workspaceURL(_ node: GraphNode, graph: WorkflowGraph?) -> URL? { nil }

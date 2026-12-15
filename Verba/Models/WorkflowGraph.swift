@@ -6,8 +6,11 @@ enum WorkflowNodeType: String, Codable, CaseIterable, Identifiable {
     case llm
     case agent
     case tool
+    case knowledge
     case transform
+    case aggregator
     case ifElse
+    case approval
     case end
 
     var id: String { rawValue }
@@ -18,8 +21,11 @@ enum WorkflowNodeType: String, Codable, CaseIterable, Identifiable {
         case .llm: return L("模型")
         case .agent: return L("智能体")
         case .tool: return L("工具")
+        case .knowledge: return L("知识库")
         case .transform: return L("转换")
+        case .aggregator: return L("聚合")
         case .ifElse: return L("条件")
+        case .approval: return L("人工确认")
         case .end: return L("结束")
         }
     }
@@ -30,11 +36,17 @@ enum WorkflowNodeType: String, Codable, CaseIterable, Identifiable {
         case .llm: return "text.bubble"
         case .agent: return "person.crop.circle"
         case .tool: return "wrench.and.screwdriver"
+        case .knowledge: return "books.vertical"
         case .transform: return "arrow.triangle.2.circlepath"
+        case .aggregator: return "arrow.triangle.merge"
         case .ifElse: return "arrow.triangle.branch"
+        case .approval: return "hand.raised"
         case .end: return "stop.circle"
         }
     }
+
+    /// 是否需要模型
+    var needsModel: Bool { self == .llm || self == .agent }
 }
 
 /// 节点在图上的坐标
@@ -57,17 +69,19 @@ struct GraphNode: Identifiable, Codable, Equatable {
     var toolIDs: [String]?
     /// 仅 .agent：限定技能（nil=不限制）
     var skillIDs: [String]?
+    /// 是否对本节点「逐项执行」（配合 config.itemsExpression / itemVar）
+    var iterates: Bool
 
     init(id: String = UUID().uuidString, type: WorkflowNodeType = .llm, title: String = "",
          position: GraphPoint = GraphPoint(), outputVar: String = "", config: StepConfig = StepConfig(),
-         toolIDs: [String]? = nil, skillIDs: [String]? = nil) {
+         toolIDs: [String]? = nil, skillIDs: [String]? = nil, iterates: Bool = false) {
         self.id = id; self.type = type; self.title = title
         self.position = position; self.outputVar = outputVar; self.config = config
-        self.toolIDs = toolIDs; self.skillIDs = skillIDs
+        self.toolIDs = toolIDs; self.skillIDs = skillIDs; self.iterates = iterates
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, type, title, position, outputVar, config, toolIDs, skillIDs
+        case id, type, title, position, outputVar, config, toolIDs, skillIDs, iterates
     }
 
     init(from decoder: Decoder) throws {
@@ -80,6 +94,7 @@ struct GraphNode: Identifiable, Codable, Equatable {
         config = try c.decodeIfPresent(StepConfig.self, forKey: .config) ?? StepConfig()
         toolIDs = try c.decodeIfPresent([String].self, forKey: .toolIDs)
         skillIDs = try c.decodeIfPresent([String].self, forKey: .skillIDs)
+        iterates = try c.decodeIfPresent(Bool.self, forKey: .iterates) ?? false
     }
 }
 
