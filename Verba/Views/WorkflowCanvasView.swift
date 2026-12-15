@@ -44,6 +44,10 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         send("load.graph", graph.canvasPayload())
     }
 
+    func sendStrings(_ map: [String: String]) {
+        send("load.strings", map)
+    }
+
     func sendStatus(_ nodeID: String, _ status: GraphRunStatus) {
         send("run.status", ["nodeId": nodeID, "status": status.rawValue])
     }

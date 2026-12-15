@@ -4,6 +4,7 @@ import {
   ReactFlowProvider,
   Background,
   Controls,
+  MiniMap,
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
@@ -65,28 +66,33 @@ type VerbaData = {
   status: NodeStatus;
 };
 
-function VerbaNode({ data, selected }: NodeProps<Node<VerbaData>>) {
-  const d = data as VerbaData;
-  const color = STATUS_COLOR[d.status] ?? STATUS_COLOR.pending;
-  return (
-    <div className={"verba-node" + (selected ? " selected" : "")} style={{ width: NODE_W, borderColor: color }}>
-      <Handle type="target" position={Position.Top} />
-      <div className="verba-node-head">
-        <span className="verba-node-icon">{KIND_ICON[d.kind] ?? "•"}</span>
-        <span className="verba-node-title">{d.title || KIND_LABEL[d.kind] || d.kind}</span>
+function makeVerbaNode(labels: Record<string, string>) {
+  return function VerbaNode({ data, selected }: NodeProps<Node<VerbaData>>) {
+    const d = data as VerbaData;
+    const color = STATUS_COLOR[d.status] ?? STATUS_COLOR.pending;
+    return (
+      <div className={"verba-node" + (selected ? " selected" : "")} style={{ width: NODE_W, borderColor: color }}>
+        <Handle type="target" position={Position.Top} />
+        <div className="verba-node-head">
+          <span className="verba-node-icon">{KIND_ICON[d.kind] ?? "•"}</span>
+          <span className="verba-node-title">{d.title || labels[`node.${d.kind}`] || KIND_LABEL[d.kind] || d.kind}</span>
+        </div>
+        <div className="verba-node-sub" style={{ color }}>{labels[`node.${d.kind}`] || d.kind}</div>
+        {d.kind === "ifElse" ? (
+          <>
+            <Handle type="source" id="true" position={Position.Bottom} style={{ left: "30%" }} />
+            <Handle type="source" id="false" position={Position.Bottom} style={{ left: "70%" }} />
+            <div className="verba-branch-labels">
+              <span>{labels["branch.yes"] ?? "是"}</span>
+              <span>{labels["branch.no"] ?? "否"}</span>
+            </div>
+          </>
+        ) : (
+          <Handle type="source" position={Position.Bottom} />
+        )}
       </div>
-      <div className="verba-node-sub" style={{ color }}>{d.kind}</div>
-      {d.kind === "ifElse" ? (
-        <>
-          <Handle type="source" id="true" position={Position.Bottom} style={{ left: "30%" }} />
-          <Handle type="source" id="false" position={Position.Bottom} style={{ left: "70%" }} />
-          <div className="verba-branch-labels"><span>是</span><span>否</span></div>
-        </>
-      ) : (
-        <Handle type="source" position={Position.Bottom} />
-      )}
-    </div>
-  );
+    );
+  };
 }
 
 function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] } {
@@ -137,6 +143,7 @@ function flowToDef(
 function Canvas() {
   const [nodes, setNodes] = useState<Node<VerbaData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [labels, setLabels] = useState<Record<string, string>>({});
   const metaRef = useRef({ version: 1, id: "", name: "", description: "" });
   const suppressEmit = useRef(false);
   const rf = useReactFlow();
@@ -145,7 +152,7 @@ function Canvas() {
   nodesRef.current = nodes;
   edgesRef.current = edges;
 
-  const nodeTypes = useMemo(() => ({ verba: VerbaNode }), []);
+  const nodeTypes = useMemo(() => ({ verba: makeVerbaNode(labels) }), [labels]);
 
   const emitGraph = useCallback((ns: Node<VerbaData>[], es: Edge[]) => {
     if (suppressEmit.current) return;
@@ -260,6 +267,9 @@ function Canvas() {
           );
           break;
         }
+        case "load.strings":
+          setLabels((msg.payload as Record<string, string>) ?? {});
+          break;
         default:
           break;
       }
@@ -271,11 +281,11 @@ function Canvas() {
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <div className="verba-palette">
-        <div className="verba-palette-title">添加节点</div>
+        <div className="verba-palette-title">{labels["palette.add"] ?? "添加节点"}</div>
         {PALETTE.map((k) => (
           <button key={k} className="verba-palette-btn" onClick={() => addNode(k)}>
             <span className="verba-palette-icon">{KIND_ICON[k]}</span>
-            <span>{KIND_LABEL[k]}</span>
+            <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
           </button>
         ))}
       </div>
@@ -293,6 +303,7 @@ function Canvas() {
       >
         <Background />
         <Controls />
+        <MiniMap pannable zoomable />
       </ReactFlow>
     </div>
   );

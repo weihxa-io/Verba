@@ -1245,3 +1245,26 @@
 "联网检索 → 用模型生成自包含 HTML 报告/计划页（内联 SVG 示意图）→ 保存到「知言输出」" = "Web search → generate a self-contained HTML report/plan page (inline SVG diagrams) → save to the \"知言输出\" folder";
 "主题 / 需求" = "Topic / Requirement";
 "生成图文页面" = "Generate illustrated page";
+
+/* ── Workflow graph canvas ── */
+"添加节点" = "Add node";
+"是" = "Yes";
+"否" = "No";
+"对列表逐项执行" = "Run once per item";
+"列表表达式（按行/逗号分项，如 {{items}}）" = "List expression (one per line / comma-separated, e.g. {{items}})";
+"项变量名" = "Item variable";
+"检索内容（支持 {{变量}}，默认取上一步输出）" = "Query (supports {{var}}, defaults to previous output)";
+"把上游各节点输出合并为一段文本。" = "Merge upstream node outputs into one text.";
+"确认提示（支持 {{变量}}）" = "Confirmation message (supports {{var}})";
+"从节点底部「是 / 否」两个出口分别连线。" = "Connect from the node's two bottom ports (Yes / No).";
+"工作流设置" = "Workflow settings";
+"添加参数" = "Add parameter";
+"运行输入" = "Run inputs";
+"还没有自定义工作流" = "No custom workflows yet";
+"选择或新建一个工作流" = "Select or create a workflow";
+"知识库" = "Knowledge";
+"聚合" = "Aggregate";
+"人工确认" = "Approval";
+"设置" = "Settings";
+
+"选择一条记录查看详情" = "Select a record to view details";

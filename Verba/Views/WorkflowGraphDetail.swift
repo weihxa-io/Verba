@@ -9,7 +9,10 @@ struct WorkflowGraphDetail: View {
     @State private var graph: WorkflowGraph?
     @State private var selectedNodeID: String?
     @StateObject private var controller = WorkflowCanvasController()
-    @StateObject private var runner = GraphRunner()
+    @State private var runnerTick = 0
+    @Environment(\.openWindow) private var openWindow
+
+    private var runner: GraphRunner { GraphRunCenter.shared.runner(for: graphID ?? "_") }
 
     @State private var didLoad = false
     @State private var showInputs = false
@@ -17,6 +20,7 @@ struct WorkflowGraphDetail: View {
     @State private var runInputs: [String: String] = [:]
 
     @ObservedObject private var models = ModelsStore.shared
+    @ObservedObject private var appLanguage = AppLanguage.shared
 
     var body: some View {
         Group {
@@ -30,10 +34,21 @@ struct WorkflowGraphDetail: View {
         .onChange(of: graphID) { _ in loadGraph() }
         .onChange(of: controller.isReady) { ready in
             if ready, !didLoad { didLoad = true; pushGraph() }
+            if ready { controller.sendStrings(canvasStrings()) }
+        }
+        .onChange(of: appLanguage.resolvedCode) { _ in
+            controller.sendStrings(canvasStrings())
         }
         .onChange(of: runner.isRunning) { running in
             if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
         }
+        .onReceive(runner.objectWillChange) { _ in runnerTick &+= 1 }
+    }
+
+    private func canvasStrings() -> [String: String] {
+        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否")]
+        for t in WorkflowNodeType.allCases { m["node.\(t.rawValue)"] = t.displayName }
+        return m
     }
 
     // MARK: 内容
@@ -90,6 +105,9 @@ struct WorkflowGraphDetail: View {
                 Button { prepareRun() } label: { Label(L("运行"), systemImage: "play.fill") }
                     .buttonStyle(.borderedProminent)
             }
+            Button { if let id = graphID { openWindow(id: "workflow-history", value: id) } } label: {
+                Image(systemName: "clock.arrow.circlepath")
+            }.buttonStyle(.borderless).help(L("运行历史"))
             Button { showSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(.borderless).help(L("设置"))
         }

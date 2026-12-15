@@ -108,5 +108,11 @@ struct VerbaApp: App {
                 .environment(\.locale, appLanguage.resolvedLocale)
         }
         .defaultSize(width: 820, height: 640)
+
+        WindowGroup(L("运行历史"), id: "workflow-history", for: String.self) { $graphID in
+            WorkflowHistoryWindow(graphID: graphID ?? "")
+                .environment(\.locale, appLanguage.resolvedLocale)
+        }
+        .defaultSize(width: 820, height: 560)
     }
 }

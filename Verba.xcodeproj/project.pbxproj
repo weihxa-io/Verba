@@ -52,6 +52,8 @@
 		FE0DEAA130B997BB006A44E8 /* WorkflowCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */; };
 		FE0DEAA130B997BB006A44F2 /* WorkflowGraphDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44F1 /* WorkflowGraphDetail.swift */; };
 		FE0DEAA130B997BB006A44F4 /* WorkflowNodeInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */; };
+		FE0DEAA130B997BB006A4502 /* GraphRunCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4501 /* GraphRunCenter.swift */; };
+		FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */; };
 		ED0DE77030B997BB006A44DB /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77130B997BB006A44DB /* Skill.swift */; };
 		ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77330B997BB006A44DB /* SkillStore.swift */; };
 		ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */; };
@@ -232,6 +234,8 @@
 		FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowCanvasView.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A44F1 /* WorkflowGraphDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowGraphDetail.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowNodeInspector.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A4501 /* GraphRunCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphRunCenter.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowHistoryWindow.swift; sourceTree = "<group>"; };
 		ED0DE77130B997BB006A44DB /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
 		ED0DE77330B997BB006A44DB /* SkillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillStore.swift; sourceTree = "<group>"; };
 		ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillFrontmatter.swift; sourceTree = "<group>"; };
@@ -324,6 +328,7 @@
 				ED0DE7F830B997BB006A44DB /* WorkflowRunController.swift */,
 				FE0DEAA130B997BB006A44E3 /* GraphStore.swift */,
 				FE0DEAA130B997BB006A44E5 /* GraphRunner.swift */,
+				FE0DEAA130B997BB006A4501 /* GraphRunCenter.swift */,
 			);
 			path = Workflow;
 			sourceTree = "<group>";
@@ -657,6 +662,7 @@
 				FE0DEAA130B997BB006A44E7 /* WorkflowCanvasView.swift */,
 				FE0DEAA130B997BB006A44F1 /* WorkflowGraphDetail.swift */,
 				FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */,
+				FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */,
 				ED0DE7FE30B997BB006A44DB /* WorkflowSidebar.swift */,
 				ED0DE7C530B997BB006A44DB /* RAGView.swift */,
 				ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */,
@@ -886,6 +892,8 @@
 				FE0DEAA130B997BB006A44E8 /* WorkflowCanvasView.swift in Sources */,
 				FE0DEAA130B997BB006A44F2 /* WorkflowGraphDetail.swift in Sources */,
 				FE0DEAA130B997BB006A44F4 /* WorkflowNodeInspector.swift in Sources */,
+				FE0DEAA130B997BB006A4502 /* GraphRunCenter.swift in Sources */,
+				FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */,
 				ED0DE77030B997BB006A44DB /* Skill.swift in Sources */,
 				ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */,
 				ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */,

@@ -16,6 +16,8 @@ final class GraphRunner: ObservableObject {
     let runID = UUID()
     private var task: Task<Void, Never>?
     private var branchDecision: [String: String] = [:]
+    private(set) var wasCancelled = false
+    private(set) var nodeOutputs: [String: String] = [:]
 
     /// 启动执行。onStatus 在节点状态变化时回调（供画布着色）。
     func start(_ graph: WorkflowGraph, inputs: [String: String],
@@ -23,6 +25,8 @@ final class GraphRunner: ObservableObject {
         guard !isRunning else { return }
         errorMessage = nil
         finalOutput = ""
+        wasCancelled = false
+        nodeOutputs = [:]
         nodeStatus = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, GraphRunStatus.pending) })
         isRunning = true
         task = Task { [weak self] in
@@ -36,10 +40,30 @@ final class GraphRunner: ObservableObject {
             }
             self.isRunning = false
             self.task = nil
+            self.finish(graph: graph, inputs: inputs)
+        }
+    }
+
+    private func finish(graph: WorkflowGraph, inputs: [String: String]) {
+        let steps = graph.nodes.map { n in
+            WorkflowRunRecord.StepRecord(
+                title: n.title.isEmpty ? n.type.displayName : n.title,
+                status: nodeStatus[n.id]?.rawValue ?? "pending",
+                output: nodeOutputs[n.id], depth: 0)
+        }
+        let status = wasCancelled ? "cancelled" : (errorMessage == nil ? "done" : "error")
+        WorkflowRunStore.shared.recordGraph(graphID: graph.id, name: graph.name, inputs: inputs,
+                                            steps: steps, finalOutput: finalOutput, status: status,
+                                            artifacts: ArtifactStore.shared.artifacts(for: runID))
+        if wasCancelled { ArtifactStore.shared.discard(runID) }
+        if !wasCancelled {
+            NotificationService.shared.notifyWorkflowFinished(name: graph.name, runID: runID,
+                                                             failed: errorMessage != nil, preview: finalOutput)
         }
     }
 
     func cancel() {
+        wasCancelled = true
         task?.cancel()
         task = nil
         isRunning = false
@@ -53,6 +77,10 @@ final class GraphRunner: ObservableObject {
                            _ onStatus: @escaping (String, GraphRunStatus) -> Void) {
         nodeStatus[id] = status
         onStatus(id, status)
+    }
+
+    private func recordNodeOutput(_ id: String, _ out: String) {
+        nodeOutputs[id] = out
     }
 
     private func execute(_ graph: WorkflowGraph, inputs: [String: String],
@@ -125,6 +153,7 @@ final class GraphRunner: ObservableObject {
                     switch result {
                     case .success(let out):
                         values[id] = out
+                        self.recordNodeOutput(id, out)
                         if let n = graph.node(id) {
                             if !n.outputVar.isEmpty { vars[n.outputVar] = out }
                             if n.type == .ifElse {

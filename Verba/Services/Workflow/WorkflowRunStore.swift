@@ -76,6 +76,27 @@ final class WorkflowRunStore: ObservableObject {
         persist(record)
     }
 
+    /// 记录一次图式工作流运行（P4）
+    func recordGraph(graphID: String, name: String, inputs: [String: String],
+                     steps: [WorkflowRunRecord.StepRecord], finalOutput: String,
+                     status: String, artifacts: [WorkflowArtifact]) {
+        let wfid = UUID(uuidString: graphID) ?? UUID()
+        let inputSummary = inputs.map { "\($0.key)：\($0.value)" }.sorted().joined(separator: "\n")
+        let now = Date()
+        let record = WorkflowRunRecord(id: UUID(), workflowID: wfid, name: name,
+                                       startedAt: now, finishedAt: now, status: status,
+                                       inputSummary: inputSummary, finalOutput: finalOutput,
+                                       steps: steps, artifacts: artifacts)
+        records.insert(record, at: 0)
+        if records.count > keep { records = Array(records.prefix(keep)) }
+        persist(record)
+    }
+
+    func records(forGraph graphID: String) -> [WorkflowRunRecord] {
+        guard let id = UUID(uuidString: graphID) else { return [] }
+        return records.filter { $0.workflowID == id }.sorted { $0.finishedAt > $1.finishedAt }
+    }
+
     /// 记录一次被终止的运行：只保留基本信息与状态，无产物、无最终输出。
     func recordCancelled(workflow: Workflow, inputs: [String: String], steps: [WorkflowRun.StepState]) {
         let now = Date()
