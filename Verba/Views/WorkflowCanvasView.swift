@@ -60,10 +60,22 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         send("select.node", ["nodeId": id])
     }
 
+    /// 更新某节点在画布上的标题/类型（检查器改名时用）
+    func nodeUpdate(_ id: String, title: String?, type: WorkflowNodeType?) {
+        var payload: [String: Any] = ["nodeId": id]
+        if let title { payload["title"] = title }
+        if let type { payload["type"] = type.rawValue }
+        sendObject("node.update", payload)
+    }
+
     private func send(_ type: String, _ payload: Encodable) {
         let payloadObject = (try? JSONEncoder().encode(payload))
             .flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [:]
-        let body: [String: Any] = ["type": type, "payload": payloadObject]
+        sendObject(type, payloadObject as? [String: Any] ?? [:])
+    }
+
+    private func sendObject(_ type: String, _ payload: [String: Any]) {
+        let body: [String: Any] = ["type": type, "payload": payload]
         guard let data = try? JSONSerialization.data(withJSONObject: body),
               let json = String(data: data, encoding: .utf8) else { return }
         let literal = Self.jsStringLiteral(json)
@@ -122,53 +134,3 @@ struct WorkflowCanvasView: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 
-/// P0 演示/验证视图：加载内置图 → 画布渲染 → 运行 → 状态回传着色。
-/// （P1 会替换为正式的工作流分区画布，本视图届时移除。）
-struct WorkflowCanvasDemoView: View {
-    @StateObject private var controller = WorkflowCanvasController()
-    @StateObject private var runner = GraphRunner()
-    @State private var graph: WorkflowGraph = GraphStore.builtin.first ?? WorkflowGraph(name: L("空工作流"))
-    @State private var didLoad = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .foregroundStyle(AppTheme.Colors.assistantAccent)
-                Text(graph.name).font(.headline)
-                Text("P0 预览").font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                Spacer()
-                if runner.isRunning {
-                    Button(L("停止")) { runner.cancel() }
-                } else {
-                    Button(L("运行")) { run() }.buttonStyle(.borderedProminent)
-                }
-            }
-            .padding(12)
-            Divider()
-            WorkflowCanvasView(controller: controller)
-            if !runner.finalOutput.isEmpty {
-                Divider()
-                ScrollView {
-                    Text(runner.finalOutput).font(AppTheme.Typography.small).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                }
-                .frame(height: 140)
-            }
-        }
-        .background(AppTheme.Colors.messageBackground)
-        .onChange(of: controller.isReady) { ready in
-            if ready, !didLoad { didLoad = true; controller.sendGraph(graph) }
-        }
-        .onChange(of: runner.isRunning) { running in
-            if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
-        }
-    }
-
-    private func run() {
-        controller.sendRunReset()
-        runner.start(graph, inputs: [:]) { id, status in
-            controller.sendStatus(id, status)
-        }
-    }
-}

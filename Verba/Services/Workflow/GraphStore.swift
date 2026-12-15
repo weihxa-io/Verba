@@ -75,6 +75,9 @@ final class GraphStore: ObservableObject {
 }
 
 extension WorkflowGraph {
+    /// 是否为内置模板
+    var isBuiltinGraph: Bool { WorkflowPresets.builtin.contains { $0.id.uuidString == id } }
+
     /// 旧「扁平树」工作流 → 图（P0：线性排布；容器子步骤随后平铺）
     static func fromLegacy(_ wf: Workflow) -> WorkflowGraph {
         var nodes: [GraphNode] = []
@@ -92,7 +95,8 @@ extension WorkflowGraph {
                 nodes.append(GraphNode(id: nid, type: t,
                                        title: s.title.isEmpty ? s.kind.displayName : s.title,
                                        position: GraphPoint(x: 0, y: y),
-                                       outputVar: s.outputVar, config: s.config))
+                                       outputVar: s.outputVar, config: s.config,
+                                       toolIDs: s.toolIDs, skillIDs: s.skillIDs))
                 edges.append(GraphEdge(id: "e-\(prev)-\(nid)", source: prev, target: nid,
                                        branch: s.branch == 1 ? "else" : nil))
                 prev = nid; y += 130

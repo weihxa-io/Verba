@@ -7,9 +7,8 @@ struct ChatView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var appLanguage = AppLanguage.shared
     @ObservedObject private var nav = AppNavigation.shared
-    /// 工作流分区状态
-    @State private var wfSelection: WorkflowSelection?
-    @State private var wfShowHistory = false
+    /// 工作流分区状态：当前选中的图 id
+    @State private var wfGraphID: String?
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -88,7 +87,6 @@ struct ChatView: View {
         } message: { prompt in
             Text(prompt.message)
         }
-        .sheet(isPresented: $wfShowHistory) { WorkflowHistoryView() }
         .onAppear { consumePendingWorkflow() }
         .onChange(of: nav.pendingWorkflowID) { _ in consumePendingWorkflow() }
         .onChange(of: nav.pendingRunID) { _ in consumePendingWorkflow() }
@@ -120,10 +118,10 @@ struct ChatView: View {
         case .chat:
             ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
         case .workflow:
-            WorkflowSidebar(selection: $wfSelection,
-                            onEdit: { WorkflowEditorWindowController.shared.open(existing: $0) },
-                            onNew: { WorkflowEditorWindowController.shared.open(existing: nil) },
-                            onHistory: { wfShowHistory = true })
+            WorkflowSidebar(selection: $wfGraphID,
+                            onNew: { newGraph() },
+                            onDuplicate: { duplicate($0) },
+                            onDelete: { GraphStore.shared.remove($0.id) })
         }
     }
 
@@ -134,23 +132,36 @@ struct ChatView: View {
         case .chat:
             detailContent
         case .workflow:
-            WorkflowDetail(selection: wfSelection, preset: nav.pendingPresetInput,
-                           onStart: { wf, inputs in
-                               // 运行后停留在当前页（不跳转），运行状态在第二栏「运行历史」/本页顶栏体现
-                               _ = WorkflowRunController.shared.start(wf, inputs: inputs)
-                           },
-                           onStop: { id in WorkflowRunController.shared.cancel(id) })
+            WorkflowGraphDetail(graphID: wfGraphID)
         }
     }
 
+    private func newGraph() {
+        var g = WorkflowGraph(name: L("新建工作流"))
+        g.nodes = [
+            GraphNode(id: "start", type: .start, title: L("开始"), position: GraphPoint(x: 120, y: 0)),
+            GraphNode(id: "end", type: .end, title: L("结束"), position: GraphPoint(x: 120, y: 200))
+        ]
+        g.edges = [GraphEdge(id: "e-start-end", source: "start", target: "end")]
+        GraphStore.shared.add(g)
+        wfGraphID = g.id
+    }
+
+    private func duplicate(_ src: WorkflowGraph) {
+        var copy = src
+        copy.id = UUID().uuidString
+        copy.name = src.name + L("（副本）")
+        GraphStore.shared.add(copy)
+        wfGraphID = copy.id
+    }
+
     private func consumePendingWorkflow() {
-        if let runID = nav.pendingRunID {
-            wfSelection = .run(runID)
-            nav.pendingRunID = nil
-        } else if let wfID = nav.pendingWorkflowID {
-            wfSelection = .workflow(wfID)
+        if let wfID = nav.pendingWorkflowID {
+            wfGraphID = wfID.uuidString
             nav.pendingWorkflowID = nil
         }
+        // pendingRunID（旧：跳转到运行页）在 P1 暂忽略
+        nav.pendingRunID = nil
     }
 
     private var updateBinding: Binding<Bool> {

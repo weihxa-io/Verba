@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
+  ReactFlowProvider,
   Background,
   Controls,
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
+  useReactFlow,
   Handle,
   Position,
   type Node,
@@ -20,7 +22,6 @@ import type { HostMessage, NodeStatus, NodeType, WorkflowDef } from "./types";
 
 const NODE_W = 200;
 
-// 节点图标（用简单字符占位，P1 再美化）
 const KIND_ICON: Record<NodeType, string> = {
   start: "▶",
   llm: "✦",
@@ -30,6 +31,19 @@ const KIND_ICON: Record<NodeType, string> = {
   ifElse: "⑂",
   end: "⏹"
 };
+
+const KIND_LABEL: Record<NodeType, string> = {
+  start: "开始",
+  llm: "模型",
+  agent: "智能体",
+  tool: "工具",
+  transform: "转换",
+  ifElse: "条件",
+  end: "结束"
+};
+
+// 可在画布上新增的节点类型（不含 start/end，二者唯一、由模板内置）
+const PALETTE: NodeType[] = ["llm", "agent", "tool", "transform", "ifElse"];
 
 const STATUS_COLOR: Record<NodeStatus, string> = {
   pending: "#9aa0a6",
@@ -49,18 +63,13 @@ function VerbaNode({ data, selected }: NodeProps<Node<VerbaData>>) {
   const d = data as VerbaData;
   const color = STATUS_COLOR[d.status] ?? STATUS_COLOR.pending;
   return (
-    <div
-      className={"verba-node" + (selected ? " selected" : "")}
-      style={{ width: NODE_W, borderColor: color }}
-    >
+    <div className={"verba-node" + (selected ? " selected" : "")} style={{ width: NODE_W, borderColor: color }}>
       <Handle type="target" position={Position.Top} />
       <div className="verba-node-head">
         <span className="verba-node-icon">{KIND_ICON[d.kind] ?? "•"}</span>
-        <span className="verba-node-title">{d.title || d.kind}</span>
+        <span className="verba-node-title">{d.title || KIND_LABEL[d.kind] || d.kind}</span>
       </div>
-      <div className="verba-node-sub" style={{ color }}>
-        {d.kind}
-      </div>
+      <div className="verba-node-sub" style={{ color }}>{d.kind}</div>
       <Handle type="source" position={Position.Bottom} />
     </div>
   );
@@ -79,8 +88,7 @@ function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] 
     target: e.target,
     sourceHandle: e.sourceHandle ?? undefined,
     targetHandle: e.targetHandle ?? undefined,
-    label: e.branch ?? undefined,
-    animated: false
+    label: e.branch ?? undefined
   }));
   return { nodes, edges };
 }
@@ -112,60 +120,82 @@ function flowToDef(
   };
 }
 
-export default function App() {
+function Canvas() {
   const [nodes, setNodes] = useState<Node<VerbaData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const metaRef = useRef({ version: 1, id: "", name: "", description: "" });
   const suppressEmit = useRef(false);
+  const rf = useReactFlow();
+  const nodesRef = useRef<Node<VerbaData>[]>([]);
+  const edgesRef = useRef<Edge[]>([]);
+  nodesRef.current = nodes;
+  edgesRef.current = edges;
 
   const nodeTypes = useMemo(() => ({ verba: VerbaNode }), []);
 
-  const emitGraph = useCallback(
-    (ns: Node<VerbaData>[], es: Edge[]) => {
-      if (suppressEmit.current) return;
-      bridge.emit("graph.changed", flowToDef(metaRef.current, ns, es));
-    },
-    []
-  );
+  const emitGraph = useCallback((ns: Node<VerbaData>[], es: Edge[]) => {
+    if (suppressEmit.current) return;
+    bridge.emit("graph.changed", flowToDef(metaRef.current, ns, es));
+  }, []);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<Node<VerbaData>>[]) => {
       setNodes((ns) => {
         const next = applyNodeChanges(changes, ns);
-        emitGraph(next, edges);
+        emitGraph(next, edgesRef.current);
         return next;
       });
     },
-    [edges, emitGraph]
+    [emitGraph]
   );
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange<Edge>[]) => {
       setEdges((es) => {
         const next = applyEdgeChanges(changes, es);
-        emitGraph(nodes, next);
+        emitGraph(nodesRef.current, next);
         return next;
       });
     },
-    [nodes, emitGraph]
+    [emitGraph]
   );
 
   const onConnect = useCallback(
     (conn: Connection) => {
       setEdges((es) => {
         const next = addEdge({ ...conn, id: `e-${conn.source}-${conn.target}-${Date.now()}` }, es);
-        emitGraph(nodes, next);
+        emitGraph(nodesRef.current, next);
         return next;
       });
     },
-    [nodes, emitGraph]
+    [emitGraph]
   );
 
   const onNodeClick = useCallback((_: unknown, node: Node<VerbaData>) => {
     bridge.emit("node.selected", { nodeId: node.id });
   }, []);
 
-  // 处理宿主消息
+  const addNode = useCallback(
+    (kind: NodeType) => {
+      const pos = rf.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 3 });
+      const id = `n-${Date.now()}`;
+      const node: Node<VerbaData> = {
+        id,
+        type: "verba",
+        position: pos,
+        data: { title: KIND_LABEL[kind] ?? kind, kind, status: "pending" },
+        selected: true
+      };
+      setNodes((ns) => {
+        const next = [...ns.map((n) => ({ ...n, selected: false })), node];
+        emitGraph(next, edgesRef.current);
+        return next;
+      });
+      bridge.emit("node.selected", { nodeId: id });
+    },
+    [rf, emitGraph]
+  );
+
   useEffect(() => {
     const handle = (msg: HostMessage) => {
       switch (msg.type) {
@@ -190,9 +220,7 @@ export default function App() {
           break;
         case "run.status": {
           const { nodeId, status } = msg.payload;
-          setNodes((ns) =>
-            ns.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, status } } : n))
-          );
+          setNodes((ns) => ns.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, status } } : n)));
           break;
         }
         case "run.done":
@@ -203,8 +231,17 @@ export default function App() {
           setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === nodeId })));
           break;
         }
-        case "load.theme":
-        case "load.strings":
+        case "node.update": {
+          const { nodeId, title, type } = msg.payload;
+          setNodes((ns) =>
+            ns.map((n) =>
+              n.id === nodeId
+                ? { ...n, data: { ...n.data, title: title ?? n.data.title, kind: (type ?? n.data.kind) } }
+                : n
+            )
+          );
+          break;
+        }
         default:
           break;
       }
@@ -214,7 +251,16 @@ export default function App() {
   }, []);
 
   return (
-    <div style={{ width: "100vw", height: "100vh" }}>
+    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+      <div className="verba-palette">
+        <div className="verba-palette-title">添加节点</div>
+        {PALETTE.map((k) => (
+          <button key={k} className="verba-palette-btn" onClick={() => addNode(k)}>
+            <span className="verba-palette-icon">{KIND_ICON[k]}</span>
+            <span>{KIND_LABEL[k]}</span>
+          </button>
+        ))}
+      </div>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -223,6 +269,7 @@ export default function App() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
+        deleteKeyCode={["Delete", "Backspace"]}
         fitView
         proOptions={{ hideAttribution: true }}
       >
@@ -230,5 +277,13 @@ export default function App() {
         <Controls />
       </ReactFlow>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ReactFlowProvider>
+      <Canvas />
+    </ReactFlowProvider>
   );
 }

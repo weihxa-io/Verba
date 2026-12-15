@@ -42,12 +42,6 @@ struct VerbaApp: App {
                     // 装载工作流触发器（定时 / 目录变化）
                     WorkflowTriggerService.shared.reload()
                 }
-                .task {
-                    // 开发用：VERBA_PREVIEW_CANVAS=1 时启动即打开画布预览窗口
-                    if ProcessInfo.processInfo.environment["VERBA_PREVIEW_CANVAS"] == "1" {
-                        openWindow(id: "graphcanvas")
-                    }
-                }
         }
         .windowStyle(.titleBar)
         .defaultSize(width: 980, height: 640)
@@ -78,7 +72,6 @@ struct VerbaApp: App {
                     AppNavigation.shared.openWorkflow()
                     NSApp.activate(ignoringOtherApps: true)
                 }
-                Button(L("工作流画布（预览）")) { openWindow(id: "graphcanvas") }
                 Button(L("本地知识库…")) { openWindow(id: "manager", value: "rag") }
             }
             CommandGroup(replacing: .help) {
@@ -109,12 +102,6 @@ struct VerbaApp: App {
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 340, height: 520)
-
-        Window(L("工作流画布（预览）"), id: "graphcanvas") {
-            WorkflowCanvasDemoView()
-                .environment(\.locale, appLanguage.resolvedLocale)
-        }
-        .defaultSize(width: 1000, height: 720)
 
         WindowGroup(L("管理"), id: "manager", for: String.self) { $tab in
             ManagerWindow(tab: tab)

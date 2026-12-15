@@ -54,4 +54,5 @@ export type HostMessage =
   | { type: "run.status"; payload: { nodeId: string; status: NodeStatus } }
   | { type: "run.reset"; payload: Record<string, never> }
   | { type: "run.done"; payload: { ok: boolean } }
-  | { type: "select.node"; payload: { nodeId: string } };
+  | { type: "select.node"; payload: { nodeId: string } }
+  | { type: "node.update"; payload: { nodeId: string; title?: string; type?: NodeType } };

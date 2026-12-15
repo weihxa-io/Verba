@@ -53,14 +53,22 @@ struct GraphNode: Identifiable, Codable, Equatable {
     var position: GraphPoint
     var outputVar: String
     var config: StepConfig
+    /// 仅 .agent：限定工具（nil=不限制）
+    var toolIDs: [String]?
+    /// 仅 .agent：限定技能（nil=不限制）
+    var skillIDs: [String]?
 
     init(id: String = UUID().uuidString, type: WorkflowNodeType = .llm, title: String = "",
-         position: GraphPoint = GraphPoint(), outputVar: String = "", config: StepConfig = StepConfig()) {
+         position: GraphPoint = GraphPoint(), outputVar: String = "", config: StepConfig = StepConfig(),
+         toolIDs: [String]? = nil, skillIDs: [String]? = nil) {
         self.id = id; self.type = type; self.title = title
         self.position = position; self.outputVar = outputVar; self.config = config
+        self.toolIDs = toolIDs; self.skillIDs = skillIDs
     }
 
-    private enum CodingKeys: String, CodingKey { case id, type, title, position, outputVar, config }
+    private enum CodingKeys: String, CodingKey {
+        case id, type, title, position, outputVar, config, toolIDs, skillIDs
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -70,6 +78,8 @@ struct GraphNode: Identifiable, Codable, Equatable {
         position = try c.decodeIfPresent(GraphPoint.self, forKey: .position) ?? GraphPoint()
         outputVar = try c.decodeIfPresent(String.self, forKey: .outputVar) ?? ""
         config = try c.decodeIfPresent(StepConfig.self, forKey: .config) ?? StepConfig()
+        toolIDs = try c.decodeIfPresent([String].self, forKey: .toolIDs)
+        skillIDs = try c.decodeIfPresent([String].self, forKey: .skillIDs)
     }
 }
 
