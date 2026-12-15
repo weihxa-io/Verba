@@ -1232,3 +1232,8 @@
 "打开" = "Open";
 
 "删除这条运行记录？" = "Delete this run record?";
+
+/* ── Workflow: stop confirmation + submit feedback ── */
+"终止" = "Stop";
+"已提交运行" = "Run submitted";
+"终止这次运行？终止后不保留本次运行的产物。" = "Stop this run? Its artifacts will be discarded.";

@@ -28,6 +28,7 @@ struct WorkflowSidebar: View {
     @State private var searchUser = ""
     @State private var searchHistory = ""
     @State private var pendingDeleteRecord: UUID?
+    @State private var pendingStopID: UUID?
 
     private static let historyLimit = 50
 
@@ -35,33 +36,42 @@ struct WorkflowSidebar: View {
         VStack(spacing: 0) {
             header
             Divider()
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    Section {
-                        if showBuiltin { builtinContent }
-                    } header: {
-                        sectionHeader(L("内置模板"), count: builtinList.count,
-                                      expanded: $showBuiltin, search: $searchBuiltin)
-                    }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        Section {
+                            if showBuiltin { builtinContent }
+                        } header: {
+                            sectionHeader(L("内置模板"), count: builtinList.count,
+                                          expanded: $showBuiltin, search: $searchBuiltin)
+                        }
 
-                    Section {
-                        if showUser { userContent }
-                    } header: {
-                        sectionHeader(L("我的工作流"), count: userList.count,
-                                      expanded: $showUser, search: $searchUser)
-                    }
+                        Section {
+                            if showUser { userContent }
+                        } header: {
+                            sectionHeader(L("我的工作流"), count: userList.count,
+                                          expanded: $showUser, search: $searchUser)
+                        }
 
-                    Section {
-                        if showHistory { historyContent }
-                    } header: {
-                        sectionHeader(L("运行历史"),
-                                      count: controller.activeRuns.count + historyList.count,
-                                      expanded: $showHistory, search: $searchHistory)
+                        Section {
+                            if showHistory { historyContent }
+                        } header: {
+                            sectionHeader(L("运行历史"),
+                                          count: controller.inFlightRuns.count + historyList.count,
+                                          expanded: $showHistory, search: $searchHistory)
+                        }
+                    }
+                    .padding(.bottom, 12)
+                }
+                .scrollContentBackground(.hidden)
+                .onChange(of: controller.highlightRunID) { id in
+                    guard let id else { return }
+                    showHistory = true
+                    withAnimation(AppTheme.AnimatedTokens.standard) {
+                        proxy.scrollTo(id, anchor: .center)
                     }
                 }
-                .padding(.bottom, 12)
             }
-            .scrollContentBackground(.hidden)
         }
         .background(AppTheme.Colors.messageBackground.ignoresSafeArea())
         .confirmationDialog(L("删除这条运行记录？"), isPresented: deleteRecordBinding, titleVisibility: .visible) {
@@ -71,11 +81,23 @@ struct WorkflowSidebar: View {
             }
             Button(L("取消"), role: .cancel) { pendingDeleteRecord = nil }
         }
+        .confirmationDialog(L("终止这次运行？终止后不保留本次运行的产物。"), isPresented: stopBinding, titleVisibility: .visible) {
+            Button(L("终止"), role: .destructive) {
+                if let id = pendingStopID { controller.cancel(id) }
+                pendingStopID = nil
+            }
+            Button(L("取消"), role: .cancel) { pendingStopID = nil }
+        }
     }
 
     private var deleteRecordBinding: Binding<Bool> {
         Binding(get: { pendingDeleteRecord != nil },
                 set: { if !$0 { pendingDeleteRecord = nil } })
+    }
+
+    private var stopBinding: Binding<Bool> {
+        Binding(get: { pendingStopID != nil },
+                set: { if !$0 { pendingStopID = nil } })
     }
 
     // MARK: - 头部
@@ -166,6 +188,7 @@ struct WorkflowSidebar: View {
 
     private var historyList: [WorkflowRunRecord] {
         let list = Array(runStore.records.prefix(Self.historyLimit))
+            .sorted { $0.finishedAt > $1.finishedAt }
         return searchHistory.isEmpty ? list : list.filter { matches($0.name, searchHistory) }
     }
 
@@ -204,24 +227,30 @@ struct WorkflowSidebar: View {
         }
     }
 
-    @ViewBuilder
     private var historyContent: some View {
-        // 活动运行置顶
-        if searchHistory.isEmpty {
-            ForEach(controller.activeRuns) { ar in
-                runRowWrapper(ar).padding(.horizontal, 6)
+        VStack(alignment: .leading, spacing: 8) {
+            // 在飞的运行置顶（新→旧）；已结束的在下面的历史记录里
+            if searchHistory.isEmpty {
+                ForEach(controller.inFlightRuns) { ar in
+                    runRowWrapper(ar)
+                        .padding(.horizontal, 6)
+                        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
+                                                removal: .opacity))
+                }
+            }
+            if historyList.isEmpty && controller.inFlightRuns.isEmpty {
+                Text(searchHistory.isEmpty ? L("暂无运行记录") : L("没有匹配的记录"))
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+            } else {
+                ForEach(historyList) { rec in
+                    historyRow(rec).padding(.horizontal, 6)
+                }
             }
         }
-        if historyList.isEmpty && controller.activeRuns.isEmpty {
-            Text(searchHistory.isEmpty ? L("暂无运行记录") : L("没有匹配的记录"))
-                .font(AppTheme.Typography.small)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-                .padding(.horizontal, 14).padding(.vertical, 6)
-        } else {
-            ForEach(historyList) { rec in
-                historyRow(rec).padding(.horizontal, 6)
-            }
-        }
+        .padding(.top, 4)
+        .animation(AppTheme.AnimatedTokens.standard, value: controller.inFlightRuns.count)
     }
 
     private var emptyRow: some View {
@@ -234,13 +263,21 @@ struct WorkflowSidebar: View {
     // MARK: - 行
 
     private func runRowWrapper(_ ar: WorkflowRunController.ActiveRun) -> some View {
-        rowButton(selected: selection == .run(ar.id)) {
+        let highlight = controller.highlightRunID == ar.id
+        return rowButton(selected: selection == .run(ar.id)) {
             selection = .run(ar.id)
         } content: {
             runRow(ar)
         }
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.sidebarRow)
+                .fill(AppTheme.Colors.assistantAccent.opacity(highlight ? 0.18 : 0))
+                .allowsHitTesting(false)
+        )
+        .animation(AppTheme.AnimatedTokens.standard, value: highlight)
+        .id(ar.id)
         .contextMenu {
-            Button(L("停止"), role: .destructive) { controller.cancel(ar.id) }
+            Button(L("停止"), role: .destructive) { pendingStopID = ar.id }
         }
     }
 

@@ -278,6 +278,7 @@ struct WorkflowLaunchView: View {
     let onStop: (UUID) -> Void
 
     @State private var inputs: [String: String] = [:]
+    @State private var pendingStop = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -304,6 +305,10 @@ struct WorkflowLaunchView: View {
         }
         .background(AppTheme.Colors.messageBackground)
         .onAppear(perform: prime)
+        .confirmationDialog(L("终止这次运行？终止后不保留本次运行的产物。"), isPresented: $pendingStop, titleVisibility: .visible) {
+            Button(L("终止"), role: .destructive) { if let rid = activeRunID { onStop(rid) } }
+            Button(L("取消"), role: .cancel) {}
+        }
     }
 
     // MARK: 顶栏
@@ -313,8 +318,8 @@ struct WorkflowLaunchView: View {
             Text(workflow.name).font(.headline)
             tagPill
             Spacer(minLength: 8)
-            if let rid = activeRunID {
-                Button { onStop(rid) } label: {
+            if activeRunID != nil {
+                Button { pendingStop = true } label: {
                     Label(L("停止"), systemImage: "stop.fill")
                 }
                 .buttonStyle(.bordered)
@@ -372,7 +377,7 @@ struct WorkflowLaunchView: View {
             }
         }
         .padding(14)
-        .background(AppTheme.Colors.floatingBackground)
+        .background(AppTheme.Colors.messageBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AppTheme.Colors.separator, lineWidth: 1))
     }
@@ -451,6 +456,7 @@ struct WorkflowActiveRunView: View {
     let onStop: () -> Void
 
     @ObservedObject private var artifactStore = ArtifactStore.shared
+    @State private var pendingStop = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -459,10 +465,14 @@ struct WorkflowActiveRunView: View {
             ScrollView { bodyView }
             if run.isRunning {
                 Divider()
-                HStack { Spacer(); Button(L("停止")) { onStop() } }.padding(12)
+                HStack { Spacer(); Button(L("停止")) { pendingStop = true } }.padding(12)
             }
         }
         .background(AppTheme.Colors.messageBackground)
+        .confirmationDialog(L("终止这次运行？终止后不保留本次运行的产物。"), isPresented: $pendingStop, titleVisibility: .visible) {
+            Button(L("终止"), role: .destructive) { onStop() }
+            Button(L("取消"), role: .cancel) {}
+        }
     }
 
     private var runStatus: NodeStatus {

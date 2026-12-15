@@ -33,6 +33,18 @@ final class WorkflowRunController: ObservableObject {
     }
 
     @Published private(set) var activeRuns: [ActiveRun] = []
+    /// 刚提交的运行（用于第二栏滚动/高亮提示）
+    @Published private(set) var highlightRunID: UUID?
+
+    private var highlightTask: Task<Void, Never>?
+
+    /// 在飞的运行（排队/运行/需确认）；已结束的不在此列（它们在运行历史里）
+    var inFlightRuns: [ActiveRun] {
+        activeRuns.filter {
+            $0.status == .queued || $0.status == .running || $0.status == .needsApproval
+        }
+        .sorted { $0.startedAt > $1.startedAt }
+    }
 
     var needsAttentionCount: Int { activeRuns.reduce(0) { $0 + ($1.status == .needsApproval ? 1 : 0) } }
     var inFlightCount: Int { activeRuns.reduce(0) { $0 + (($1.status == .running || $1.status == .needsApproval) ? 1 : 0) } }
@@ -52,12 +64,31 @@ final class WorkflowRunController: ObservableObject {
         Task { await NotificationService.shared.requestAuthorizationIfNeeded() }
         let ar = ActiveRun(workflow: workflow, inputs: inputs)
         activeRuns.append(ar)
+        pulseHighlight(ar.id)
+        ToolNotice.shared.show(message: L("已提交运行"))
         pump()
         return ar.id
     }
 
+    private func pulseHighlight(_ id: UUID) {
+        highlightTask?.cancel()
+        highlightRunID = id
+        highlightTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            guard !Task.isCancelled else { return }
+            self?.highlightRunID = nil
+        }
+    }
+
     func cancel(_ id: UUID) {
         guard let ar = activeRuns.first(where: { $0.id == id }) else { return }
+        // 排队中（从未启动）：直接移除，不写历史、不发通知
+        if ar.status == .queued {
+            activeRuns.removeAll { $0.id == id }
+            pump()
+            objectWillChange.send()
+            return
+        }
         ar.run.cancel()
         ar.status = .cancelled
         ar.cancellables.forEach { $0.cancel() }
