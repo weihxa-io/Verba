@@ -168,9 +168,12 @@ function Canvas() {
 
   const onNodesChange = useCallback(
     (changes: NodeChange<Node<VerbaData>>[]) => {
+      const structural = changes.some(
+        (c) => c.type === "position" || c.type === "remove" || c.type === "add" || c.type === "replace"
+      );
       setNodes((ns) => {
         const next = applyNodeChanges(changes, ns);
-        emitGraph(next, edgesRef.current);
+        if (structural) emitGraph(next, edgesRef.current);
         return next;
       });
     },
@@ -179,9 +182,10 @@ function Canvas() {
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange<Edge>[]) => {
+      const structural = changes.some((c) => c.type === "remove" || c.type === "add" || c.type === "replace");
       setEdges((es) => {
         const next = applyEdgeChanges(changes, es);
-        emitGraph(nodesRef.current, next);
+        if (structural) emitGraph(nodesRef.current, next);
         return next;
       });
     },
@@ -244,9 +248,11 @@ function Canvas() {
           setNodes(n);
           setEdges(e);
           setReadonly(!!def.readonly);
-          suppressEmit.current = false;
-          // 自适应视口（下一帧，等布局完成）
-          setTimeout(() => rf.fitView({ padding: 0.2 }), 0);
+          // 自适应视口后再允许上报（避免加载/尺寸变化触发误报改动）
+          setTimeout(() => {
+            rf.fitView({ padding: 0.2 });
+            suppressEmit.current = false;
+          }, 0);
           break;
         }
         case "run.reset":
