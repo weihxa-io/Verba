@@ -9,12 +9,10 @@ struct WorkflowGraphDetail: View {
     @State private var graph: WorkflowGraph?
     @State private var selectedNodeID: String?
     @ObservedObject private var controller = WorkflowCanvasController.shared
-    @State private var runnerTick = 0
     @Environment(\.openWindow) private var openWindow
 
     private var runner: GraphRunner { GraphRunCenter.shared.runner(for: graphID ?? "_") }
 
-    @State private var didLoad = false
     @State private var showInputs = false
     @State private var showSettings = false
     @State private var runInputs: [String: String] = [:]
@@ -35,10 +33,6 @@ struct WorkflowGraphDetail: View {
             .onChange(of: appLanguage.resolvedCode) { _ in
                 controller.sendStrings(canvasStrings())
             }
-            .onChange(of: runner.isRunning) { running in
-                if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
-            }
-            .onReceive(runner.objectWillChange) { _ in runnerTick &+= 1 }
     }
 
     private func canvasStrings() -> [String: String] {
@@ -68,22 +62,11 @@ struct WorkflowGraphDetail: View {
                     .frame(width: 320)
                 }
             }
-            if !runner.finalOutput.isEmpty || runner.errorMessage != nil || runner.isRunning {
-                Divider()
-                outputBar
-            }
+            RunOutputBar(runner: runner)
         }
         .background(AppTheme.Colors.messageBackground)
         .sheet(isPresented: $showInputs) { inputsSheet }
         .sheet(isPresented: $showSettings) { settingsSheet }
-        .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
-            Button(L("继续")) { runner.respondApproval(true) }
-            Button(L("取消"), role: .cancel) { runner.respondApproval(false) }
-        }
-    }
-
-    private var approvalBinding: Binding<Bool> {
-        Binding(get: { runner.pendingApproval != nil }, set: { _ in })
     }
 
     private var topBar: some View {
@@ -94,13 +77,7 @@ struct WorkflowGraphDetail: View {
             }
             Spacer(minLength: 8)
             Button { save() } label: { Label(L("保存"), systemImage: "square.and.arrow.down") }
-            if runner.isRunning {
-                Button { runner.cancel() } label: { Label(L("停止"), systemImage: "stop.fill") }
-                    .buttonStyle(.bordered).tint(AppTheme.Colors.danger)
-            } else {
-                Button { prepareRun() } label: { Label(L("运行"), systemImage: "play.fill") }
-                    .buttonStyle(.borderedProminent)
-            }
+            RunStopControl(runner: runner, controller: controller, onRun: { prepareRun() })
             Button { if let id = graphID { openWindow(id: "workflow-history", value: id) } } label: {
                 Image(systemName: "clock.arrow.circlepath")
             }.buttonStyle(.borderless).help(L("运行历史"))
@@ -118,26 +95,6 @@ struct WorkflowGraphDetail: View {
             .background(AppTheme.Colors.codeBackground).clipShape(Capsule())
     }
 
-    private var outputBar: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                if runner.isRunning {
-                    HStack(spacing: 6) { ProgressView().controlSize(.small); Text(L("运行中…")).font(AppTheme.Typography.small) }
-                }
-                if let err = runner.errorMessage {
-                    Text(err).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
-                }
-                if !runner.finalOutput.isEmpty {
-                    Text(runner.finalOutput).font(AppTheme.Typography.small).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .padding(12)
-        }
-        .frame(height: 150)
-        .background(AppTheme.Colors.codeBackground)
-    }
-
     private var placeholder: some View {
         VStack(spacing: 8) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
@@ -150,7 +107,6 @@ struct WorkflowGraphDetail: View {
     // MARK: 数据
 
     private func loadGraph() {
-        didLoad = false
         selectedNodeID = nil
         let g = graphID.flatMap { store.graph(for: $0) }
         graph = g
@@ -167,8 +123,7 @@ struct WorkflowGraphDetail: View {
             self.selectedNodeID = id
         }
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
-        WorkflowCanvasController.debugLog("loadGraph id=\(graphID ?? "nil") name=\(g?.name ?? "nil") ready=\(controller.isReady)")
-        if controller.isReady, let g { didLoad = true; controller.sendGraph(g) }
+        if controller.isReady, let g { controller.sendGraph(g) }
     }
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {
@@ -290,3 +245,64 @@ struct WorkflowGraphDetail: View {
     }
 }
 
+
+/// 运行 / 停止按钮：观察 runner，随运行状态即时刷新；并承载人工确认弹窗。
+private struct RunStopControl: View {
+    @ObservedObject var runner: GraphRunner
+    let controller: WorkflowCanvasController
+    let onRun: () -> Void
+
+    var body: some View {
+        Group {
+            if runner.isRunning {
+                Button { runner.cancel() } label: { Label(L("停止"), systemImage: "stop.fill") }
+                    .buttonStyle(.bordered).tint(AppTheme.Colors.danger)
+            } else {
+                Button { onRun() } label: { Label(L("运行"), systemImage: "play.fill") }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .onChange(of: runner.isRunning) { running in
+            if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
+        }
+        .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
+            Button(L("继续")) { runner.respondApproval(true) }
+            Button(L("取消"), role: .cancel) { runner.respondApproval(false) }
+        }
+    }
+
+    private var approvalBinding: Binding<Bool> {
+        Binding(get: { runner.pendingApproval != nil }, set: { _ in })
+    }
+}
+
+/// 底部运行输出：观察 runner 自动刷新；无内容时不占位。
+private struct RunOutputBar: View {
+    @ObservedObject var runner: GraphRunner
+
+    var body: some View {
+        if runner.isRunning || runner.errorMessage != nil || !runner.finalOutput.isEmpty {
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    if runner.isRunning {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text(L("运行中…")).font(AppTheme.Typography.small)
+                        }
+                    }
+                    if let err = runner.errorMessage {
+                        Text(err).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
+                    }
+                    if !runner.finalOutput.isEmpty {
+                        Text(runner.finalOutput).font(AppTheme.Typography.small).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(12)
+            }
+            .frame(height: 150)
+            .background(AppTheme.Colors.codeBackground)
+        }
+    }
+}
