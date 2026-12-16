@@ -181,16 +181,19 @@ struct WorkflowGraph: Identifiable, Codable, Equatable {
         var version: Int; var id: String; var name: String; var description: String
         var nodes: [CanvasNode]; var edges: [CanvasEdge]
         var inputs: [String] = []
+        /// 只读（运行视图）；JS 回传时可缺省
+        var readonly: Bool?
     }
 
     /// 发送给画布的几何数据（不含 config，避免暴露提示词）
-    func canvasPayload() -> CanvasPayload {
+    func canvasPayload(readonly: Bool = false) -> CanvasPayload {
         CanvasPayload(
             version: version, id: id, name: name, description: description,
             nodes: nodes.map { CanvasNode(id: $0.id, type: $0.type, title: $0.title, position: $0.position) },
             edges: edges.map { CanvasEdge(id: $0.id, source: $0.source, target: $0.target,
                                           sourceHandle: $0.sourceHandle, targetHandle: $0.targetHandle, branch: $0.branch) },
-            inputs: inputs.map { $0.key.isEmpty ? $0.label : $0.key }
+            inputs: inputs.map { $0.key.isEmpty ? $0.label : $0.key },
+            readonly: readonly
         )
     }
 

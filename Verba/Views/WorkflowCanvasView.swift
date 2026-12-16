@@ -46,12 +46,24 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
 
     // MARK: - Swift → JS
 
-    func sendGraph(_ graph: WorkflowGraph) {
-        send("load.graph", graph.canvasPayload())
+    func sendGraph(_ graph: WorkflowGraph, readonly: Bool = false) {
+        send("load.graph", graph.canvasPayload(readonly: readonly))
+    }
+
+    /// 让画布把某节点居中（运行视图「跟随运行」）
+    func focusNode(_ id: String) {
+        send("focus.node", ["nodeId": id])
     }
 
     func sendStrings(_ map: [String: String]) {
         send("load.strings", map)
+    }
+
+    /// 画布文案（节点名 / 添加节点 / 是·否 / 输入）随语言
+    static func strings() -> [String: String] {
+        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否"), "inputs.prefix": L("输入")]
+        for t in WorkflowNodeType.allCases { m["node.\(t.rawValue)"] = t.displayName }
+        return m
     }
 
     func sendStatus(_ nodeID: String, _ status: GraphRunStatus) {

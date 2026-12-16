@@ -7,12 +7,14 @@ struct WorkflowRunRecord: Identifiable {
         let status: String
         let output: String?
         let depth: Int
+        /// 节点类型（图式运行；旧记录为空）
+        let kind: String?
 
-        init(title: String, status: String, output: String?, depth: Int = 0) {
-            self.title = title; self.status = status; self.output = output; self.depth = depth
+        init(title: String, status: String, output: String?, depth: Int = 0, kind: String? = nil) {
+            self.title = title; self.status = status; self.output = output; self.depth = depth; self.kind = kind
         }
 
-        private enum CodingKeys: String, CodingKey { case title, status, output, depth }
+        private enum CodingKeys: String, CodingKey { case title, status, output, depth, kind }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -20,6 +22,7 @@ struct WorkflowRunRecord: Identifiable {
             status = try c.decodeIfPresent(String.self, forKey: .status) ?? "done"
             output = try c.decodeIfPresent(String.self, forKey: .output)
             depth = try c.decodeIfPresent(Int.self, forKey: .depth) ?? 0
+            kind = try c.decodeIfPresent(String.self, forKey: .kind)
         }
     }
 
@@ -36,14 +39,16 @@ struct WorkflowRunRecord: Identifiable {
     let steps: [StepRecord]
     /// 本次运行产生/保存的文件（终止运行的空）
     let artifacts: [WorkflowArtifact]
+    /// 运行时刻的图快照（图式运行；旧记录为空）
+    let graph: WorkflowGraph?
 
     init(id: UUID, workflowID: UUID, name: String, startedAt: Date, finishedAt: Date,
          status: String, inputSummary: String, finalOutput: String,
-         steps: [StepRecord], artifacts: [WorkflowArtifact] = []) {
+         steps: [StepRecord], artifacts: [WorkflowArtifact] = [], graph: WorkflowGraph? = nil) {
         self.id = id; self.workflowID = workflowID; self.name = name
         self.startedAt = startedAt; self.finishedAt = finishedAt; self.status = status
         self.inputSummary = inputSummary; self.finalOutput = finalOutput
-        self.steps = steps; self.artifacts = artifacts
+        self.steps = steps; self.artifacts = artifacts; self.graph = graph
     }
 }
 
@@ -76,20 +81,21 @@ final class WorkflowRunStore: ObservableObject {
         persist(record)
     }
 
-    /// 记录一次图式工作流运行（P4）
-    func recordGraph(graphID: String, name: String, inputs: [String: String],
+    /// 记录一次图式工作流运行（记录 id 用运行 id，便于运行视图按 id 回看）
+    func recordGraph(id: UUID, graphID: String, name: String, inputs: [String: String],
                      steps: [WorkflowRunRecord.StepRecord], finalOutput: String,
-                     status: String, artifacts: [WorkflowArtifact]) {
-        let wfid = UUID(uuidString: graphID) ?? UUID()
-        let inputSummary = inputs.map { "\($0.key)：\($0.value)" }.sorted().joined(separator: "\n")
-        let now = Date()
-        let record = WorkflowRunRecord(id: UUID(), workflowID: wfid, name: name,
-                                       startedAt: now, finishedAt: now, status: status,
-                                       inputSummary: inputSummary, finalOutput: finalOutput,
-                                       steps: steps, artifacts: artifacts)
-        records.insert(record, at: 0)
+                     status: String, artifacts: [WorkflowArtifact], graph: WorkflowGraph?) {
+        records.insert(WorkflowRunRecord(id: id, workflowID: UUID(uuidString: graphID) ?? UUID(),
+                                         name: name, startedAt: Date(), finishedAt: Date(),
+                                         status: status, inputSummary: Self.summary(inputs),
+                                         finalOutput: finalOutput, steps: steps,
+                                         artifacts: artifacts, graph: graph), at: 0)
         if records.count > keep { records = Array(records.prefix(keep)) }
-        persist(record)
+        persist(records[0])
+    }
+
+    private static func summary(_ inputs: [String: String]) -> String {
+        inputs.map { "\($0.key)：\($0.value)" }.sorted().joined(separator: "\n")
     }
 
     func records(forGraph graphID: String) -> [WorkflowRunRecord] {
@@ -135,11 +141,12 @@ final class WorkflowRunStore: ObservableObject {
             let steps = (row.stepsJSON.data(using: .utf8)).flatMap { try? decoder.decode([WorkflowRunRecord.StepRecord].self, from: $0) } ?? []
             let artifacts = (row.artifactsJSON.data(using: .utf8)).flatMap { try? decoder.decode([WorkflowArtifact].self, from: $0) } ?? []
             let inputs = (row.inputJSON.data(using: .utf8)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]
+            let graph = (row.graphJSON.data(using: .utf8)).flatMap { try? decoder.decode(WorkflowGraph.self, from: $0) }
             let inputSummary = inputs.map { "\($0.key)：\($0.value)" }.sorted().joined(separator: "\n")
             return WorkflowRunRecord(id: row.id, workflowID: row.workflowID, name: row.name,
                                      startedAt: row.startedAt, finishedAt: row.finishedAt,
                                      status: row.status, inputSummary: inputSummary,
-                                     finalOutput: row.finalOutput, steps: steps, artifacts: artifacts)
+                                     finalOutput: row.finalOutput, steps: steps, artifacts: artifacts, graph: graph)
         }
     }
 
@@ -147,13 +154,14 @@ final class WorkflowRunStore: ObservableObject {
         let encoder = JSONEncoder()
         let stepsJSON = (try? encoder.encode(record.steps)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         let artifactsJSON = (try? encoder.encode(record.artifacts)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let graphJSON = (try? encoder.encode(record.graph)).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
         let inputJSON = (try? JSONSerialization.data(withJSONObject: Self.inputsFromSummary(record.inputSummary)))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         VerbaDB.shared.saveWorkflowRun(id: record.id, workflowID: record.workflowID, name: record.name,
                                        startedAt: record.startedAt, finishedAt: record.finishedAt,
                                        status: record.status, inputJSON: inputJSON,
                                        stepsJSON: stepsJSON, finalOutput: record.finalOutput,
-                                       artifactsJSON: artifactsJSON)
+                                       artifactsJSON: artifactsJSON, graphJSON: graphJSON)
     }
 
     private static func inputsFromSummary(_ summary: String) -> [String: String] {

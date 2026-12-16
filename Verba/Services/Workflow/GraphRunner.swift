@@ -49,12 +49,13 @@ final class GraphRunner: ObservableObject {
             WorkflowRunRecord.StepRecord(
                 title: n.title.isEmpty ? n.type.displayName : n.title,
                 status: nodeStatus[n.id]?.rawValue ?? "pending",
-                output: nodeOutputs[n.id], depth: 0)
+                output: nodeOutputs[n.id], depth: 0, kind: n.type.rawValue)
         }
         let status = wasCancelled ? "cancelled" : (errorMessage == nil ? "done" : "error")
-        WorkflowRunStore.shared.recordGraph(graphID: graph.id, name: graph.name, inputs: inputs,
+        WorkflowRunStore.shared.recordGraph(id: runID, graphID: graph.id, name: graph.name, inputs: inputs,
                                             steps: steps, finalOutput: finalOutput, status: status,
-                                            artifacts: ArtifactStore.shared.artifacts(for: runID))
+                                            artifacts: ArtifactStore.shared.artifacts(for: runID),
+                                            graph: graph)
         if wasCancelled { ArtifactStore.shared.discard(runID) }
         if !wasCancelled {
             NotificationService.shared.notifyWorkflowFinished(name: graph.name, runID: runID,
@@ -153,15 +154,17 @@ final class GraphRunner: ObservableObject {
                     switch result {
                     case .success(let out):
                         values[id] = out
-                        self.recordNodeOutput(id, out)
                         if let n = graph.node(id) {
-                            if !n.outputVar.isEmpty { vars[n.outputVar] = out }
                             if n.type == .ifElse {
                                 let taken = branchDecision[id] ?? "true"
+                                self.recordNodeOutput(id, taken == "true" ? L("是") : L("否"))
                                 for e in graph.edges where e.source == id {
                                     if let b = e.branch, !b.isEmpty, b != taken { deadEdges.insert(e.id) }
                                 }
+                            } else {
+                                self.recordNodeOutput(id, out)
                             }
+                            if !n.outputVar.isEmpty { vars[n.outputVar] = out }
                         }
                         vars["__prev"] = out
                         setStatus(id, .done, onStatus)

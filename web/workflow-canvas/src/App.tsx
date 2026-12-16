@@ -148,18 +148,21 @@ function Canvas() {
   const [nodes, setNodes] = useState<Node<VerbaData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
+  const [readonly, setReadonly] = useState(false);
   const metaRef = useRef({ version: 1, id: "", name: "", description: "" });
   const suppressEmit = useRef(false);
   const rf = useReactFlow();
   const nodesRef = useRef<Node<VerbaData>[]>([]);
   const edgesRef = useRef<Edge[]>([]);
+  const readonlyRef = useRef(false);
   nodesRef.current = nodes;
   edgesRef.current = edges;
+  readonlyRef.current = readonly;
 
   const nodeTypes = useMemo(() => ({ verba: makeVerbaNode(labels) }), [labels]);
 
   const emitGraph = useCallback((ns: Node<VerbaData>[], es: Edge[]) => {
-    if (suppressEmit.current) return;
+    if (suppressEmit.current || readonlyRef.current) return;
     bridge.emit("graph.changed", flowToDef(metaRef.current, ns, es));
   }, []);
 
@@ -240,6 +243,7 @@ function Canvas() {
           const { nodes: n, edges: e } = defToFlow(def);
           setNodes(n);
           setEdges(e);
+          setReadonly(!!def.readonly);
           suppressEmit.current = false;
           // 自适应视口（下一帧，等布局完成）
           setTimeout(() => rf.fitView({ padding: 0.2 }), 0);
@@ -276,6 +280,14 @@ function Canvas() {
         case "load.strings":
           setLabels((msg.payload as Record<string, string>) ?? {});
           break;
+        case "focus.node": {
+          const { nodeId } = msg.payload;
+          const nd = rf.getNode(nodeId);
+          if (nd) {
+            rf.setCenter(nd.position.x + NODE_W / 2, nd.position.y + 40, { zoom: 1, duration: 300 });
+          }
+          break;
+        }
         default:
           break;
       }
@@ -286,15 +298,17 @@ function Canvas() {
 
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
-      <div className="verba-palette">
-        <div className="verba-palette-title">{labels["palette.add"] ?? "添加节点"}</div>
-        {PALETTE.map((k) => (
-          <button key={k} className="verba-palette-btn" onClick={() => addNode(k)}>
-            <span className="verba-palette-icon">{KIND_ICON[k]}</span>
-            <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
-          </button>
-        ))}
-      </div>
+      {!readonly && (
+        <div className="verba-palette">
+          <div className="verba-palette-title">{labels["palette.add"] ?? "添加节点"}</div>
+          {PALETTE.map((k) => (
+            <button key={k} className="verba-palette-btn" onClick={() => addNode(k)}>
+              <span className="verba-palette-icon">{KIND_ICON[k]}</span>
+              <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -303,13 +317,16 @@ function Canvas() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
-        deleteKeyCode={["Delete", "Backspace"]}
+        nodesDraggable={!readonly}
+        nodesConnectable={!readonly}
+        elementsSelectable
+        deleteKeyCode={readonly ? null : ["Delete", "Backspace"]}
         fitView
         proOptions={{ hideAttribution: true }}
       >
         <Background />
         <Controls />
-        <MiniMap pannable zoomable />
+        {!readonly && <MiniMap pannable zoomable />}
       </ReactFlow>
     </div>
   );

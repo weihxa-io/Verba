@@ -11,14 +11,14 @@ struct WorkflowGraphDetail: View {
     @ObservedObject private var controller = WorkflowCanvasController.shared
     @Environment(\.openWindow) private var openWindow
 
-    private var runner: GraphRunner { GraphRunCenter.shared.runner(for: graphID ?? "_") }
-
     @State private var showInputs = false
     @State private var showSettings = false
     @State private var runInputs: [String: String] = [:]
 
     @ObservedObject private var models = ModelsStore.shared
     @ObservedObject private var appLanguage = AppLanguage.shared
+    @ObservedObject private var editCoordinator = WorkflowEditCoordinator.shared
+    @ObservedObject private var runController = GraphRunController.shared
 
     var body: some View {
         content
@@ -27,18 +27,12 @@ struct WorkflowGraphDetail: View {
             .onChange(of: controller.isReady) { ready in
                 if ready {
                     if let g = graph { controller.sendGraph(g) }
-                    controller.sendStrings(canvasStrings())
+                    controller.sendStrings(WorkflowCanvasController.strings())
                 }
             }
             .onChange(of: appLanguage.resolvedCode) { _ in
-                controller.sendStrings(canvasStrings())
+                controller.sendStrings(WorkflowCanvasController.strings())
             }
-    }
-
-    private func canvasStrings() -> [String: String] {
-        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否"), "inputs.prefix": L("输入")]
-        for t in WorkflowNodeType.allCases { m["node.\(t.rawValue)"] = t.displayName }
-        return m
     }
 
     // MARK: 内容
@@ -57,12 +51,12 @@ struct WorkflowGraphDetail: View {
                         inputs: inputsBinding,
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
+                            WorkflowEditCoordinator.shared.setDirty(true)
                         }
                     )
                     .frame(width: 320)
                 }
             }
-            RunOutputBar(runner: runner)
         }
         .background(AppTheme.Colors.messageBackground)
         .sheet(isPresented: $showInputs) { inputsSheet }
@@ -77,7 +71,8 @@ struct WorkflowGraphDetail: View {
             }
             Spacer(minLength: 8)
             Button { save() } label: { Label(L("保存"), systemImage: "square.and.arrow.down") }
-            RunStopControl(runner: runner, controller: controller, onRun: { prepareRun() })
+            Button { prepareRun() } label: { Label(L("运行"), systemImage: "play.fill") }
+                .buttonStyle(.borderedProminent)
             Button { if let id = graphID { openWindow(id: "workflow-history", value: id) } } label: {
                 Image(systemName: "clock.arrow.circlepath")
             }.buttonStyle(.borderless).help(L("运行历史"))
@@ -118,10 +113,13 @@ struct WorkflowGraphDetail: View {
             guard var cur = self.graph else { return }
             cur.applyCanvas(payload)
             self.graph = cur
+            WorkflowEditCoordinator.shared.setDirty(true)
         }
         controller.onNodeSelected = { id in
             self.selectedNodeID = id
         }
+        WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
+        WorkflowEditCoordinator.shared.setDirty(false)
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
         if controller.isReady, let g { controller.sendGraph(g) }
     }
@@ -151,6 +149,7 @@ struct WorkflowGraphDetail: View {
         } else {
             store.update(g)
         }
+        WorkflowEditCoordinator.shared.setDirty(false)
     }
 
     // MARK: 运行
@@ -166,10 +165,7 @@ struct WorkflowGraphDetail: View {
 
     private func startRun() {
         guard let g = graph else { return }
-        controller.sendRunReset()
-        runner.start(g, inputs: runInputs) { id, status in
-            controller.sendStatus(id, status)
-        }
+        _ = GraphRunController.shared.start(g, inputs: runInputs)
     }
 
     private var inputsSheet: some View {
@@ -246,63 +242,3 @@ struct WorkflowGraphDetail: View {
 }
 
 
-/// 运行 / 停止按钮：观察 runner，随运行状态即时刷新；并承载人工确认弹窗。
-private struct RunStopControl: View {
-    @ObservedObject var runner: GraphRunner
-    let controller: WorkflowCanvasController
-    let onRun: () -> Void
-
-    var body: some View {
-        Group {
-            if runner.isRunning {
-                Button { runner.cancel() } label: { Label(L("停止"), systemImage: "stop.fill") }
-                    .buttonStyle(.bordered).tint(AppTheme.Colors.danger)
-            } else {
-                Button { onRun() } label: { Label(L("运行"), systemImage: "play.fill") }
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-        .onChange(of: runner.isRunning) { running in
-            if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
-        }
-        .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
-            Button(L("继续")) { runner.respondApproval(true) }
-            Button(L("取消"), role: .cancel) { runner.respondApproval(false) }
-        }
-    }
-
-    private var approvalBinding: Binding<Bool> {
-        Binding(get: { runner.pendingApproval != nil }, set: { _ in })
-    }
-}
-
-/// 底部运行输出：观察 runner 自动刷新；无内容时不占位。
-private struct RunOutputBar: View {
-    @ObservedObject var runner: GraphRunner
-
-    var body: some View {
-        if runner.isRunning || runner.errorMessage != nil || !runner.finalOutput.isEmpty {
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    if runner.isRunning {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text(L("运行中…")).font(AppTheme.Typography.small)
-                        }
-                    }
-                    if let err = runner.errorMessage {
-                        Text(err).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
-                    }
-                    if !runner.finalOutput.isEmpty {
-                        Text(runner.finalOutput).font(AppTheme.Typography.small).textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(12)
-            }
-            .frame(height: 150)
-            .background(AppTheme.Colors.codeBackground)
-        }
-    }
-}

@@ -7,8 +7,13 @@ struct ChatView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var appLanguage = AppLanguage.shared
     @ObservedObject private var nav = AppNavigation.shared
-    /// 工作流分区状态：当前选中的图 id
-    @State private var wfGraphID: String?
+    /// 工作流分区状态：当前选中（工作流编辑 / 运行查看）
+    @State private var wfSelection: WorkflowSelection?
+    @ObservedObject private var editCoordinator = WorkflowEditCoordinator.shared
+    @State private var pendingChange: PendingWorkflowChange?
+    @State private var showUnsaved = false
+
+    private enum PendingWorkflowChange { case selection(WorkflowSelection?); case section(AppSection) }
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -98,11 +103,16 @@ struct ChatView: View {
                 .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
         }
         .background(WindowTitleSync(title: toolText("知言", "Verba")))
+        .confirmationDialog(L("当前工作流有未保存的修改"), isPresented: $showUnsaved, titleVisibility: .visible) {
+            Button(L("保存")) { resolvePending(.save) }
+            Button(L("放弃修改"), role: .destructive) { resolvePending(.discard) }
+            Button(L("取消"), role: .cancel) { resolvePending(.cancel) }
+        }
     }
 
     /// 第一栏：分区菜单（对话 / 工作流）
     private var sidebarColumn: some View {
-        List(selection: Binding(get: { nav.section }, set: { nav.section = $0 })) {
+        List(selection: sectionBinding) {
             ForEach(AppSection.allCases) { section in
                 Label(section.title, systemImage: section.symbol).tag(section)
             }
@@ -111,6 +121,43 @@ struct ChatView: View {
         .navigationTitle(toolText("知言", "Verba"))
     }
 
+    private var sectionBinding: Binding<AppSection> {
+        Binding(get: { nav.section }, set: { new in
+            if editCoordinator.dirty, new != nav.section {
+                pendingChange = .section(new); showUnsaved = true
+            } else {
+                nav.section = new
+            }
+        })
+    }
+
+    private var wfSelectionBinding: Binding<WorkflowSelection?> {
+        Binding(get: { wfSelection }, set: { new in
+            if editCoordinator.dirty, new != wfSelection {
+                pendingChange = .selection(new); showUnsaved = true
+            } else {
+                wfSelection = new
+            }
+        })
+    }
+
+    private func resolvePending(_ action: UnsaveAction) {
+        switch action {
+        case .save: editCoordinator.save()
+        case .discard: editCoordinator.discard()
+        case .cancel: pendingChange = nil; return
+        }
+        if let change = pendingChange {
+            switch change {
+            case .selection(let s): wfSelection = s
+            case .section(let sec): nav.section = sec
+            }
+        }
+        pendingChange = nil
+    }
+
+    private enum UnsaveAction { case save, discard, cancel }
+
     /// 第二栏：当前分区的列表
     @ViewBuilder
     private var contentColumn: some View {
@@ -118,7 +165,7 @@ struct ChatView: View {
         case .chat:
             ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
         case .workflow:
-            WorkflowSidebar(selection: $wfGraphID,
+            WorkflowSidebar(selection: wfSelectionBinding,
                             onNew: { newGraph() },
                             onDuplicate: { duplicate($0) },
                             onDelete: { GraphStore.shared.remove($0.id) })
@@ -132,8 +179,26 @@ struct ChatView: View {
         case .chat:
             detailContent
         case .workflow:
-            WorkflowGraphDetail(graphID: wfGraphID)
+            switch wfSelection {
+            case .workflow(let id):
+                WorkflowGraphDetail(graphID: id)
+            case .run(let id):
+                WorkflowRunView(runID: id)
+            case nil:
+                workflowPlaceholder
+            }
         }
+    }
+
+    private var workflowPlaceholder: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+                .font(.system(size: 28)).foregroundStyle(AppTheme.Colors.secondaryText)
+            Text(L("选择或新建一个工作流，或查看一次运行")).font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppTheme.Colors.messageBackground)
     }
 
     private func newGraph() {
@@ -144,7 +209,7 @@ struct ChatView: View {
         ]
         g.edges = [GraphEdge(id: "e-start-end", source: "start", target: "end")]
         GraphStore.shared.add(g)
-        wfGraphID = g.id
+        wfSelection = .workflow(g.id)
     }
 
     private func duplicate(_ src: WorkflowGraph) {
@@ -152,12 +217,12 @@ struct ChatView: View {
         copy.id = UUID().uuidString
         copy.name = src.name + L("（副本）")
         GraphStore.shared.add(copy)
-        wfGraphID = copy.id
+        wfSelection = .workflow(copy.id)
     }
 
     private func consumePendingWorkflow() {
         if let wfID = nav.pendingWorkflowID {
-            wfGraphID = wfID.uuidString
+            wfSelection = .workflow(wfID.uuidString)
             nav.pendingWorkflowID = nil
         }
         // pendingRunID（旧：跳转到运行页）在 P1 暂忽略

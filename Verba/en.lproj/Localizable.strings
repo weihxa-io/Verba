@@ -1269,3 +1269,11 @@
 
 "选择一条记录查看详情" = "Select a record to view details";
 "「开始」节点定义本工作流的输入参数。" = "The Start node defines this workflow's inputs.";
+
+/* ── Workflow run list / run view / unsaved ── */
+"选择或新建一个工作流，或查看一次运行" = "Select or create a workflow, or open a run";
+"运行记录不可用" = "Run log unavailable";
+"显示/隐藏运行记录" = "Show/Hide run log";
+"当前工作流有未保存的修改" = "This workflow has unsaved changes";
+"放弃修改" = "Discard changes";
+"运行视图跟随当前节点（自动居中）" = "Follow the running node in the run view (auto-center)";

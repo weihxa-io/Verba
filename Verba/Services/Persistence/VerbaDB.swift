@@ -53,13 +53,14 @@ final class VerbaDB {
         CREATE TABLE IF NOT EXISTS workflow_runs(
             id TEXT PRIMARY KEY, workflow_id TEXT, name TEXT,
             started_at REAL, finished_at REAL, status TEXT,
-            input_json TEXT, steps_json TEXT, final_output TEXT, artifacts_json TEXT);
+            input_json TEXT, steps_json TEXT, final_output TEXT, artifacts_json TEXT, graph_json TEXT);
         CREATE INDEX IF NOT EXISTS idx_wfrun_wf ON workflow_runs(workflow_id, started_at);
         """)
         // 旧库补齐新增列
         ensureColumn(table: "messages", column: "knowledge_images", definition: "BLOB")
         ensureColumn(table: "messages", column: "knowledge_source_names", definition: "BLOB")
         ensureColumn(table: "workflow_runs", column: "artifacts_json", definition: "TEXT")
+        ensureColumn(table: "workflow_runs", column: "graph_json", definition: "TEXT")
     }
 
     private func ensureColumn(table: String, column: String, definition: String) {
@@ -250,9 +251,9 @@ final class VerbaDB {
     func saveWorkflowRun(id: UUID, workflowID: UUID, name: String,
                          startedAt: Date, finishedAt: Date, status: String,
                          inputJSON: String, stepsJSON: String, finalOutput: String,
-                         artifactsJSON: String) {
+                         artifactsJSON: String, graphJSON: String) {
         queue.sync {
-            guard let stmt = prepare("INSERT OR REPLACE INTO workflow_runs(id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output, artifacts_json) VALUES(?,?,?,?,?,?,?,?,?,?);") else { return }
+            guard let stmt = prepare("INSERT OR REPLACE INTO workflow_runs(id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output, artifacts_json, graph_json) VALUES(?,?,?,?,?,?,?,?,?,?,?);") else { return }
             defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, id.uuidString)
             bindText(stmt, 2, workflowID.uuidString)
@@ -264,14 +265,15 @@ final class VerbaDB {
             bindText(stmt, 8, stepsJSON)
             bindText(stmt, 9, finalOutput)
             bindText(stmt, 10, artifactsJSON)
+            bindText(stmt, 11, graphJSON)
             sqlite3_step(stmt)
         }
     }
 
-    func loadWorkflowRuns(limit: Int) -> [(id: UUID, workflowID: UUID, name: String, startedAt: Date, finishedAt: Date, status: String, inputJSON: String, stepsJSON: String, finalOutput: String, artifactsJSON: String)] {
+    func loadWorkflowRuns(limit: Int) -> [(id: UUID, workflowID: UUID, name: String, startedAt: Date, finishedAt: Date, status: String, inputJSON: String, stepsJSON: String, finalOutput: String, artifactsJSON: String, graphJSON: String)] {
         queue.sync {
-            var out: [(UUID, UUID, String, Date, Date, String, String, String, String, String)] = []
-            guard let stmt = prepare("SELECT id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output, artifacts_json FROM workflow_runs ORDER BY started_at DESC LIMIT ?;") else { return [] }
+            var out: [(UUID, UUID, String, Date, Date, String, String, String, String, String, String)] = []
+            guard let stmt = prepare("SELECT id, workflow_id, name, started_at, finished_at, status, input_json, steps_json, final_output, artifacts_json, graph_json FROM workflow_runs ORDER BY started_at DESC LIMIT ?;") else { return [] }
             defer { sqlite3_finalize(stmt) }
             sqlite3_bind_int(stmt, 1, Int32(max(1, limit)))
             while sqlite3_step(stmt) == SQLITE_ROW {
@@ -280,7 +282,7 @@ final class VerbaDB {
                 out.append((id, wfid, text(stmt, 2) ?? "",
                             Date(timeIntervalSince1970: sqlite3_column_double(stmt, 3)),
                             Date(timeIntervalSince1970: sqlite3_column_double(stmt, 4)),
-                            text(stmt, 5) ?? "", text(stmt, 6) ?? "", text(stmt, 7) ?? "", text(stmt, 8) ?? "", text(stmt, 9) ?? ""))
+                            text(stmt, 5) ?? "", text(stmt, 6) ?? "", text(stmt, 7) ?? "", text(stmt, 8) ?? "", text(stmt, 9) ?? "", text(stmt, 10) ?? ""))
             }
             return out
         }

@@ -48,6 +48,7 @@ export interface WorkflowDef {
   nodes: GraphNode[];
   edges: GraphEdge[];
   inputs?: string[];
+  readonly?: boolean;
 }
 
 // Swift → 画布 的消息
@@ -59,4 +60,5 @@ export type HostMessage =
   | { type: "run.reset"; payload: Record<string, never> }
   | { type: "run.done"; payload: { ok: boolean } }
   | { type: "select.node"; payload: { nodeId: string } }
-  | { type: "node.update"; payload: { nodeId: string; title?: string; type?: NodeType } };
+  | { type: "node.update"; payload: { nodeId: string; title?: string; type?: NodeType } }
+  | { type: "focus.node"; payload: { nodeId: string } };

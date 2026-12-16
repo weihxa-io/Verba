@@ -29,6 +29,7 @@ struct SettingsView: View {
     @State private var hoveredProviderID: UUID?
     @State private var hoveredModelID: UUID?
     @State private var maxConcurrent: Int = WorkflowRunController.shared.maxConcurrent
+    @State private var followRunning: Bool = (UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool) ?? true
     @State private var notificationsEnabled: Bool = NotificationService.shared.isEnabled
 
     @MainActor
@@ -366,7 +367,9 @@ struct SettingsView: View {
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
             }
-            .onChange(of: maxConcurrent) { WorkflowRunController.shared.maxConcurrent = $0 }
+            .onChange(of: maxConcurrent) { GraphRunController.shared.maxConcurrent = $0 }
+            Toggle(L("运行视图跟随当前节点（自动居中）"), isOn: $followRunning)
+                .onChange(of: followRunning) { UserDefaults.standard.set($0, forKey: "workflow.followRunning") }
         }
     }
 

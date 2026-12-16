@@ -1,14 +1,25 @@
 import SwiftUI
 
-/// 工作流分区 · 第二栏：图列表（内置模板 / 我的工作流）+ 新建。
+/// 工作流分区的选中项
+enum WorkflowSelection: Hashable {
+    case workflow(String)
+    case run(UUID)
+}
+
+/// 工作流分区 · 第二栏：工作流列表（编辑）+「运行」列表（运行中置顶 + 历史）。
 struct WorkflowSidebar: View {
-    @Binding var selection: String?
+    @Binding var selection: WorkflowSelection?
     let onNew: () -> Void
     let onDuplicate: (WorkflowGraph) -> Void
     let onDelete: (WorkflowGraph) -> Void
 
     @ObservedObject private var store = GraphStore.shared
+    @ObservedObject private var runStore = WorkflowRunStore.shared
+    @ObservedObject private var runController = GraphRunController.shared
+
     @State private var search = ""
+
+    private static let historyLimit = 20
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,8 +28,17 @@ struct WorkflowSidebar: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     searchField
-                    section(L("内置模板"), builtinList)
-                    section(L("我的工作流"), userList)
+                    sectionTitle(L("内置模板"))
+                    ForEach(builtinList) { g in row(g) }
+                    sectionTitle(L("我的工作流"))
+                    if userList.isEmpty {
+                        Text(L("还没有自定义工作流")).font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                            .padding(.horizontal, 6).padding(.vertical, 3)
+                    } else {
+                        ForEach(userList) { g in row(g) }
+                    }
+                    runSection
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 8)
@@ -32,11 +52,9 @@ struct WorkflowSidebar: View {
         HStack(spacing: 12) {
             Text(L("工作流")).font(.headline)
             Spacer(minLength: 0)
-            Button(action: onNew) { Image(systemName: "plus") }
-                .buttonStyle(.plain).help(L("新建"))
+            Button(action: onNew) { Image(systemName: "plus") }.buttonStyle(.plain).help(L("新建"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12).padding(.vertical, 8)
     }
 
     private var searchField: some View {
@@ -50,37 +68,27 @@ struct WorkflowSidebar: View {
         .padding(.bottom, 4)
     }
 
+    private func sectionTitle(_ s: String) -> some View {
+        Text(s).font(AppTheme.Typography.sessionTitle).foregroundStyle(AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 2)
+    }
+
     private func matches(_ g: WorkflowGraph) -> Bool {
         search.isEmpty || g.name.localizedCaseInsensitiveContains(search)
     }
-
     private var builtinList: [WorkflowGraph] { GraphStore.builtin.filter(matches) }
     private var userList: [WorkflowGraph] { store.userGraphs.filter(matches) }
-
-    @ViewBuilder
-    private func section(_ title: String, _ list: [WorkflowGraph]) -> some View {
-        Text(title)
-            .font(AppTheme.Typography.sessionTitle)
-            .foregroundStyle(AppTheme.Colors.secondaryText)
-            .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 2)
-        if list.isEmpty {
-            if title == L("我的工作流") {
-                Text(L("还没有自定义工作流")).font(AppTheme.Typography.small)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-                    .padding(.horizontal, 6).padding(.vertical, 4)
-            }
-        } else {
-            ForEach(list) { g in row(g) }
-        }
+    private var historyList: [WorkflowRunRecord] {
+        runStore.records.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+            .prefix(Self.historyLimit).map { $0 }
     }
 
+    // MARK: 行
+
     private func row(_ g: WorkflowGraph) -> some View {
-        Button {
-            selection = g.id
-        } label: {
+        rowButton(selected: selection == .workflow(g.id)) { selection = .workflow(g.id) } content: {
             HStack(spacing: 8) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .foregroundStyle(AppTheme.Colors.assistantAccent)
+                Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(AppTheme.Colors.assistantAccent)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(g.name).font(AppTheme.Typography.body).lineLimit(1)
                     if !g.description.isEmpty {
@@ -90,16 +98,97 @@ struct WorkflowSidebar: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selection == g.id ? AppTheme.Colors.selectionFill : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sidebarRow))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .contextMenu {
             Button(L("复制为自定义")) { onDuplicate(g) }
             if !g.isBuiltinGraph { Button(L("删除"), role: .destructive) { onDelete(g) } }
         }
+    }
+
+    @ViewBuilder
+    private var runSection: some View {
+        sectionTitle(L("运行"))
+        if runController.activeRuns.isEmpty && historyList.isEmpty {
+            Text(L("暂无运行记录")).font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .padding(.horizontal, 6).padding(.vertical, 3)
+        }
+        // 运行中/排队 置顶
+        ForEach(runController.activeRuns) { ar in
+            rowButton(selected: selection == .run(ar.id)) { selection = .run(ar.id) } content: {
+                HStack(spacing: 8) {
+                    activeStatusIcon(ar.status)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(ar.name).font(AppTheme.Typography.body).lineLimit(1)
+                        Text(activeStatusText(ar.status)).font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .contextMenu { Button(L("停止"), role: .destructive) { runController.cancel(ar.id) } }
+        }
+        ForEach(historyList) { rec in
+            rowButton(selected: selection == .run(rec.id)) { selection = .run(rec.id) } content: {
+                HStack(spacing: 8) {
+                    historyIcon(rec.status)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(rec.name).font(AppTheme.Typography.body).lineLimit(1)
+                        Text(Self.time(rec.finishedAt)).font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func rowButton<Content: View>(selected: Bool, action: @escaping () -> Void,
+                                          @ViewBuilder content: () -> Content) -> some View {
+        Button(action: action) {
+            content()
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(selected ? AppTheme.Colors.selectionFill : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sidebarRow))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func activeStatusIcon(_ s: GraphRunController.RunStatus) -> some View {
+        switch s {
+        case .queued: Image(systemName: "clock").foregroundStyle(AppTheme.Colors.secondaryText)
+        case .running: ProgressView().controlSize(.small)
+        case .needsApproval: Image(systemName: "hand.raised.fill").foregroundStyle(AppTheme.Colors.danger)
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(AppTheme.Colors.assistantAccent)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(AppTheme.Colors.danger)
+        case .cancelled: Image(systemName: "stop.circle").foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+    }
+
+    private func activeStatusText(_ s: GraphRunController.RunStatus) -> String {
+        switch s {
+        case .queued: return L("排队中")
+        case .running: return L("运行中")
+        case .needsApproval: return L("需要确认")
+        case .done: return L("已完成")
+        case .failed: return L("失败")
+        case .cancelled: return L("已终止")
+        }
+    }
+
+    @ViewBuilder
+    private func historyIcon(_ status: String) -> some View {
+        switch status {
+        case "done": Image(systemName: "checkmark.circle.fill").foregroundStyle(AppTheme.Colors.assistantAccent)
+        case "cancelled": Image(systemName: "stop.circle").foregroundStyle(AppTheme.Colors.secondaryText)
+        default: Image(systemName: "xmark.circle.fill").foregroundStyle(AppTheme.Colors.danger)
+        }
+    }
+
+    private static func time(_ date: Date) -> String {
+        let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; return f.string(from: date)
     }
 }
