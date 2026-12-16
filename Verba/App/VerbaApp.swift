@@ -13,7 +13,6 @@ struct VerbaApp: App {
         _ = StarryService.shared
         // 注册系统通知代理（工作流完成/失败/需确认）
         NotificationService.shared.configure()
-        _ = WorkflowStore.shared
         // 知识库自动扫描：延迟到窗口就绪后再在后台执行，避免占用启动关键期
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 4_000_000_000)

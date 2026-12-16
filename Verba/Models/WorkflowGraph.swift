@@ -215,3 +215,24 @@ struct WorkflowGraph: Identifiable, Codable, Equatable {
         description = p.description
     }
 }
+
+/// 工作流相关错误的可读信息（供图执行器等使用）
+enum WorkflowError: LocalizedError {
+    case noModel
+    case noKey
+    case noSteps
+    case toolMissing(String)
+    case graphCycle
+    case graphStuck
+
+    var errorDescription: String? {
+        switch self {
+        case .noModel: return L("没有可用模型：请在工作流里指定默认模型，或先配置一个对话模型。")
+        case .noKey: return L("所选模型的服务商未配置 API Key。")
+        case .noSteps: return L("该工作流没有启用的步骤。")
+        case .toolMissing(let name): return String(format: L("未找到工具：%@"), name)
+        case .graphCycle: return L("工作流图存在环，无法执行。")
+        case .graphStuck: return L("工作流图无法推进（可能存在不可达或死锁的节点）。")
+        }
+    }
+}

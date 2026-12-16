@@ -62,25 +62,6 @@ final class WorkflowRunStore: ObservableObject {
 
     private init() { load() }
 
-    func record(workflow: Workflow, inputs: [String: String], steps: [WorkflowRun.StepState],
-                finalOutput: String, error: String?, artifacts: [WorkflowArtifact] = []) {
-        let now = Date()
-        let inputSummary = workflow.inputs
-            .map { "\($0.label.isEmpty ? $0.key : $0.label)：\(inputs[$0.key] ?? "")" }
-            .joined(separator: "\n")
-        let stepRecords = steps.map {
-            WorkflowRunRecord.StepRecord(title: $0.title, status: Self.statusText($0.status), output: $0.output, depth: $0.depth)
-        }
-        let record = WorkflowRunRecord(id: UUID(), workflowID: workflow.id, name: workflow.name,
-                                       startedAt: now, finishedAt: now,
-                                       status: error == nil ? "done" : "error",
-                                       inputSummary: inputSummary, finalOutput: finalOutput,
-                                       steps: stepRecords, artifacts: artifacts)
-        records.insert(record, at: 0)
-        if records.count > keep { records = Array(records.prefix(keep)) }
-        persist(record)
-    }
-
     /// 记录一次图式工作流运行（记录 id 用运行 id，便于运行视图按 id 回看）
     func recordGraph(id: UUID, graphID: String, name: String, inputs: [String: String],
                      steps: [WorkflowRunRecord.StepRecord], finalOutput: String,
@@ -101,25 +82,6 @@ final class WorkflowRunStore: ObservableObject {
     func records(forGraph graphID: String) -> [WorkflowRunRecord] {
         guard let id = UUID(uuidString: graphID) else { return [] }
         return records.filter { $0.workflowID == id }.sorted { $0.finishedAt > $1.finishedAt }
-    }
-
-    /// 记录一次被终止的运行：只保留基本信息与状态，无产物、无最终输出。
-    func recordCancelled(workflow: Workflow, inputs: [String: String], steps: [WorkflowRun.StepState]) {
-        let now = Date()
-        let inputSummary = workflow.inputs
-            .map { "\($0.label.isEmpty ? $0.key : $0.label)：\(inputs[$0.key] ?? "")" }
-            .joined(separator: "\n")
-        let stepRecords = steps.map {
-            WorkflowRunRecord.StepRecord(title: $0.title, status: "skipped", output: nil, depth: $0.depth)
-        }
-        let record = WorkflowRunRecord(id: UUID(), workflowID: workflow.id, name: workflow.name,
-                                       startedAt: now, finishedAt: now,
-                                       status: "cancelled",
-                                       inputSummary: inputSummary, finalOutput: "",
-                                       steps: stepRecords, artifacts: [])
-        records.insert(record, at: 0)
-        if records.count > keep { records = Array(records.prefix(keep)) }
-        persist(record)
     }
 
     func delete(_ id: UUID) {
@@ -171,16 +133,5 @@ final class WorkflowRunStore: ObservableObject {
             if parts.count == 2 { dict[parts[0]] = parts[1] }
         }
         return dict
-    }
-
-    private static func statusText(_ status: WorkflowRun.StepStatus) -> String {
-        switch status {
-        case .pending: return "pending"
-        case .running: return "running"
-        case .done: return "done"
-        case .failed: return "failed"
-        case .waitingApproval: return "waiting"
-        case .skipped: return "skipped"
-        }
     }
 }

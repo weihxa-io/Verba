@@ -28,7 +28,7 @@ struct SettingsView: View {
 
     @State private var hoveredProviderID: UUID?
     @State private var hoveredModelID: UUID?
-    @State private var maxConcurrent: Int = WorkflowRunController.shared.maxConcurrent
+    @State private var maxConcurrent: Int = GraphRunController.shared.maxConcurrent
     @State private var followRunning: Bool = (UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool) ?? true
     @State private var notificationsEnabled: Bool = NotificationService.shared.isEnabled
 
