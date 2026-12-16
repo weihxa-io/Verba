@@ -43,10 +43,77 @@ final class GraphStore: ObservableObject {
 
     func remove(_ id: String) { userGraphs.removeAll { $0.id == id }; sortAndSave() }
 
-    // MARK: - 内置模板（由旧扁平模板转换而来）
+    // MARK: - 内置模板（旧扁平模板转换 + 手绘综合示例）
 
     static var builtin: [WorkflowGraph] {
-        WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) }
+        WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph]
+    }
+
+    /// 手绘综合示例：用上全部节点类型（并行/汇聚/分支/逐项/人工确认/产物）。
+    nonisolated static var sampleGraph: WorkflowGraph {
+        let inputs = [
+            WorkflowInput(key: "topic", label: L("主题"), type: .longText, required: true),
+            WorkflowInput(key: "items", label: L("关注点（每行一个）"), type: .longText)
+        ]
+
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+
+        let nodes: [GraphNode] = [
+            GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+            GraphNode(id: "kb", type: .knowledge, title: L("检索知识库"), position: p(-160, 150),
+                      outputVar: "kb", config: StepConfig(prompt: "{{input.topic}}")),
+            GraphNode(id: "web", type: .tool, title: L("联网检索"), position: p(160, 150),
+                      outputVar: "web", config: StepConfig(toolName: "search_web",
+                                                           toolArguments: "{\"query\": \"{{input.topic}}\"}")),
+            GraphNode(id: "agg", type: .aggregator, title: L("汇总资料"), position: p(0, 290),
+                      outputVar: "refs"),
+            GraphNode(id: "agent", type: .agent, title: L("逐项调研"), position: p(0, 410),
+                      outputVar: "findings",
+                      config: StepConfig(prompt: "针对「{{item}}」，结合参考要点给出该关注点的调研结论（要点式）：\n\n{{refs}}",
+                                         itemsExpression: "{{input.items}}", itemVar: "item"),
+                      iterates: true),
+            GraphNode(id: "branch", type: .ifElse, title: L("是否有参考资料"), position: p(0, 540),
+                      config: StepConfig(condition: "{{refs}}")),
+            GraphNode(id: "draftTrue", type: .llm, title: L("撰写报告"), position: p(-200, 670),
+                      outputVar: "report",
+                      config: StepConfig(prompt: "基于以下调研要点，撰写一份结构清晰的《{{input.topic}} 竞品调研报告》：\n\n{{findings}}")),
+            GraphNode(id: "appr", type: .approval, title: L("人工确认"), position: p(220, 670),
+                      config: StepConfig(message: L("未检索到参考资料，将基于已有信息直接撰写，确认继续？"))),
+            GraphNode(id: "draftFalse", type: .llm, title: L("保守撰写"), position: p(220, 800),
+                      outputVar: "report",
+                      config: StepConfig(prompt: "在参考资料较少的情况下，基于以下要点撰写一份《{{input.topic}} 竞品调研报告》（对不确定处标注）：\n\n{{findings}}")),
+            GraphNode(id: "transform", type: .transform, title: L("拼装成稿"), position: p(0, 930),
+                      outputVar: "final",
+                      config: StepConfig(template: "# {{input.topic}} 竞品调研报告\n\n{{report}}")),
+            GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 1050),
+                      config: StepConfig(toolName: "save_file",
+                                         toolArguments: "{\"content\": \"{{final}}\", \"filename\": \"{{input.topic}}-竞品调研.md\"}")),
+            GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 1170))
+        ]
+
+        let edges: [GraphEdge] = [
+            GraphEdge(id: "e-start-kb", source: "start", target: "kb"),
+            GraphEdge(id: "e-start-web", source: "start", target: "web"),
+            GraphEdge(id: "e-kb-agg", source: "kb", target: "agg"),
+            GraphEdge(id: "e-web-agg", source: "web", target: "agg"),
+            GraphEdge(id: "e-agg-agent", source: "agg", target: "agent"),
+            GraphEdge(id: "e-agent-branch", source: "agent", target: "branch"),
+            GraphEdge(id: "e-branch-true", source: "branch", target: "draftTrue",
+                      sourceHandle: "true", branch: "true"),
+            GraphEdge(id: "e-branch-false", source: "branch", target: "appr",
+                      sourceHandle: "false", branch: "false"),
+            GraphEdge(id: "e-appr-draftFalse", source: "appr", target: "draftFalse"),
+            GraphEdge(id: "e-draftTrue-transform", source: "draftTrue", target: "transform"),
+            GraphEdge(id: "e-draftFalse-transform", source: "draftFalse", target: "transform"),
+            GraphEdge(id: "e-transform-save", source: "transform", target: "save"),
+            GraphEdge(id: "e-save-end", source: "save", target: "end")
+        ]
+
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000099",
+            name: L("综合示例 · 竞品调研报告"),
+            description: L("联网+知识库并行检索 → 汇总 → 智能体逐项调研 → 条件分支（有无资料）→ 人工确认 → 起草 → 拼装 → 保存文件（演示全部节点类型）"),
+            inputs: inputs, nodes: nodes, edges: edges)
     }
 
     // MARK: - 持久化
@@ -76,7 +143,9 @@ final class GraphStore: ObservableObject {
 
 extension WorkflowGraph {
     /// 是否为内置模板
-    var isBuiltinGraph: Bool { WorkflowPresets.builtin.contains { $0.id.uuidString == id } }
+    var isBuiltinGraph: Bool {
+        WorkflowPresets.builtin.contains { $0.id.uuidString == id } || GraphStore.sampleGraph.id == id
+    }
 
     /// 旧「扁平树」工作流 → 图（P0：线性排布；容器子步骤随后平铺）
     static func fromLegacy(_ wf: Workflow) -> WorkflowGraph {
