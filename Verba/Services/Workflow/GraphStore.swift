@@ -49,7 +49,7 @@ final class GraphStore: ObservableObject {
 
     static var builtin: [WorkflowGraph] {
         if let c = builtinCache { return c }
-        let v = WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph]
+        let v = WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph, sampleIterateGraph]
         builtinCache = v
         return v
     }
@@ -58,6 +58,7 @@ final class GraphStore: ObservableObject {
     nonisolated static let builtinIDs: Set<String> = {
         var s = Set(WorkflowPresets.builtin.map { $0.id.uuidString })
         s.insert(sampleGraph.id)
+        s.insert(sampleIterateGraph.id)
         return s
     }()
 
@@ -126,6 +127,50 @@ final class GraphStore: ObservableObject {
             name: L("综合示例 · 竞品调研报告"),
             description: L("联网+知识库并行检索 → 汇总 → 智能体逐项调研 → 条件分支（有无资料）→ 人工确认 → 起草 → 拼装 → 保存文件（演示全部节点类型）"),
             inputs: inputs, nodes: nodes, edges: edges)
+    }
+
+    /// 手绘示例：演示「迭代子图（多步 body）」——对列表每项跑「模型→转换」两步。
+    nonisolated static var sampleIterateGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+
+        let nodes: [GraphNode] = [
+            GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+            GraphNode(id: "iter", type: .llm, title: L("逐项整理"), position: p(0, 170),
+                      outputVar: "result",
+                      config: StepConfig(prompt: "整理这一项：{{item}}",
+                                         itemsExpression: "{{input.items}}", itemVar: "item"),
+                      iterates: true),
+            GraphNode(id: "summary", type: .transform, title: L("汇总"), position: p(0, 340),
+                      outputVar: "final",
+                      config: StepConfig(template: "整理结果：\n\n{{result}}")),
+            GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 510))
+        ]
+        let edges: [GraphEdge] = [
+            GraphEdge(id: "e-start-iter", source: "start", target: "iter"),
+            GraphEdge(id: "e-iter-summary", source: "iter", target: "summary"),
+            GraphEdge(id: "e-summary-end", source: "summary", target: "end")
+        ]
+
+        // 迭代体的「多步」子流程：模型 → 转换
+        let bodyNodes: [GraphNode] = [
+            GraphNode(id: "b-model", type: .llm, title: L("整理并润色"), position: p(0, 0),
+                      outputVar: "one",
+                      config: StepConfig(prompt: "把下面这一项整理并润色成更简洁通顺的一句话：\n\n{{item}}")),
+            GraphNode(id: "b-trans", type: .transform, title: L("要点化"), position: p(0, 170),
+                      outputVar: "bullet",
+                      config: StepConfig(template: "• {{one}}"))
+        ]
+        let bodyEdges: [GraphEdge] = [
+            GraphEdge(id: "e-b-model-trans", source: "b-model", target: "b-trans")
+        ]
+
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000098",
+            name: L("逐项整理（迭代子图示例）"),
+            description: L("对「清单」的每一项，跑子流程「模型→转换」两步，再把结果汇总（演示迭代子图/多步 body）"),
+            inputs: [WorkflowInput(key: "items", label: L("待整理清单（每行一项）"), type: .longText, required: true)],
+            nodes: nodes, edges: edges,
+            subgraphs: ["iter": SubGraph(nodes: bodyNodes, edges: bodyEdges)])
     }
 
     // MARK: - 持久化

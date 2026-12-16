@@ -1340,3 +1340,10 @@
 "建议连好「是 / 否」两个出口" = "Connect both the Yes / No ports";
 "编辑子流程（多步）" = "Edit sub-flow (multi-step)";
 "返回上级" = "Up one level";
+"逐项整理（迭代子图示例）" = "Organize each item (iterate sub-flow demo)";
+"对「清单」的每一项，跑子流程「模型→转换」两步，再把结果汇总（演示迭代子图/多步 body）" = "For each item in the list, run a two-step sub-flow (Model → Transform), then aggregate (demonstrates iterate sub-flow / multi-step body).";
+"待整理清单（每行一项）" = "Items to organize (one per line)";
+"逐项整理" = "Organize each item";
+"整理并润色" = "Organize & polish";
+"要点化" = "Bulletize";
+"汇总" = "Aggregate";
