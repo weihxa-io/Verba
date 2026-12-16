@@ -268,9 +268,31 @@ final class GraphRunner: ObservableObject {
     private func runTool(_ node: GraphNode, vars: [String: String]) async throws -> String {
         let name = node.config.toolName
         guard !name.isEmpty else { return "" }
-        let args = render(node.config.toolArguments, vars: vars)
+        let args = renderArguments(node.config.toolArguments, vars: vars)
         let call = ToolCall(id: UUID().uuidString, name: name, arguments: args)
         return await ToolInvoker.execute(call, context: toolContext(), report: { _ in }, contextLimit: 8000)
+    }
+
+    /// JSON 感知的参数渲染：模板是合法 JSON 时，先解析、对每个字符串值 render（多行/引号作为值），
+    /// 再重新序列化（自动正确转义），避免把多行文本直接塞进 JSON 字符串导致解析失败。
+    private func renderArguments(_ template: String, vars: [String: String]) -> String {
+        guard let data = template.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) else {
+            return render(template, vars: vars)
+        }
+        let mapped = Self.mapStrings(obj) { render($0, vars: vars) }
+        guard let out = try? JSONSerialization.data(withJSONObject: mapped),
+              let s = String(data: out, encoding: .utf8) else {
+            return render(template, vars: vars)
+        }
+        return s
+    }
+
+    private static func mapStrings(_ value: Any, _ f: (String) -> String) -> Any {
+        if let s = value as? String { return f(s) }
+        if let arr = value as? [Any] { return arr.map { mapStrings($0, f) } }
+        if let dict = value as? [String: Any] { return dict.mapValues { mapStrings($0, f) } }
+        return value
     }
 
     private func runBuiltin(_ name: String, args: [String: String]) async -> String {

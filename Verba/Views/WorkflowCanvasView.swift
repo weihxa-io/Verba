@@ -4,6 +4,9 @@ import WebKit
 /// 画布控制器：持有 WKWebView，负责与 JS 双向通信（加载图 / 运行状态 / 选择）。
 @MainActor
 final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessageHandler {
+    /// 常驻单例：页面只创建/加载一次，跨分区与切换模板保持就绪
+    static let shared = WorkflowCanvasController()
+
     @Published private(set) var isReady = false
 
     let webView: WKWebView
@@ -15,7 +18,7 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     var onNodeSelected: ((String) -> Void)?
     var onRunRequested: (() -> Void)?
 
-    override init() {
+    private override init() {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         // 自定义 scheme：所有资源同源，避免 file:// 跨源屏蔽脚本错误/拦截模块（handler 需强引用）

@@ -8,7 +8,7 @@ struct WorkflowGraphDetail: View {
     @ObservedObject private var store = GraphStore.shared
     @State private var graph: WorkflowGraph?
     @State private var selectedNodeID: String?
-    @StateObject private var controller = WorkflowCanvasController()
+    @ObservedObject private var controller = WorkflowCanvasController.shared
     @State private var runnerTick = 0
     @Environment(\.openWindow) private var openWindow
 
@@ -23,26 +23,23 @@ struct WorkflowGraphDetail: View {
     @ObservedObject private var appLanguage = AppLanguage.shared
 
     var body: some View {
-        Group {
-            if graph != nil {
-                content
-            } else {
-                placeholder
+        content
+            .overlay { if graph == nil { placeholder } }
+            .onAppear(perform: loadGraph)
+            .onChange(of: graphID) { _ in loadGraph() }
+            .onChange(of: controller.isReady) { ready in
+                if ready {
+                    if let g = graph { controller.sendGraph(g) }
+                    controller.sendStrings(canvasStrings())
+                }
             }
-        }
-        .onAppear(perform: loadGraph)
-        .onChange(of: graphID) { _ in loadGraph() }
-        .onChange(of: controller.isReady) { ready in
-            if ready, !didLoad { didLoad = true; pushGraph() }
-            if ready { controller.sendStrings(canvasStrings()) }
-        }
-        .onChange(of: appLanguage.resolvedCode) { _ in
-            controller.sendStrings(canvasStrings())
-        }
-        .onChange(of: runner.isRunning) { running in
-            if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
-        }
-        .onReceive(runner.objectWillChange) { _ in runnerTick &+= 1 }
+            .onChange(of: appLanguage.resolvedCode) { _ in
+                controller.sendStrings(canvasStrings())
+            }
+            .onChange(of: runner.isRunning) { running in
+                if !running { controller.sendRunDone(ok: runner.errorMessage == nil) }
+            }
+            .onReceive(runner.objectWillChange) { _ in runnerTick &+= 1 }
     }
 
     private func canvasStrings() -> [String: String] {
@@ -172,10 +169,6 @@ struct WorkflowGraphDetail: View {
         }
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
         if controller.isReady, let g { didLoad = true; controller.sendGraph(g) }
-    }
-
-    private func pushGraph() {
-        if let g = graph { controller.sendGraph(g) }
     }
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {

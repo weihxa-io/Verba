@@ -42,6 +42,11 @@ struct VerbaApp: App {
                     // 装载工作流触发器（定时 / 目录变化）
                     WorkflowTriggerService.shared.reload()
                 }
+                .task {
+                    // 空闲时预加载工作流画布页面（首次进入即就绪，避免切换滞后）
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    WorkflowCanvasController.shared.load()
+                }
         }
         .windowStyle(.titleBar)
         .defaultSize(width: 980, height: 640)
