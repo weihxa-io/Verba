@@ -127,6 +127,39 @@ struct GraphEdge: Identifiable, Codable, Equatable {
 }
 
 /// 一个图式工作流
+/// 迭代节点的「子流程」体（多步）；扁平存储，避免递归值类型
+struct SubGraph: Codable, Equatable {
+    var nodes: [GraphNode]
+    var edges: [GraphEdge]
+
+    init(nodes: [GraphNode] = [], edges: [GraphEdge] = []) {
+        self.nodes = nodes; self.edges = edges
+    }
+
+    private enum CodingKeys: String, CodingKey { case nodes, edges }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        nodes = try c.decodeIfPresent([GraphNode].self, forKey: .nodes) ?? []
+        edges = try c.decodeIfPresent([GraphEdge].self, forKey: .edges) ?? []
+    }
+
+    /// 用画布几何数据更新（保留已存在节点 config；新增给默认）
+    mutating func applyCanvas(_ p: WorkflowGraph.CanvasPayload) {
+        let existing = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0) })
+        nodes = p.nodes.map { cn in
+            if var old = existing[cn.id] {
+                old.type = cn.type; old.title = cn.title; old.position = cn.position
+                return old
+            }
+            return GraphNode(id: cn.id, type: cn.type, title: cn.title, position: cn.position)
+        }
+        edges = p.edges.map {
+            GraphEdge(id: $0.id, source: $0.source, target: $0.target,
+                      sourceHandle: $0.sourceHandle, targetHandle: $0.targetHandle, branch: $0.branch)
+        }
+    }
+}
+
 struct WorkflowGraph: Identifiable, Codable, Equatable {
     var version: Int
     var id: String
@@ -138,13 +171,35 @@ struct WorkflowGraph: Identifiable, Codable, Equatable {
     var trigger: WorkflowTrigger?
     var nodes: [GraphNode]
     var edges: [GraphEdge]
+    /// 迭代节点的子流程体：key = 迭代节点 id（全局扁平映射，避免递归值类型）
+    var subgraphs: [String: SubGraph]
 
     init(version: Int = 1, id: String = UUID().uuidString, name: String = "", description: String = "",
          inputs: [WorkflowInput] = [], modelConfigID: UUID? = nil, workspacePath: String? = nil,
-         trigger: WorkflowTrigger? = nil, nodes: [GraphNode] = [], edges: [GraphEdge] = []) {
+         trigger: WorkflowTrigger? = nil, nodes: [GraphNode] = [], edges: [GraphEdge] = [],
+         subgraphs: [String: SubGraph] = [:]) {
         self.version = version; self.id = id; self.name = name; self.description = description
         self.inputs = inputs; self.modelConfigID = modelConfigID; self.workspacePath = workspacePath
-        self.trigger = trigger; self.nodes = nodes; self.edges = edges
+        self.trigger = trigger; self.nodes = nodes; self.edges = edges; self.subgraphs = subgraphs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, id, name, description, inputs, modelConfigID, workspacePath, trigger, nodes, edges, subgraphs
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        description = try c.decodeIfPresent(String.self, forKey: .description) ?? ""
+        inputs = try c.decodeIfPresent([WorkflowInput].self, forKey: .inputs) ?? []
+        modelConfigID = try c.decodeIfPresent(UUID.self, forKey: .modelConfigID)
+        workspacePath = try c.decodeIfPresent(String.self, forKey: .workspacePath)
+        trigger = try c.decodeIfPresent(WorkflowTrigger.self, forKey: .trigger)
+        nodes = try c.decodeIfPresent([GraphNode].self, forKey: .nodes) ?? []
+        edges = try c.decodeIfPresent([GraphEdge].self, forKey: .edges) ?? []
+        subgraphs = try c.decodeIfPresent([String: SubGraph].self, forKey: .subgraphs) ?? [:]
     }
 
     var uuid: UUID? { UUID(uuidString: id) }

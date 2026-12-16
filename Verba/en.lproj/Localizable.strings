@@ -1338,3 +1338,5 @@
 "没有上游连接" = "No upstream connection";
 "条件为空" = "Empty condition";
 "建议连好「是 / 否」两个出口" = "Connect both the Yes / No ports";
+"编辑子流程（多步）" = "Edit sub-flow (multi-step)";
+"返回上级" = "Up one level";

@@ -11,6 +11,12 @@ struct WorkflowNodeInspector: View {
     var inputKeys: [String] = []
     /// 当前节点的校验徽标
     var badge: GraphValidator.Badge? = nil
+    /// 是否可进入子流程（迭代节点）
+    var canEnterSub: Bool = false
+    /// 当前是否正在编辑该节点的子流程
+    var inSub: Bool = false
+    var onEnterSub: () -> Void = {}
+    var onExitSub: () -> Void = {}
     let onChanged: (GraphNode) -> Void
 
     @ObservedObject private var agentStore = AgentStore.shared
@@ -406,6 +412,13 @@ struct WorkflowNodeInspector: View {
                         Text(L("项变量名")).font(AppTheme.Typography.small)
                         TextField("item", text: $node.config.itemVar).textFieldStyle(.roundedBorder).frame(width: 110)
                             .onChange(of: node.config.itemVar) { _ in onChanged(node) }
+                    }
+                    if inSub {
+                        Button { onExitSub() } label: { Label(L("返回上级"), systemImage: "chevron.left") }
+                            .buttonStyle(.borderless).font(AppTheme.Typography.small)
+                    } else {
+                        Button { onEnterSub() } label: { Label(L("编辑子流程（多步）"), systemImage: "arrow.down.right.and.arrow.up.left") }
+                            .buttonStyle(.borderless).font(AppTheme.Typography.small)
                     }
                 }
             }

@@ -97,14 +97,15 @@ final class GraphRunner: ObservableObject {
     }
 
     private func execute(_ graph: WorkflowGraph, inputs: [String: String],
-                         onStatus: @escaping (String, GraphRunStatus) -> Void) async throws {
+                         onStatus: @escaping (String, GraphRunStatus) -> Void,
+                         seedVars: [String: String] = [:]) async throws {
         guard !graph.nodes.isEmpty else { throw WorkflowError.noSteps }
         if graph.hasCycle { throw WorkflowError.graphCycle }
 
         let incoming: [String: [GraphEdge]] = Dictionary(grouping: graph.edges, by: { $0.target })
         var done = Set<String>()
         var values: [String: String] = [:]   // nodeId → 输出
-        var vars: [String: String] = [:]     // 变量池（input + outputVar）
+        var vars: [String: String] = seedVars // 变量池（种子 + input + outputVar）
 
         // 输入：以 {key: value} 注入，并支持 {{input.key}} 与 {{key}}
         for (k, v) in inputs { vars[k] = v; vars["input.\(k)"] = v }
@@ -195,7 +196,7 @@ final class GraphRunner: ObservableObject {
     private func runNode(_ node: GraphNode, graph: WorkflowGraph, vars: [String: String],
                          inputs: [String: String],
                          predecessors: [String]) async throws -> String {
-        // 逐项执行：对列表每项跑一次本节点动作，输出拼接
+        // 逐项执行：优先跑「子流程体」（多步）；否则退回对本节点动作逐项执行
         if node.iterates, !node.config.itemsExpression.isEmpty,
            [WorkflowNodeType.llm, .agent, .tool, .knowledge, .transform].contains(node.type) {
             let items = render(node.config.itemsExpression, vars: vars)
@@ -208,7 +209,16 @@ final class GraphRunner: ObservableObject {
                 var v = vars
                 v[itemVar] = item
                 v["index"] = String(i + 1)
-                outs.append(try await coreAction(node, graph: graph, vars: v, inputs: inputs, predecessors: predecessors))
+                if let sub = graph.subgraphs[node.id], !sub.nodes.isEmpty {
+                    let bodyGraph = WorkflowGraph(id: graph.id, name: graph.name, inputs: graph.inputs,
+                                                  modelConfigID: graph.modelConfigID, workspacePath: graph.workspacePath,
+                                                  nodes: sub.nodes, edges: sub.edges, subgraphs: graph.subgraphs)
+                    let runner = GraphRunner()
+                    try await runner.execute(bodyGraph, inputs: inputs, onStatus: { _, _ in }, seedVars: v)
+                    outs.append(runner.finalOutput)
+                } else {
+                    outs.append(try await coreAction(node, graph: graph, vars: v, inputs: inputs, predecessors: predecessors))
+                }
             }
             return outs.joined(separator: "\n\n")
         }

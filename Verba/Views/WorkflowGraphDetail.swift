@@ -8,6 +8,8 @@ struct WorkflowGraphDetail: View {
     @ObservedObject private var store = GraphStore.shared
     @State private var graph: WorkflowGraph?
     @State private var selectedNodeID: String?
+    /// 子流程编辑栈：空=顶层；非空末位=正在编辑其子流程的迭代节点 id
+    @State private var scopeStack: [String] = []
     @ObservedObject private var controller = WorkflowCanvasController.shared
     @Environment(\.openWindow) private var openWindow
 
@@ -26,7 +28,7 @@ struct WorkflowGraphDetail: View {
             .task(id: graphID) { loadGraph() }
             .onChange(of: controller.isReady) { ready in
                 if ready {
-                    if let g = graph { controller.sendGraph(g); pushBadges() }
+                    pushScope()
                     controller.sendStrings(WorkflowCanvasController.strings())
                 }
             }
@@ -40,6 +42,7 @@ struct WorkflowGraphDetail: View {
     private var content: some View {
         VStack(spacing: 0) {
             topBar
+            if !scopeStack.isEmpty { Divider(); breadcrumb }
             Divider()
             HStack(spacing: 0) {
                 WorkflowCanvasView(controller: controller)
@@ -52,6 +55,10 @@ struct WorkflowGraphDetail: View {
                         availableVariables: availableVariables(for: selectedNodeID!),
                         inputKeys: (graph?.inputs ?? []).map { $0.key },
                         badge: badges()[selectedNodeID!],
+                        canEnterSub: canEnterSub(selectedNodeID!),
+                        inSub: scopeStack.last == selectedNodeID,
+                        onEnterSub: { enterSub(selectedNodeID!) },
+                        onExitSub: { exitSub() },
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
                             WorkflowEditCoordinator.shared.setDirty(true)
@@ -65,6 +72,24 @@ struct WorkflowGraphDetail: View {
         .background(AppTheme.Colors.messageBackground)
         .sheet(isPresented: $showInputs) { inputsSheet }
         .sheet(isPresented: $showSettings) { settingsSheet }
+    }
+
+    private var breadcrumb: some View {
+        HStack(spacing: 8) {
+            Button { exitToRoot() } label: { Label(graph?.name ?? L("工作流"), systemImage: "chevron.left") }
+                .buttonStyle(.borderless)
+            ForEach(Array(scopeStack.enumerated()), id: \.offset) { idx, id in
+                Text("›").foregroundStyle(AppTheme.Colors.secondaryText)
+                Button { exitTo(depth: idx + 1) } label: {
+                    Text(scopeTitle(id)).font(AppTheme.Typography.small)
+                }
+                .buttonStyle(.borderless)
+                .disabled(idx == scopeStack.count - 1)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .background(AppTheme.Colors.codeBackground)
     }
 
     private var topBar: some View {
@@ -123,6 +148,7 @@ struct WorkflowGraphDetail: View {
 
     private func loadGraph() {
         selectedNodeID = nil
+        scopeStack = []
         let g = graphID.flatMap { store.graph(for: $0) }
         graph = g
         runInputs = [:]
@@ -131,22 +157,57 @@ struct WorkflowGraphDetail: View {
         }
         controller.onGraphChanged = { payload in
             guard var cur = self.graph else { return }
-            cur.applyCanvas(payload)
+            if self.scopeStack.isEmpty {
+                cur.applyCanvas(payload)
+            } else if let s = self.scopeStack.last, var sub = cur.subgraphs[s] {
+                sub.applyCanvas(payload)
+                cur.subgraphs[s] = sub
+            }
             self.graph = cur
             WorkflowEditCoordinator.shared.setDirty(true)
             self.pushBadges()
         }
-        controller.onNodeSelected = { id in
-            self.selectedNodeID = id
-        }
+        controller.onNodeSelected = { id in self.selectedNodeID = id }
         WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
         WorkflowEditCoordinator.shared.setDirty(false)
-        // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
-        if controller.isReady, let g { controller.sendGraph(g); pushBadges() }
+        if controller.isReady { pushScope() }
+    }
+
+    // MARK: 作用域（子流程）
+
+    private func scopedNodes() -> [GraphNode] {
+        if let s = scopeStack.last, let sub = graph?.subgraphs[s] { return sub.nodes }
+        return graph?.nodes ?? []
+    }
+    private func scopedGraph() -> WorkflowGraph? {
+        guard let g = graph else { return nil }
+        if scopeStack.isEmpty { return g }
+        guard let s = scopeStack.last, let sub = g.subgraphs[s] else { return g }
+        return WorkflowGraph(id: g.id, name: g.name, inputs: g.inputs, modelConfigID: g.modelConfigID,
+                             workspacePath: g.workspacePath, nodes: sub.nodes, edges: sub.edges, subgraphs: g.subgraphs)
+    }
+    private func pushScope() {
+        if let sg = scopedGraph() { controller.sendGraph(sg); pushBadges() }
+    }
+    private func scopeTitle(_ id: String) -> String { graph?.node(id)?.title ?? id }
+    private func canEnterSub(_ id: String) -> Bool { graph?.node(id)?.iterates == true }
+    private func enterSub(_ id: String) {
+        guard let n = graph?.node(id), n.iterates else { return }
+        if graph?.subgraphs[id] == nil { graph?.subgraphs[id] = SubGraph() }
+        scopeStack.append(id)
+        selectedNodeID = nil
+        WorkflowEditCoordinator.shared.setDirty(true)
+        pushScope()
+    }
+    private func exitSub() { if !scopeStack.isEmpty { scopeStack.removeLast(); selectedNodeID = nil; pushScope() } }
+    private func exitToRoot() { scopeStack.removeAll(); selectedNodeID = nil; pushScope() }
+    private func exitTo(depth: Int) {
+        while scopeStack.count > depth { scopeStack.removeLast() }
+        selectedNodeID = nil; pushScope()
     }
 
     private func availableVariables(for nodeID: String) -> [String] {
-        guard let g = graph else { return [] }
+        guard let g = scopedGraph() else { return [] }
         var vars: [String] = []
         for i in g.inputs where !i.key.isEmpty { vars.append("input.\(i.key)") }
         var seen = Set<String>()
@@ -158,8 +219,11 @@ struct WorkflowGraphDetail: View {
         }
         for id in seen { if let n = g.node(id), !n.outputVar.isEmpty { vars.append(n.outputVar) } }
         if let n = g.node(nodeID), n.iterates {
-            vars.append(n.config.itemVar.isEmpty ? "item" : n.config.itemVar)
-            vars.append("index")
+            vars.append(n.config.itemVar.isEmpty ? "item" : n.config.itemVar); vars.append("index")
+        }
+        // 作用域内：迭代体的 item/index 可用
+        if let scopeID = scopeStack.last, let iter = graph?.node(scopeID), iter.iterates {
+            vars.append(iter.config.itemVar.isEmpty ? "item" : iter.config.itemVar); vars.append("index")
         }
         return vars
     }
@@ -170,20 +234,31 @@ struct WorkflowGraphDetail: View {
     }
 
     private func pushBadges() {
-        guard let g = graph else { return }
-        let map = GraphValidator.badges(for: g)
-        for n in g.nodes {
+        guard let sg = scopedGraph() else { return }
+        let map = GraphValidator.badges(for: sg)
+        for n in sg.nodes {
             let b = map[n.id]
             controller.nodeBadge(n.id, level: b?.level.rawValue ?? "", message: b?.message ?? "")
         }
     }
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {
-        guard let g = graph, let idx = g.nodes.firstIndex(where: { $0.id == id }) else { return nil }
+        let nodes = scopedNodes()
+        guard let idx = nodes.firstIndex(where: { $0.id == id }) else { return nil }
+        let fallback = nodes[idx]
         return Binding(
-            get: { self.graph?.nodes[idx] ?? g.nodes[idx] },
-            set: { self.graph?.nodes[idx] = $0; WorkflowEditCoordinator.shared.setDirty(true) }
+            get: { let cur = self.scopedNodes(); return idx < cur.count ? cur[idx] : fallback },
+            set: { self.setScopedNode(idx, $0) }
         )
+    }
+
+    private func setScopedNode(_ idx: Int, _ v: GraphNode) {
+        if scopeStack.isEmpty {
+            if graph != nil, idx < graph!.nodes.count { graph!.nodes[idx] = v }
+        } else if let s = scopeStack.last, var sub = graph?.subgraphs[s], idx < sub.nodes.count {
+            sub.nodes[idx] = v; graph?.subgraphs[s] = sub
+        }
+        WorkflowEditCoordinator.shared.setDirty(true)
     }
 
     private var inputsBinding: Binding<[WorkflowInput]> {
@@ -201,6 +276,7 @@ struct WorkflowGraphDetail: View {
             copy.name = g.name + L("（副本）")
             store.add(copy)
             graph = copy
+            scopeStack = []
         } else {
             store.update(g)
         }
@@ -209,11 +285,14 @@ struct WorkflowGraphDetail: View {
 
     private func addGraphNode(_ type: WorkflowNodeType) {
         guard graph != nil else { return }
-        let maxY = (graph?.nodes.map { $0.position.y }.max() ?? 0)
         let node = GraphNode(id: "n-\(UUID().uuidString)", type: type,
                              title: type.displayName,
-                             position: GraphPoint(x: 0, y: maxY + 170))
-        graph?.nodes.append(node)
+                             position: GraphPoint(x: 0, y: (scopedNodes().map { $0.position.y }.max() ?? 0) + 170))
+        if scopeStack.isEmpty {
+            graph?.nodes.append(node)
+        } else if let s = scopeStack.last {
+            graph?.subgraphs[s]?.nodes.append(node)
+        }
         selectedNodeID = node.id
         WorkflowEditCoordinator.shared.setDirty(true)
         controller.nodeAdd(node)
