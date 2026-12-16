@@ -1351,3 +1351,9 @@
 "画布中查看子流程" = "View sub-flow on canvas";
 
 "子流程" = "Sub-flow";
+"移到子流程…" = "Move to sub-flow…";
+"移出到上层" = "Move out to top level";
+"触发器（应用运行期自动执行）" = "Trigger (runs automatically while the app is open)";
+"触发值写入输入" = "Trigger value written to input";
+"监视目录" = "Watch folder";
+"触发时把「最新文件路径」写入下方输入" = "On trigger, the newest file path is written to the input below";

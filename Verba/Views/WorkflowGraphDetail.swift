@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// 工作流分区 · 第三栏：图编辑器 / 运行器
 /// 顶栏（名称+标签+保存/运行/停止+设置）+ 画布 + 右检查器 + 底部输出。
@@ -59,6 +60,10 @@ struct WorkflowGraphDetail: View {
                         inSub: scopeStack.last == selectedNodeID,
                         onEnterSub: { enterSub(selectedNodeID!) },
                         onExitSub: { exitSub() },
+                        moveTargets: (graph?.nodes ?? []).filter { $0.iterates && $0.id != selectedNodeID }
+                            .map { (id: $0.id, title: $0.title.isEmpty ? $0.type.displayName : $0.title) },
+                        onMoveInto: { moveNodeInto(selectedNodeID!, targetID: $0) },
+                        onMoveOut: { moveNodeOut() },
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
                             WorkflowEditCoordinator.shared.setDirty(true)
@@ -169,6 +174,7 @@ struct WorkflowGraphDetail: View {
         }
         controller.onNodeSelected = { id in self.selectedNodeID = id }
         controller.onNodeEnter = { id in self.enterSub(id) }
+        controller.onNodeMove = { id, target in self.moveNodeInto(id, targetID: target) }
         WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
         WorkflowEditCoordinator.shared.setDirty(false)
         if controller.isReady { pushScope() }
@@ -205,6 +211,39 @@ struct WorkflowGraphDetail: View {
     private func exitTo(depth: Int) {
         while scopeStack.count > depth { scopeStack.removeLast() }
         selectedNodeID = nil; pushScope()
+    }
+
+    /// 把顶层节点移入某个迭代节点的子流程
+    private func moveNodeInto(_ nodeID: String, targetID: String) {
+        guard scopeStack.isEmpty, var g = graph,
+              let idx = g.nodes.firstIndex(where: { $0.id == nodeID }),
+              g.node(targetID)?.iterates == true else { return }
+        var node = g.nodes.remove(at: idx)
+        g.edges.removeAll { $0.source == nodeID || $0.target == nodeID }
+        var sub = g.subgraphs[targetID] ?? SubGraph()
+        node.position = GraphPoint(x: 0, y: (sub.nodes.map { $0.position.y }.max() ?? 0) + 170)
+        sub.nodes.append(node)
+        g.subgraphs[targetID] = sub
+        graph = g
+        selectedNodeID = nil
+        WorkflowEditCoordinator.shared.setDirty(true)
+        pushScope()
+    }
+
+    /// 把子流程内的节点移出到顶层
+    private func moveNodeOut() {
+        guard let scope = scopeStack.last, let nodeID = selectedNodeID,
+              var g = graph, var sub = g.subgraphs[scope],
+              let idx = sub.nodes.firstIndex(where: { $0.id == nodeID }) else { return }
+        var node = sub.nodes.remove(at: idx)
+        sub.edges.removeAll { $0.source == nodeID || $0.target == nodeID }
+        g.subgraphs[scope] = sub
+        node.position = GraphPoint(x: 0, y: (g.nodes.map { $0.position.y }.max() ?? 0) + 170)
+        g.nodes.append(node)
+        graph = g
+        selectedNodeID = nil
+        WorkflowEditCoordinator.shared.setDirty(true)
+        pushScope()
     }
 
     private func availableVariables(for nodeID: String) -> [String] {
@@ -376,6 +415,8 @@ struct WorkflowGraphDetail: View {
                         }
                     }.labelsHidden()
                 }
+                Divider()
+                triggerEditor
             }
             HStack {
                 Spacer()
@@ -384,6 +425,72 @@ struct WorkflowGraphDetail: View {
         }
         .padding(20)
         .frame(width: 520)
+    }
+
+    // MARK: 触发器
+
+    private var triggerBinding: Binding<WorkflowTrigger> {
+        Binding(
+            get: { self.graph?.trigger ?? WorkflowTrigger() },
+            set: { t in
+                self.graph?.trigger = (t.mode == .off ? nil : t)
+                WorkflowEditCoordinator.shared.setDirty(true)
+            }
+        )
+    }
+
+    private var triggerEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("触发器（应用运行期自动执行）")).font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+            Picker("", selection: triggerBinding.mode) {
+                ForEach(WorkflowTriggerMode.allCases) { Text($0.displayName).tag($0) }
+            }.labelsHidden()
+            switch triggerBinding.wrappedValue.mode {
+            case .off:
+                EmptyView()
+            case .interval:
+                Stepper(String(format: L("每隔 %d 分钟"), triggerBinding.wrappedValue.intervalMinutes),
+                        value: triggerBinding.intervalMinutes, in: 1...1440)
+            case .daily:
+                HStack(spacing: 6) {
+                    Text(L("每天")).font(AppTheme.Typography.small)
+                    Stepper("\(String(format: "%02d", triggerBinding.wrappedValue.dailyHour)):\(String(format: "%02d", triggerBinding.wrappedValue.dailyMinute))",
+                            onIncrement: { advanceDaily(30) }, onDecrement: { advanceDaily(-30) })
+                }
+            case .watch:
+                HStack(spacing: 6) {
+                    TextField(L("监视目录"), text: triggerBinding.watchPath).textFieldStyle(.roundedBorder)
+                    Button(L("选择…")) { pickWatch() }
+                }
+                Text(L("触发时把「最新文件路径」写入下方输入")).font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            }
+            if triggerBinding.wrappedValue.mode != .off {
+                HStack(spacing: 6) {
+                    Text(L("触发值写入输入")).font(AppTheme.Typography.small)
+                    TextField("input", text: triggerBinding.inputKey).textFieldStyle(.roundedBorder).frame(width: 140)
+                }
+            }
+        }
+    }
+
+    private func advanceDaily(_ minutes: Int) {
+        let t = triggerBinding.wrappedValue
+        let total = t.dailyHour * 60 + t.dailyMinute + minutes
+        let wrapped = ((total % 1440) + 1440) % 1440
+        var nt = t
+        nt.dailyHour = wrapped / 60; nt.dailyMinute = wrapped % 60
+        triggerBinding.wrappedValue = nt
+    }
+
+    private func pickWatch() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        if panel.runModal() == .OK, let url = panel.url {
+            var t = triggerBinding.wrappedValue; t.watchPath = url.path; triggerBinding.wrappedValue = t
+        }
     }
 }
 

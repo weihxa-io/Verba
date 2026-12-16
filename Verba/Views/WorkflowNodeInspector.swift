@@ -17,6 +17,10 @@ struct WorkflowNodeInspector: View {
     var inSub: Bool = false
     var onEnterSub: () -> Void = {}
     var onExitSub: () -> Void = {}
+    /// 可移入的迭代节点（id, 标题）
+    var moveTargets: [(id: String, title: String)] = []
+    var onMoveInto: (String) -> Void = { _ in }
+    var onMoveOut: () -> Void = {}
     let onChanged: (GraphNode) -> Void
 
     @ObservedObject private var agentStore = AgentStore.shared
@@ -58,6 +62,7 @@ struct WorkflowNodeInspector: View {
 
                 Divider()
                 kindFields
+                moveSection
                 if !availableVariables.isEmpty { variableSection }
                 iterateSection
             }
@@ -394,6 +399,23 @@ struct WorkflowNodeInspector: View {
                         ))
                     }
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var moveSection: some View {
+        if node.type != .start && node.type != .end {
+            if inSub {
+                Button { onMoveOut() } label: { Label(L("移出到上层"), systemImage: "arrow.up") }
+                    .buttonStyle(.borderless).font(AppTheme.Typography.small)
+            } else if !moveTargets.isEmpty {
+                Menu {
+                    ForEach(moveTargets, id: \.id) { t in Button(t.title) { onMoveInto(t.id) } }
+                } label: {
+                    Label(L("移到子流程…"), systemImage: "arrow.down")
+                }
+                .menuStyle(.borderlessButton).fixedSize().font(AppTheme.Typography.small)
             }
         }
     }

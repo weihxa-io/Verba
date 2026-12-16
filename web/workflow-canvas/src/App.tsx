@@ -267,6 +267,16 @@ function Canvas() {
     if ((node.data as VerbaData)?.iterates) bridge.emit("node.enter", { nodeId: node.id });
   }, []);
 
+  const onNodeDragStop = useCallback((_: unknown, node: Node<VerbaData>) => {
+    if ((node.data as VerbaData)?.iterates) return;
+    const cx = node.position.x + NODE_W / 2;
+    const cy = node.position.y + 40;
+    const target = nodesRef.current.find((n) => n.id !== node.id && (n.data as VerbaData)?.iterates
+      && Math.abs(cx - (n.position.x + NODE_W / 2)) < NODE_W * 0.6
+      && Math.abs(cy - (n.position.y + 40)) < 60);
+    if (target) bridge.emit("node.move", { nodeId: node.id, target: target.id });
+  }, []);
+
   const autoLayout = useCallback(() => {
     const nds = nodesRef.current;
     const es = edgesRef.current;
@@ -424,6 +434,7 @@ function Canvas() {
         onConnect={onConnect}
         onNodeClick={onNodeClick}
         onNodeDoubleClick={onNodeDoubleClick}
+        onNodeDragStop={onNodeDragStop}
         nodesDraggable={!readonly}
         nodesConnectable={!readonly}
         elementsSelectable

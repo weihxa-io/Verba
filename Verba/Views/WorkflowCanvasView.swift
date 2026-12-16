@@ -19,6 +19,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     var onRunRequested: (() -> Void)?
     /// 双击迭代节点进入子流程
     var onNodeEnter: ((String) -> Void)?
+    /// 拖动节点到迭代节点上 → 移入其子流程 {nodeId, targetIterationId}
+    var onNodeMove: ((String, String) -> Void)?
 
     private override init() {
         let config = WKWebViewConfiguration()
@@ -157,6 +159,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
                 self.onRunRequested?()
             case "node.enter":
                 if let id = payload["nodeId"] as? String { self.onNodeEnter?(id) }
+            case "node.move":
+                if let id = payload["nodeId"] as? String, let t = payload["target"] as? String { self.onNodeMove?(id, t) }
             case "js.error":
                 VerbaLog.tools.error("画布脚本错误：\((payload["message"] as? String) ?? "?")")
             default:
