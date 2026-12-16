@@ -9,12 +9,15 @@ struct WorkflowRunRecord: Identifiable {
         let depth: Int
         /// 节点类型（图式运行；旧记录为空）
         let kind: String?
+        /// 所属迭代节点 id（子流程体步骤；顶层为空）
+        let parent: String?
 
-        init(title: String, status: String, output: String?, depth: Int = 0, kind: String? = nil) {
-            self.title = title; self.status = status; self.output = output; self.depth = depth; self.kind = kind
+        init(title: String, status: String, output: String?, depth: Int = 0, kind: String? = nil, parent: String? = nil) {
+            self.title = title; self.status = status; self.output = output; self.depth = depth
+            self.kind = kind; self.parent = parent
         }
 
-        private enum CodingKeys: String, CodingKey { case title, status, output, depth, kind }
+        private enum CodingKeys: String, CodingKey { case title, status, output, depth, kind, parent }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -23,6 +26,7 @@ struct WorkflowRunRecord: Identifiable {
             output = try c.decodeIfPresent(String.self, forKey: .output)
             depth = try c.decodeIfPresent(Int.self, forKey: .depth) ?? 0
             kind = try c.decodeIfPresent(String.self, forKey: .kind)
+            parent = try c.decodeIfPresent(String.self, forKey: .parent)
         }
     }
 

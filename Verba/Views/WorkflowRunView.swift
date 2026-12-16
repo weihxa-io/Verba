@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// 运行视图（只读）：左 = 只读画布（图快照），右 = 运行记录（步骤/输出/产物）。
+/// 运行视图（只读）：左 = 只读画布（图快照，可下钻子流程），右 = 运行记录（步骤/输出/产物）。
 struct WorkflowRunView: View {
     let runID: UUID
 
@@ -13,14 +13,18 @@ struct WorkflowRunView: View {
     @Environment(\.openWindow) private var openWindow
 
     @State private var showLog = true
+    /// 画布下钻栈：空=顶层；末位=正在查看其子流程的迭代节点 id
+    @State private var scopeStack: [String] = []
 
     private var active: GraphRunController.ActiveRun? { runController.run(for: runID) }
     private var record: WorkflowRunRecord? { runStore.records.first { $0.id == runID } }
+    private var baseGraph: WorkflowGraph? { active?.graph ?? record?.graph }
     private var name: String { active?.name ?? record?.name ?? L("运行") }
 
     var body: some View {
         VStack(spacing: 0) {
             topBar
+            if !scopeStack.isEmpty { Divider(); breadcrumb }
             Divider()
             HStack(spacing: 0) {
                 WorkflowCanvasView(controller: controller)
@@ -28,8 +32,8 @@ struct WorkflowRunView: View {
                 if showLog {
                     Divider()
                     if let active {
-                        ActiveRunLog(runner: active.runner, nodes: active.graph.nodes,
-                                     status: active.status).frame(width: 440)
+                        ActiveRunLog(runner: active.runner, graph: active.graph, status: active.status,
+                                     onEnterSub: { enterSub($0) }).frame(width: 440)
                     } else if let rec = record {
                         RecordLog(record: rec).frame(width: 440)
                     } else {
@@ -41,21 +45,22 @@ struct WorkflowRunView: View {
             }
         }
         .background(AppTheme.Colors.messageBackground)
-        .overlay(alignment: .topLeading) {
-            // 始终存在（即使记录折叠）：把节点状态转发给画布 + 跟随居中
-            if let active {
-                RunStatusForwarder(runner: active.runner, controller: controller)
-            }
-        }
-        .task(id: runID) { pushReadonly() }
-        .onChange(of: controller.isReady) { ready in if ready { pushReadonly() } }
+        .task(id: runID) { scopeStack = []; attach(); pushRunScope() }
+        .onChange(of: controller.isReady) { ready in if ready { pushRunScope() } }
+        .onChange(of: active?.id) { _ in attach() }
         .onChange(of: appLanguage.resolvedCode) { _ in controller.sendStrings(WorkflowCanvasController.strings()) }
+        .onDisappear { active?.runner.onNodeStatus = nil }
     }
+
+    // MARK: 顶栏 / 面包屑
 
     private var topBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "play.circle").foregroundStyle(AppTheme.Colors.assistantAccent)
             Text(name).font(.headline).lineLimit(1)
+            if let active, active.runner.isRunning {
+                ProgressView().controlSize(.small)
+            }
             if let active {
                 statusPill(activeStatus(active.status))
             } else if let rec = record {
@@ -84,6 +89,67 @@ struct WorkflowRunView: View {
                 .buttonStyle(.borderless).help(L("显示/隐藏运行记录"))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+    }
+
+    private var breadcrumb: some View {
+        HStack(spacing: 8) {
+            Button { exitToRoot() } label: { Label(name, systemImage: "chevron.left") }.buttonStyle(.borderless)
+            ForEach(Array(scopeStack.enumerated()), id: \.offset) { idx, id in
+                Text("›").foregroundStyle(AppTheme.Colors.secondaryText)
+                Button { exitTo(depth: idx + 1) } label: {
+                    Text(baseGraph?.node(id)?.title ?? id).font(AppTheme.Typography.small)
+                }.buttonStyle(.borderless).disabled(idx == scopeStack.count - 1)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .background(AppTheme.Colors.codeBackground)
+    }
+
+    // MARK: 作用域
+
+    private func scopedGraph() -> WorkflowGraph? {
+        guard let g = baseGraph else { return nil }
+        if scopeStack.isEmpty { return g }
+        guard let s = scopeStack.last, let sub = g.subgraphs[s] else { return g }
+        return WorkflowGraph(id: g.id, name: g.name, inputs: g.inputs, modelConfigID: g.modelConfigID,
+                             workspacePath: g.workspacePath, nodes: sub.nodes, edges: sub.edges, subgraphs: g.subgraphs)
+    }
+
+    private func enterSub(_ id: String) {
+        guard baseGraph?.subgraphs[id] != nil else { return }
+        scopeStack.append(id)
+        pushRunScope()
+    }
+    private func exitToRoot() { scopeStack.removeAll(); pushRunScope() }
+    private func exitTo(depth: Int) { while scopeStack.count > depth { scopeStack.removeLast() }; pushRunScope() }
+
+    private func attach() {
+        controller.onGraphChanged = nil
+        controller.onNodeSelected = { id in if self.baseGraph?.subgraphs[id] != nil { self.enterSub(id) } }
+        active?.runner.onNodeStatus = { id, st in controller.sendStatus(id, st) }
+    }
+
+    private func pushRunScope() {
+        controller.sendStrings(WorkflowCanvasController.strings())
+        guard controller.isReady else { return }
+        if let sg = scopedGraph() { controller.sendGraph(sg, readonly: true) }
+        forwardSnapshot()
+    }
+
+    /// 推送当前状态快照（活动→runner；历史→记录）
+    private func forwardSnapshot() {
+        if let r = active?.runner {
+            for (id, st) in r.nodeStatus { controller.sendStatus(id, st) }
+            for (id, st) in r.subStatus { controller.sendStatus(id, st) }
+            return
+        }
+        guard let sg = scopedGraph(), let rec = record else { return }
+        let scope = scopeStack.last
+        let rel = rec.steps.filter { $0.parent == scope }
+        for (i, s) in rel.enumerated() where i < sg.nodes.count {
+            controller.sendStatusRaw(sg.nodes[i].id, s.status == "error" ? "failed" : s.status)
+        }
     }
 
     private var finalText: String {
@@ -133,50 +199,39 @@ struct WorkflowRunView: View {
         default: return StatusPill(text: L("失败"), color: AppTheme.Colors.danger)
         }
     }
-
-    private func pushReadonly() {
-        controller.onGraphChanged = nil
-        controller.onNodeSelected = { _ in }
-        controller.sendStrings(WorkflowCanvasController.strings())
-        guard controller.isReady else { return }
-        if let active {
-            controller.sendGraph(active.graph, readonly: true)
-        } else if let rec = record {
-            if let g = rec.graph { controller.sendGraph(g, readonly: true) }
-            // 回放历史状态（steps 与 graph.nodes 顺序一致）
-            if let g = rec.graph {
-                for (i, s) in rec.steps.enumerated() where i < g.nodes.count {
-                    controller.sendStatusRaw(g.nodes[i].id, s.status == "error" ? "failed" : s.status)
-                }
-            }
-        }
-    }
 }
 
-// MARK: - 活动运行记录（实时）
+// MARK: - 活动运行记录（实时，含子流程体嵌套）
 
 private struct ActiveRunLog: View {
     @ObservedObject var runner: GraphRunner
-    let nodes: [GraphNode]
+    let graph: WorkflowGraph
     let status: GraphRunController.RunStatus
+    let onEnterSub: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if status == .queued {
-                        HStack(spacing: 6) { ProgressView().controlSize(.small); Text(L("排队中…")).font(AppTheme.Typography.small) }
-                    }
-                    stepsList
-                    if !runner.finalOutput.isEmpty {
-                        block(L("最终输出"), runner.finalOutput)
-                    }
-                    if let err = runner.errorMessage {
-                        Text(err).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if status == .queued {
+                    HStack(spacing: 6) { ProgressView().controlSize(.small); Text(L("排队中…")).font(AppTheme.Typography.small) }
+                }
+                ForEach(graph.nodes) { node in
+                    row(node, status: runner.nodeStatus[node.id] ?? .pending, output: runner.nodeOutputs[node.id], depth: 0)
+                    if let sub = graph.subgraphs[node.id], !sub.nodes.isEmpty {
+                        ForEach(sub.nodes) { b in
+                            row(b, status: runner.subStatus[b.id] ?? .pending, output: nil, depth: 1)
+                        }
+                        Button { onEnterSub(node.id) } label: { Label(L("画布中查看子流程"), systemImage: "arrow.down.right.and.arrow.up.left") }
+                            .buttonStyle(.borderless).font(AppTheme.Typography.small)
+                            .padding(.leading, 24)
                     }
                 }
-                .padding(12)
+                if !runner.finalOutput.isEmpty { block(L("最终输出"), runner.finalOutput) }
+                if let err = runner.errorMessage {
+                    Text(err).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.danger)
+                }
             }
+            .padding(12)
         }
         .background(AppTheme.Colors.floatingBackground)
         .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
@@ -189,28 +244,22 @@ private struct ActiveRunLog: View {
         Binding(get: { runner.pendingApproval != nil }, set: { _ in })
     }
 
-    private var stepsList: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(nodes) { node in
-                let st = runner.nodeStatus[node.id] ?? .pending
-                HStack(alignment: .top, spacing: 8) {
-                    statusIcon(st)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(node.title.isEmpty ? node.type.displayName : node.title)
-                                .font(AppTheme.Typography.body)
-                            kindBadge(node.type)
-                        }
-                        if let out = runner.nodeOutputs[node.id], !out.isEmpty {
-                            Text(out).font(AppTheme.Typography.small)
-                                .foregroundStyle(AppTheme.Colors.secondaryText)
-                                .lineLimit(4).textSelection(.enabled)
-                        }
-                    }
-                    Spacer(minLength: 0)
+    private func row(_ node: GraphNode, status: GraphRunStatus, output: String?, depth: Int) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            statusIcon(status)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(node.title.isEmpty ? node.type.displayName : node.title).font(AppTheme.Typography.body)
+                    kindBadge(node.type)
+                }
+                if let output, !output.isEmpty {
+                    Text(output).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(4).textSelection(.enabled)
                 }
             }
+            Spacer(minLength: 0)
         }
+        .padding(.leading, CGFloat(depth) * 16)
     }
 
     private func statusIcon(_ s: GraphRunStatus) -> some View {
@@ -236,32 +285,49 @@ private struct ActiveRunLog: View {
     }
 }
 
-// MARK: - 历史运行记录（只读）
+// MARK: - 历史运行记录（只读，含嵌套）
 
 private struct RecordLog: View {
     let record: WorkflowRunRecord
+
+    private struct DisplayStep: Identifiable {
+        let id: Int
+        let title: String
+        let status: String
+        let kind: String?
+        let output: String?
+        let depth: Int
+    }
+
+    private var rows: [DisplayStep] {
+        var out: [DisplayStep] = []
+        var n = 0
+        let tops = record.steps.filter { $0.parent == nil }
+        if let g = record.graph {
+            for (i, node) in g.nodes.enumerated() {
+                if i < tops.count {
+                    let s = tops[i]
+                    out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0)); n += 1
+                }
+                for b in record.steps where b.parent == node.id {
+                    out.append(DisplayStep(id: n, title: b.title, status: b.status, kind: b.kind, output: b.output, depth: 1)); n += 1
+                }
+            }
+        } else {
+            for s in tops {
+                out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0)); n += 1
+            }
+        }
+        return out
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 if !record.inputSummary.isEmpty { block(L("输入"), record.inputSummary) }
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(record.steps.enumerated()), id: \.offset) { _, s in
-                        HStack(alignment: .top, spacing: 8) {
-                            statusIcon(s.status)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(s.title).font(AppTheme.Typography.body)
-                                    if let k = s.kind.flatMap({ WorkflowNodeType(rawValue: $0) }) { kindBadge(k) }
-                                }
-                                if let o = s.output, !o.isEmpty {
-                                    Text(o).font(AppTheme.Typography.small)
-                                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                                        .lineLimit(4).textSelection(.enabled)
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
+                    ForEach(rows) { s in
+                        stepRow(s.title, s.status, s.kind, s.output, depth: s.depth)
                     }
                 }
                 if !record.finalOutput.isEmpty { block(L("最终输出"), record.finalOutput) }
@@ -285,6 +351,24 @@ private struct RecordLog: View {
             .padding(12)
         }
         .background(AppTheme.Colors.floatingBackground)
+    }
+
+    private func stepRow(_ title: String, _ status: String, _ kind: String?, _ output: String?, depth: Int) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            statusIcon(status)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(title).font(AppTheme.Typography.body)
+                    if let k = kind.flatMap({ WorkflowNodeType(rawValue: $0) }) { kindBadge(k) }
+                }
+                if let output, !output.isEmpty {
+                    Text(output).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(4).textSelection(.enabled)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, CGFloat(depth) * 16)
     }
 
     private func statusIcon(_ status: String) -> some View {
@@ -315,30 +399,4 @@ private func kindBadge(_ t: WorkflowNodeType) -> some View {
         .foregroundStyle(AppTheme.Colors.secondaryText)
         .padding(.horizontal, 5).padding(.vertical, 1)
         .background(AppTheme.Colors.codeBackground).clipShape(Capsule())
-}
-
-/// 观测活动运行的 runner：把节点状态转发给画布（着色）+ 按设置跟随居中。
-/// 独立于记录面板的显隐，始终生效。
-private struct RunStatusForwarder: View {
-    @ObservedObject var runner: GraphRunner
-    let controller: WorkflowCanvasController
-
-    private var followEnabled: Bool {
-        UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool ?? true
-    }
-
-    var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .onAppear { forward() }
-            .onChange(of: runner.nodeStatus) { _ in forward() }
-    }
-
-    private func forward() {
-        for (id, st) in runner.nodeStatus { controller.sendStatus(id, st) }
-        guard followEnabled else { return }
-        if let running = runner.nodeStatus.first(where: { $0.value == .running })?.key {
-            controller.focusNode(running)
-        }
-    }
 }

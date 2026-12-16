@@ -9,11 +9,15 @@ enum GraphRunStatus: String {
 @MainActor
 final class GraphRunner: ObservableObject {
     @Published private(set) var nodeStatus: [String: GraphRunStatus] = [:]
+    /// 子流程体节点状态（body 节点 id → 状态），供运行视图下钻/嵌套显示
+    @Published private(set) var subStatus: [String: GraphRunStatus] = [:]
     @Published private(set) var isRunning = false
     @Published var finalOutput = ""
     @Published var errorMessage: String?
 
     let runID = UUID()
+    /// 每次节点状态切换的即时回调（画布着色用；比读取字典 diff 更可靠）
+    var onNodeStatus: ((String, GraphRunStatus) -> Void)?
     private var task: Task<Void, Never>?
     private var branchDecision: [String: String] = [:]
     private(set) var wasCancelled = false
@@ -27,6 +31,7 @@ final class GraphRunner: ObservableObject {
         finalOutput = ""
         wasCancelled = false
         nodeOutputs = [:]
+        subStatus = [:]
         nodeStatus = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, GraphRunStatus.pending) })
         isRunning = true
         task = Task { [weak self] in
@@ -45,11 +50,21 @@ final class GraphRunner: ObservableObject {
     }
 
     private func finish(graph: WorkflowGraph, inputs: [String: String]) {
-        let steps = graph.nodes.map { n in
+        var steps: [WorkflowRunRecord.StepRecord] = graph.nodes.map { n in
             WorkflowRunRecord.StepRecord(
                 title: n.title.isEmpty ? n.type.displayName : n.title,
                 status: nodeStatus[n.id]?.rawValue ?? "pending",
                 output: nodeOutputs[n.id], depth: 0, kind: n.type.rawValue)
+        }
+        // 迭代子流程体：嵌套步骤（parent = 迭代节点 id）
+        for n in graph.nodes {
+            guard let sub = graph.subgraphs[n.id], !sub.nodes.isEmpty else { continue }
+            for b in sub.nodes {
+                steps.append(WorkflowRunRecord.StepRecord(
+                    title: b.title.isEmpty ? b.type.displayName : b.title,
+                    status: subStatus[b.id]?.rawValue ?? "pending",
+                    output: nil, depth: 1, kind: b.type.rawValue, parent: n.id))
+            }
         }
         let status = wasCancelled ? "cancelled" : (errorMessage == nil ? "done" : "error")
         WorkflowRunStore.shared.recordGraph(id: runID, graphID: graph.id, name: graph.name, inputs: inputs,
@@ -66,6 +81,7 @@ final class GraphRunner: ObservableObject {
     /// 内联运行（供 run_workflow 工具 / 触发等）：直接执行并返回最终输出，不写历史、不发通知。
     func runInline(_ graph: WorkflowGraph, inputs: [String: String]) async -> String {
         errorMessage = nil; finalOutput = ""; wasCancelled = false; nodeOutputs = [:]
+        subStatus = [:]
         nodeStatus = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, GraphRunStatus.pending) })
         isRunning = true
         do { try await execute(graph, inputs: inputs, onStatus: { _, _ in }) }
@@ -90,6 +106,13 @@ final class GraphRunner: ObservableObject {
                            _ onStatus: @escaping (String, GraphRunStatus) -> Void) {
         nodeStatus[id] = status
         onStatus(id, status)
+        onNodeStatus?(id, status)
+    }
+
+    /// 子流程体节点状态：写入 subStatus 并即时转发（供画布下钻实时着色）
+    private func forwardSubStatus(_ id: String, _ status: GraphRunStatus) {
+        subStatus[id] = status
+        onNodeStatus?(id, status)
     }
 
     private func recordNodeOutput(_ id: String, _ out: String) {
@@ -214,6 +237,7 @@ final class GraphRunner: ObservableObject {
                                                   modelConfigID: graph.modelConfigID, workspacePath: graph.workspacePath,
                                                   nodes: sub.nodes, edges: sub.edges, subgraphs: graph.subgraphs)
                     let runner = GraphRunner()
+                    runner.onNodeStatus = { [weak self] id, st in self?.forwardSubStatus(id, st) }
                     try await runner.execute(bodyGraph, inputs: inputs, onStatus: { _, _ in }, seedVars: v)
                     outs.append(runner.finalOutput)
                 } else {
