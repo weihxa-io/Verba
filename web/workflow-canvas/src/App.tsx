@@ -70,6 +70,7 @@ type VerbaData = {
   kind: NodeType;
   status: NodeStatus;
   inputs?: string[];
+  badge?: { level: string; message: string };
 };
 
 function makeVerbaNode(labels: Record<string, string>) {
@@ -79,6 +80,11 @@ function makeVerbaNode(labels: Record<string, string>) {
     return (
       <div className={"verba-node" + (selected ? " selected" : "")} style={{ width: NODE_W, borderColor: color }}>
         <Handle type="target" position={Position.Top} />
+        {d.badge ? (
+          <span className={"verba-badge " + d.badge.level} title={d.badge.message}>
+            {d.badge.level === "error" ? "!" : "•"}
+          </span>
+        ) : null}
         <div className="verba-node-head">
           <span className="verba-node-icon">{KIND_ICON[d.kind] ?? "•"}</span>
           <span className="verba-node-title">{d.title || labels[`node.${d.kind}`] || KIND_LABEL[d.kind] || d.kind}</span>
@@ -364,6 +370,13 @@ function Canvas() {
             selected: true
           };
           setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
+          break;
+        }
+        case "node.badge": {
+          const { nodeId, level, message } = msg.payload;
+          setNodes((ns) => ns.map((n) => n.id === nodeId
+            ? { ...n, data: { ...n.data, badge: level ? { level, message } : undefined } }
+            : n));
           break;
         }
         case "load.strings":

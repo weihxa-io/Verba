@@ -9,6 +9,8 @@ struct WorkflowNodeInspector: View {
     var availableVariables: [String] = []
     /// 开始节点的输入键（用于工具参数智能预填）
     var inputKeys: [String] = []
+    /// 当前节点的校验徽标
+    var badge: GraphValidator.Badge? = nil
     let onChanged: (GraphNode) -> Void
 
     @ObservedObject private var agentStore = AgentStore.shared
@@ -23,6 +25,16 @@ struct WorkflowNodeInspector: View {
                 HStack(spacing: 6) {
                     Image(systemName: node.type.symbol).foregroundStyle(AppTheme.Colors.assistantAccent)
                     Text(node.type.displayName).font(.headline)
+                }
+                if let badge {
+                    HStack(spacing: 5) {
+                        Image(systemName: badge.level == .error ? "exclamationmark.triangle.fill" : "exclamationmark.circle")
+                        Text(badge.message).font(AppTheme.Typography.small)
+                    }
+                    .foregroundStyle(badge.level == .error ? AppTheme.Colors.danger : .orange)
+                    .padding(6).frame(maxWidth: .infinity, alignment: .leading)
+                    .background((badge.level == .error ? AppTheme.Colors.danger : Color.orange).opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
 
                 field(L("标题")) {

@@ -53,6 +53,7 @@
 		FE0DEAA130B997BB006A44F2 /* WorkflowGraphDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44F1 /* WorkflowGraphDetail.swift */; };
 		FE0DEAA130B997BB006A44F4 /* WorkflowNodeInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */; };
 		FE0DEAA130B997BB006A4502 /* GraphRunController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4501 /* GraphRunController.swift */; };
+		FE0DEAA130B997BB006A4532 /* GraphValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4531 /* GraphValidator.swift */; };
 		FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */; };
 		FE0DEAA130B997BB006A4512 /* WorkflowRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4511 /* WorkflowRunView.swift */; };
 		FE0DEAA130B997BB006A4514 /* WorkflowEditCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4513 /* WorkflowEditCoordinator.swift */; };
@@ -239,6 +240,7 @@
 		FE0DEAA130B997BB006A44F1 /* WorkflowGraphDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowGraphDetail.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowNodeInspector.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4501 /* GraphRunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphRunController.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A4531 /* GraphValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphValidator.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowHistoryWindow.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4511 /* WorkflowRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRunView.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4513 /* WorkflowEditCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowEditCoordinator.swift; sourceTree = "<group>"; };
@@ -338,6 +340,7 @@
 				FE0DEAA130B997BB006A44E5 /* GraphRunner.swift */,
 				FE0DEAA130B997BB006A4513 /* WorkflowEditCoordinator.swift */,
 				FE0DEAA130B997BB006A4501 /* GraphRunController.swift */,
+				FE0DEAA130B997BB006A4531 /* GraphValidator.swift */,
 			);
 			path = Workflow;
 			sourceTree = "<group>";
@@ -905,6 +908,7 @@
 				FE0DEAA130B997BB006A44F2 /* WorkflowGraphDetail.swift in Sources */,
 				FE0DEAA130B997BB006A44F4 /* WorkflowNodeInspector.swift in Sources */,
 				FE0DEAA130B997BB006A4502 /* GraphRunController.swift in Sources */,
+				FE0DEAA130B997BB006A4532 /* GraphValidator.swift in Sources */,
 				FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */,
 				FE0DEAA130B997BB006A4512 /* WorkflowRunView.swift in Sources */,
 				FE0DEAA130B997BB006A4514 /* WorkflowEditCoordinator.swift in Sources */,

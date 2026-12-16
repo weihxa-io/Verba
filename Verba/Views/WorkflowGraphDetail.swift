@@ -26,7 +26,7 @@ struct WorkflowGraphDetail: View {
             .task(id: graphID) { loadGraph() }
             .onChange(of: controller.isReady) { ready in
                 if ready {
-                    if let g = graph { controller.sendGraph(g) }
+                    if let g = graph { controller.sendGraph(g); pushBadges() }
                     controller.sendStrings(WorkflowCanvasController.strings())
                 }
             }
@@ -51,9 +51,11 @@ struct WorkflowGraphDetail: View {
                         inputs: inputsBinding,
                         availableVariables: availableVariables(for: selectedNodeID!),
                         inputKeys: (graph?.inputs ?? []).map { $0.key },
+                        badge: badges()[selectedNodeID!],
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
                             WorkflowEditCoordinator.shared.setDirty(true)
+                            pushBadges()
                         }
                     )
                     .frame(width: 320)
@@ -132,6 +134,7 @@ struct WorkflowGraphDetail: View {
             cur.applyCanvas(payload)
             self.graph = cur
             WorkflowEditCoordinator.shared.setDirty(true)
+            self.pushBadges()
         }
         controller.onNodeSelected = { id in
             self.selectedNodeID = id
@@ -139,7 +142,7 @@ struct WorkflowGraphDetail: View {
         WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
         WorkflowEditCoordinator.shared.setDirty(false)
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
-        if controller.isReady, let g { controller.sendGraph(g) }
+        if controller.isReady, let g { controller.sendGraph(g); pushBadges() }
     }
 
     private func availableVariables(for nodeID: String) -> [String] {
@@ -159,6 +162,20 @@ struct WorkflowGraphDetail: View {
             vars.append("index")
         }
         return vars
+    }
+
+    private func badges() -> [String: GraphValidator.Badge] {
+        guard let g = graph else { return [:] }
+        return GraphValidator.badges(for: g)
+    }
+
+    private func pushBadges() {
+        guard let g = graph else { return }
+        let map = GraphValidator.badges(for: g)
+        for n in g.nodes {
+            let b = map[n.id]
+            controller.nodeBadge(n.id, level: b?.level.rawValue ?? "", message: b?.message ?? "")
+        }
     }
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {

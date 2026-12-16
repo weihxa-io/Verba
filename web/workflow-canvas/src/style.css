@@ -171,3 +171,15 @@ body {
   position: absolute;
   pointer-events: none;
 }
+
+.verba-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+}
+.verba-badge.error { background: #dc3545; }
+.verba-badge.warn { background: #f0a020; color: #fff; }

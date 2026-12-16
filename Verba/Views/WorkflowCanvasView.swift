@@ -70,6 +70,11 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         webView.evaluateJavaScript("window.__verba_autolayout && window.__verba_autolayout();", completionHandler: nil)
     }
 
+    /// 设置某节点校验徽标（level 为空则清除）
+    func nodeBadge(_ id: String, level: String, message: String) {
+        sendObject("node.badge", ["nodeId": id, "level": level, "message": message])
+    }
+
     func sendStrings(_ map: [String: String]) {
         send("load.strings", map)
     }
