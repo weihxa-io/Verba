@@ -28,18 +28,24 @@ struct WorkflowRunView: View {
                     Divider()
                     if let active {
                         ActiveRunLog(runner: active.runner, nodes: active.graph.nodes,
-                                     status: active.status, controller: controller).frame(width: 340)
+                                     status: active.status).frame(width: 440)
                     } else if let rec = record {
-                        RecordLog(record: rec).frame(width: 340)
+                        RecordLog(record: rec).frame(width: 440)
                     } else {
                         Text(L("运行记录不可用")).font(AppTheme.Typography.small)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
-                            .frame(width: 340)
+                            .frame(width: 440)
                     }
                 }
             }
         }
         .background(AppTheme.Colors.messageBackground)
+        .overlay(alignment: .topLeading) {
+            // 始终存在（即使记录折叠）：把节点状态转发给画布 + 跟随居中
+            if let active {
+                RunStatusForwarder(runner: active.runner, controller: controller)
+            }
+        }
         .task(id: runID) { pushReadonly() }
         .onChange(of: controller.isReady) { ready in if ready { pushReadonly() } }
         .onChange(of: appLanguage.resolvedCode) { _ in controller.sendStrings(WorkflowCanvasController.strings()) }
@@ -59,7 +65,7 @@ struct WorkflowRunView: View {
                 Button { runController.cancel(active.id) } label: { Label(L("停止"), systemImage: "stop.fill") }
                     .buttonStyle(.bordered).tint(AppTheme.Colors.danger)
             }
-            Button { showLog.toggle() } label: { Image(systemName: showLog ? "sidebar.right" : "sidebar.lefthalf.filled") }
+            Button { showLog.toggle() } label: { Image(systemName: showLog ? "sidebar.right" : "sidebar.left") }
                 .buttonStyle(.borderless).help(L("显示/隐藏运行记录"))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -109,11 +115,6 @@ private struct ActiveRunLog: View {
     @ObservedObject var runner: GraphRunner
     let nodes: [GraphNode]
     let status: GraphRunController.RunStatus
-    let controller: WorkflowCanvasController
-
-    private var followEnabled: Bool {
-        UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool ?? true
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -134,7 +135,6 @@ private struct ActiveRunLog: View {
             }
         }
         .background(AppTheme.Colors.floatingBackground)
-        .onChange(of: runner.nodeStatus) { _ in followRunningNode() }
         .confirmationDialog(runner.pendingApproval ?? "", isPresented: approvalBinding, titleVisibility: .visible) {
             Button(L("继续")) { runner.respondApproval(true) }
             Button(L("取消"), role: .cancel) { runner.respondApproval(false) }
@@ -166,13 +166,6 @@ private struct ActiveRunLog: View {
                     Spacer(minLength: 0)
                 }
             }
-        }
-    }
-
-    private func followRunningNode() {
-        guard followEnabled else { return }
-        if let running = runner.nodeStatus.first(where: { $0.value == .running })?.key {
-            controller.focusNode(running)
         }
     }
 
@@ -278,4 +271,30 @@ private func kindBadge(_ t: WorkflowNodeType) -> some View {
         .foregroundStyle(AppTheme.Colors.secondaryText)
         .padding(.horizontal, 5).padding(.vertical, 1)
         .background(AppTheme.Colors.codeBackground).clipShape(Capsule())
+}
+
+/// 观测活动运行的 runner：把节点状态转发给画布（着色）+ 按设置跟随居中。
+/// 独立于记录面板的显隐，始终生效。
+private struct RunStatusForwarder: View {
+    @ObservedObject var runner: GraphRunner
+    let controller: WorkflowCanvasController
+
+    private var followEnabled: Bool {
+        UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool ?? true
+    }
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear { forward() }
+            .onChange(of: runner.nodeStatus) { _ in forward() }
+    }
+
+    private func forward() {
+        for (id, st) in runner.nodeStatus { controller.sendStatus(id, st) }
+        guard followEnabled else { return }
+        if let running = runner.nodeStatus.first(where: { $0.value == .running })?.key {
+            controller.focusNode(running)
+        }
+    }
 }

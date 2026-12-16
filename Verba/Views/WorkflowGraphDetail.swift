@@ -68,6 +68,12 @@ struct WorkflowGraphDetail: View {
             if let graph {
                 Text(graph.name).font(.headline)
                 tagPill(graph)
+                if editCoordinator.dirty {
+                    Text(L("未保存")).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.danger)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(AppTheme.Colors.danger.opacity(0.12)).clipShape(Capsule())
+                }
             }
             Spacer(minLength: 8)
             Button { save() } label: { Label(L("保存"), systemImage: "square.and.arrow.down") }
@@ -128,12 +134,13 @@ struct WorkflowGraphDetail: View {
         guard let g = graph, let idx = g.nodes.firstIndex(where: { $0.id == id }) else { return nil }
         return Binding(
             get: { self.graph?.nodes[idx] ?? g.nodes[idx] },
-            set: { self.graph?.nodes[idx] = $0 }
+            set: { self.graph?.nodes[idx] = $0; WorkflowEditCoordinator.shared.setDirty(true) }
         )
     }
 
     private var inputsBinding: Binding<[WorkflowInput]> {
-        Binding(get: { self.graph?.inputs ?? [] }, set: { self.graph?.inputs = $0 })
+        Binding(get: { self.graph?.inputs ?? [] },
+                set: { self.graph?.inputs = $0; WorkflowEditCoordinator.shared.setDirty(true) })
     }
 
     // MARK: 保存
@@ -213,17 +220,17 @@ struct WorkflowGraphDetail: View {
             if graph != nil {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(L("名称")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                    TextField("", text: Binding(get: { graph?.name ?? "" }, set: { graph?.name = $0 }))
+                    TextField("", text: Binding(get: { graph?.name ?? "" }, set: { graph?.name = $0; WorkflowEditCoordinator.shared.setDirty(true) }))
                         .textFieldStyle(.roundedBorder)
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     Text(L("描述")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                    TextField("", text: Binding(get: { graph?.description ?? "" }, set: { graph?.description = $0 }))
+                    TextField("", text: Binding(get: { graph?.description ?? "" }, set: { graph?.description = $0; WorkflowEditCoordinator.shared.setDirty(true) }))
                         .textFieldStyle(.roundedBorder)
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     Text(L("默认模型")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                    Picker("", selection: Binding(get: { graph?.modelConfigID }, set: { graph?.modelConfigID = $0 })) {
+                    Picker("", selection: Binding(get: { graph?.modelConfigID }, set: { graph?.modelConfigID = $0; WorkflowEditCoordinator.shared.setDirty(true) })) {
                         Text(L("自动（第一个对话模型）")).tag(UUID?.none)
                         ForEach(models.models.filter { $0.kind == .chat }) { m in
                             Text(m.displayName).tag(UUID?.some(m.id))

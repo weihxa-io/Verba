@@ -1277,3 +1277,5 @@
 "当前工作流有未保存的修改" = "This workflow has unsaved changes";
 "放弃修改" = "Discard changes";
 "运行视图跟随当前节点（自动居中）" = "Follow the running node in the run view (auto-center)";
+"未保存" = "Unsaved";
+"排队中…" = "Queued…";

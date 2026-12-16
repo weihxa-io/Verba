@@ -11,9 +11,12 @@ struct ChatView: View {
     @State private var wfSelection: WorkflowSelection?
     @ObservedObject private var editCoordinator = WorkflowEditCoordinator.shared
     @State private var pendingChange: PendingWorkflowChange?
-    @State private var showUnsaved = false
 
     private enum PendingWorkflowChange { case selection(WorkflowSelection?); case section(AppSection) }
+
+    private var unsavedBinding: Binding<Bool> {
+        Binding(get: { pendingChange != nil }, set: { if !$0 { pendingChange = nil } })
+    }
 
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
@@ -103,7 +106,7 @@ struct ChatView: View {
                 .animation(AppTheme.AnimatedTokens.quick, value: ingestStore.phase)
         }
         .background(WindowTitleSync(title: toolText("知言", "Verba")))
-        .confirmationDialog(L("当前工作流有未保存的修改"), isPresented: $showUnsaved, titleVisibility: .visible) {
+        .confirmationDialog(L("当前工作流有未保存的修改"), isPresented: unsavedBinding, titleVisibility: .visible) {
             Button(L("保存")) { resolvePending(.save) }
             Button(L("放弃修改"), role: .destructive) { resolvePending(.discard) }
             Button(L("取消"), role: .cancel) { resolvePending(.cancel) }
@@ -124,7 +127,7 @@ struct ChatView: View {
     private var sectionBinding: Binding<AppSection> {
         Binding(get: { nav.section }, set: { new in
             if editCoordinator.dirty, new != nav.section {
-                pendingChange = .section(new); showUnsaved = true
+                pendingChange = .section(new)
             } else {
                 nav.section = new
             }
@@ -134,7 +137,7 @@ struct ChatView: View {
     private var wfSelectionBinding: Binding<WorkflowSelection?> {
         Binding(get: { wfSelection }, set: { new in
             if editCoordinator.dirty, new != wfSelection {
-                pendingChange = .selection(new); showUnsaved = true
+                pendingChange = .selection(new)
             } else {
                 wfSelection = new
             }
