@@ -47,6 +47,8 @@ struct WorkflowHelpView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minWidth: 560, minHeight: 520)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(AppTheme.Colors.messageBackground.ignoresSafeArea())
     }
 
     @ViewBuilder

@@ -78,6 +78,14 @@ struct WorkflowGraphDetail: View {
                 }
             }
             Spacer(minLength: 8)
+            Menu {
+                ForEach([WorkflowNodeType.llm, .agent, .tool, .knowledge, .transform, .aggregator, .ifElse, .approval]) { t in
+                    Button(t.displayName) { addGraphNode(t) }
+                }
+            } label: {
+                Label(L("添加节点"), systemImage: "plus")
+            }.menuStyle(.borderlessButton).fixedSize()
+            Button { controller.autoLayout() } label: { Label(L("自动布局"), systemImage: "square.grid.3x3") }
             Button { save() } label: { Label(L("保存"), systemImage: "square.and.arrow.down") }
             Button { prepareRun() } label: { Label(L("运行"), systemImage: "play.fill") }
                 .buttonStyle(.borderedProminent)
@@ -182,10 +190,21 @@ struct WorkflowGraphDetail: View {
         WorkflowEditCoordinator.shared.setDirty(false)
     }
 
+    private func addGraphNode(_ type: WorkflowNodeType) {
+        guard graph != nil else { return }
+        let maxY = (graph?.nodes.map { $0.position.y }.max() ?? 0)
+        let node = GraphNode(id: "n-\(UUID().uuidString)", type: type,
+                             title: type.displayName,
+                             position: GraphPoint(x: 0, y: maxY + 170))
+        graph?.nodes.append(node)
+        selectedNodeID = node.id
+        WorkflowEditCoordinator.shared.setDirty(true)
+        controller.nodeAdd(node)
+    }
+
     // MARK: 运行
 
-    private func prepareRun() {
-        guard let g = graph else { return }
+    private func prepareRun() {        guard let g = graph else { return }
         if g.inputs.isEmpty {
             startRun()
         } else {

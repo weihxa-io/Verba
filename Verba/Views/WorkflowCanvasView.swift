@@ -55,6 +55,21 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         send("focus.node", ["nodeId": id])
     }
 
+    /// 由 Swift 主导新增节点（保证 Swift 先有该节点，检查器即时出现）
+    func nodeAdd(_ node: GraphNode) {
+        sendObject("node.add", [
+            "id": node.id,
+            "type": node.type.rawValue,
+            "title": node.title.isEmpty ? node.type.displayName : node.title,
+            "position": ["x": node.position.x, "y": node.position.y]
+        ])
+    }
+
+    /// 触发画布自动布局
+    func autoLayout() {
+        webView.evaluateJavaScript("window.__verba_autolayout && window.__verba_autolayout();", completionHandler: nil)
+    }
+
     func sendStrings(_ map: [String: String]) {
         send("load.strings", map)
     }

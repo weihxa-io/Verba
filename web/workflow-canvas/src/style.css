@@ -166,3 +166,8 @@ body {
   .verba-edge-label { border-color: rgba(255,255,255,0.2); }
   .verba-edge-del { border-color: rgba(255,255,255,0.25); background: #2c2c2e; }
 }
+
+.verba-edge-label-wrap {
+  position: absolute;
+  pointer-events: none;
+}

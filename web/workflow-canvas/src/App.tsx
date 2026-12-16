@@ -115,6 +115,16 @@ function DeletableEdge(props: EdgeProps) {
   return (
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd as string} style={style} />
+      {label ? (
+        <EdgeLabelRenderer>
+          <div
+            className="verba-edge-label-wrap"
+            style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY - 16}px)` }}
+          >
+            <span className="verba-edge-label">{String(label)}</span>
+          </div>
+        </EdgeLabelRenderer>
+      ) : null}
       <EdgeLabelRenderer>
         <div
           className={"verba-edge-mid" + (selected || hover ? " show" : "")}
@@ -122,7 +132,6 @@ function DeletableEdge(props: EdgeProps) {
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
         >
-          {label ? <span className="verba-edge-label">{String(label)}</span> : null}
           <button
             className="verba-edge-del"
             title="删除连线"
@@ -347,6 +356,16 @@ function Canvas() {
           );
           break;
         }
+        case "node.add": {
+          const { id, type, title, position } = msg.payload;
+          const node: Node<VerbaData> = {
+            id, type: "verba", position,
+            data: { title, kind: type, status: "pending" },
+            selected: true
+          };
+          setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
+          break;
+        }
         case "load.strings":
           setLabels((msg.payload as Record<string, string>) ?? {});
           break;
@@ -366,23 +385,13 @@ function Canvas() {
     notifyReady();
   }, []);
 
+  useEffect(() => {
+    (window as unknown as { __verba_autolayout?: () => void }).__verba_autolayout = () => autoLayout();
+    return () => { delete (window as unknown as { __verba_autolayout?: () => void }).__verba_autolayout; };
+  }, [autoLayout]);
+
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
-      {!readonly && (
-        <div className="verba-palette">
-          <div className="verba-palette-title">{labels["palette.add"] ?? "添加节点"}</div>
-          {PALETTE.map((k) => (
-            <button key={k} className="verba-palette-btn" onClick={() => addNode(k)}>
-              <span className="verba-palette-icon">{KIND_ICON[k]}</span>
-              <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
-            </button>
-          ))}
-          <button className="verba-palette-btn" onClick={autoLayout} style={{ marginTop: 4, borderTop: "1px solid rgba(0,0,0,0.08)" }}>
-            <span className="verba-palette-icon">⇕</span>
-            <span>{labels["palette.autolayout"] ?? "自动布局"}</span>
-          </button>
-        </div>
-      )}
       <ReactFlow
         nodes={nodes}
         edges={edges}

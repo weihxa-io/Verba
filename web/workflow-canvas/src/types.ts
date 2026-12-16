@@ -61,4 +61,5 @@ export type HostMessage =
   | { type: "run.done"; payload: { ok: boolean } }
   | { type: "select.node"; payload: { nodeId: string } }
   | { type: "node.update"; payload: { nodeId: string; title?: string; type?: NodeType } }
+  | { type: "node.add"; payload: { id: string; type: NodeType; title: string; position: XY } }
   | { type: "focus.node"; payload: { nodeId: string } };
