@@ -47,7 +47,17 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     // MARK: - Swift → JS
 
     func sendGraph(_ graph: WorkflowGraph) {
+        Self.debugLog("sendGraph name=\(graph.name) id=\(graph.id)")
         send("load.graph", graph.canvasPayload())
+    }
+
+    /// 临时诊断：写 /tmp/verba-canvas.log
+    nonisolated static func debugLog(_ s: String) {
+        let line = "\(Date()) \(s)\n"
+        guard let d = line.data(using: .utf8) else { return }
+        let path = "/tmp/verba-canvas.log"
+        if let fh = FileHandle(forWritingAtPath: path) { fh.seekToEndOfFile(); fh.write(d); try? fh.close() }
+        else { try? d.write(to: URL(fileURLWithPath: path)) }
     }
 
     func sendStrings(_ map: [String: String]) {

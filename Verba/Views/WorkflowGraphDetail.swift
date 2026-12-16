@@ -25,8 +25,7 @@ struct WorkflowGraphDetail: View {
     var body: some View {
         content
             .overlay { if graph == nil { placeholder } }
-            .onAppear(perform: loadGraph)
-            .onChange(of: graphID) { _ in loadGraph() }
+            .task(id: graphID) { loadGraph() }
             .onChange(of: controller.isReady) { ready in
                 if ready {
                     if let g = graph { controller.sendGraph(g) }
@@ -168,6 +167,7 @@ struct WorkflowGraphDetail: View {
             self.selectedNodeID = id
         }
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
+        WorkflowCanvasController.debugLog("loadGraph id=\(graphID ?? "nil") name=\(g?.name ?? "nil") ready=\(controller.isReady)")
         if controller.isReady, let g { didLoad = true; controller.sendGraph(g) }
     }
 

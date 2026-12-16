@@ -89,7 +89,8 @@ struct ChatView: View {
         }
         .onAppear { consumePendingWorkflow() }
         .onChange(of: nav.pendingWorkflowID) { _ in consumePendingWorkflow() }
-        .onChange(of: nav.pendingRunID) { _ in consumePendingWorkflow() }
+            .onChange(of: nav.pendingRunID) { _ in consumePendingWorkflow() }
+            .onChange(of: wfGraphID) { WorkflowCanvasController.debugLog("select \($0 ?? "nil")") }
         .overlay(alignment: .topTrailing) { ToolNoticeBanner() }
         .overlay(alignment: .topTrailing) {
             KnowledgeIngestHUD()
