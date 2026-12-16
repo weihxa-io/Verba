@@ -14,7 +14,6 @@ struct WorkflowRunView: View {
 
     private var active: GraphRunController.ActiveRun? { runController.run(for: runID) }
     private var record: WorkflowRunRecord? { runStore.records.first { $0.id == runID } }
-    private var graph: WorkflowGraph? { active?.graph ?? record?.graph }
     private var name: String { active?.name ?? record?.name ?? L("运行") }
 
     var body: some View {
@@ -105,7 +104,18 @@ struct WorkflowRunView: View {
         controller.onGraphChanged = nil
         controller.onNodeSelected = { _ in }
         controller.sendStrings(WorkflowCanvasController.strings())
-        if controller.isReady, let g = graph { controller.sendGraph(g, readonly: true) }
+        guard controller.isReady else { return }
+        if let active {
+            controller.sendGraph(active.graph, readonly: true)
+        } else if let rec = record {
+            if let g = rec.graph { controller.sendGraph(g, readonly: true) }
+            // 回放历史状态（steps 与 graph.nodes 顺序一致）
+            if let g = rec.graph {
+                for (i, s) in rec.steps.enumerated() where i < g.nodes.count {
+                    controller.sendStatusRaw(g.nodes[i].id, s.status == "error" ? "failed" : s.status)
+                }
+            }
+        }
     }
 }
 

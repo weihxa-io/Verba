@@ -13,7 +13,6 @@ final class GraphRunController: ObservableObject {
 
     @MainActor
     final class ActiveRun: Identifiable {
-        let id = UUID()
         let graph: WorkflowGraph
         let inputs: [String: String]
         let runner = GraphRunner()
@@ -22,6 +21,8 @@ final class GraphRunController: ObservableObject {
         var cancellables: [AnyCancellable] = []
         var name: String { graph.name }
         var graphID: String { graph.id }
+        /// 与 GraphRunner.runID（即历史记录 id）保持一致
+        var id: UUID { runner.runID }
         init(graph: WorkflowGraph, inputs: [String: String]) {
             self.graph = graph; self.inputs = inputs
         }

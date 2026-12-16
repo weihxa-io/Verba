@@ -70,6 +70,11 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         send("run.status", ["nodeId": nodeID, "status": status.rawValue])
     }
 
+    /// 直接上报原始状态字符串（用于回放历史记录里保存的状态）
+    func sendStatusRaw(_ nodeID: String, _ raw: String) {
+        send("run.status", ["nodeId": nodeID, "status": raw])
+    }
+
     func sendRunReset() {
         send("run.reset", [String: String]())
     }
