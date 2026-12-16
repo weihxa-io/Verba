@@ -3,6 +3,8 @@ import SwiftUI
 /// 右侧检查器：编辑选中节点的配置（复用旧编辑器的字段形态）。
 struct WorkflowNodeInspector: View {
     @Binding var node: GraphNode
+    /// 图为「开始」节点时提供输入参数编辑（绑定到 WorkflowGraph.inputs）
+    var inputs: Binding<[WorkflowInput]>? = nil
     let onChanged: (GraphNode) -> Void
 
     @ObservedObject private var agentStore = AgentStore.shared
@@ -58,8 +60,9 @@ struct WorkflowNodeInspector: View {
     private var kindFields: some View {
         switch node.type {
         case .start:
-            Text(L("在「设置」中配置输入参数（后续阶段提供）。")).font(AppTheme.Typography.small)
+            Text(L("「开始」节点定义本工作流的输入参数。")).font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
+            if let inputs { inputsEditor(inputs) }
         case .end:
             Text(L("工作流结束节点。")).font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
@@ -102,6 +105,36 @@ struct WorkflowNodeInspector: View {
     }
 
     // MARK: 子字段
+
+    private func inputsEditor(_ inputs: Binding<[WorkflowInput]>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(L("输入参数")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                Spacer()
+                Button { inputs.wrappedValue.append(WorkflowInput()) } label: { Label(L("添加参数"), systemImage: "plus") }
+                    .buttonStyle(.borderless)
+            }
+            ForEach(inputs.wrappedValue.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        TextField(L("键"), text: inputs[i].key).textFieldStyle(.roundedBorder).frame(width: 90)
+                        TextField(L("标签"), text: inputs[i].label).textFieldStyle(.roundedBorder)
+                        Button(role: .destructive) { inputs.wrappedValue.remove(at: i) } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
+                    }
+                    HStack(spacing: 6) {
+                        Picker("", selection: inputs[i].type) { ForEach(WorkflowInputType.allCases) { Text($0.displayName).tag($0) } }
+                            .labelsHidden().frame(width: 110)
+                        Toggle(L("必填"), isOn: inputs[i].required)
+                        TextField(L("默认值"), text: inputs[i].defaultValue).textFieldStyle(.roundedBorder)
+                    }
+                }
+                .padding(6)
+                .background(AppTheme.Colors.codeBackground)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+        }
+    }
 
     private func field<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 5) {

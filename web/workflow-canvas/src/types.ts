@@ -47,6 +47,7 @@ export interface WorkflowDef {
   description: string;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  inputs?: string[];
 }
 
 // Swift → 画布 的消息

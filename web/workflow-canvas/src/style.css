@@ -125,3 +125,12 @@ body {
   opacity: 0.7;
   pointer-events: none;
 }
+
+.verba-node-inputs {
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

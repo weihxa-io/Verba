@@ -1268,3 +1268,4 @@
 "设置" = "Settings";
 
 "选择一条记录查看详情" = "Select a record to view details";
+"「开始」节点定义本工作流的输入参数。" = "The Start node defines this workflow's inputs.";

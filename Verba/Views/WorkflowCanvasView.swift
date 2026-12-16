@@ -8,6 +8,7 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
 
     let webView: WKWebView
     private let schemeHandler = FileSchemeHandler()
+    private var didLoadPage = false
 
     /// 画布返回的事件回调
     var onGraphChanged: ((WorkflowGraph.CanvasPayload) -> Void)?
@@ -26,6 +27,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     }
 
     func load() {
+        guard !didLoadPage else { return }
+        didLoadPage = true
         guard let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "WorkflowCanvas") else {
             VerbaLog.tools.error("未找到 WorkflowCanvas/index.html（构建阶段 Copy WorkflowCanvas 是否执行？）")
             return

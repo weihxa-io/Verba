@@ -45,9 +45,21 @@ final class GraphStore: ObservableObject {
 
     // MARK: - 内置模板（旧扁平模板转换 + 手绘综合示例）
 
+    private static var builtinCache: [WorkflowGraph]?
+
     static var builtin: [WorkflowGraph] {
-        WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph]
+        if let c = builtinCache { return c }
+        let v = WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph]
+        builtinCache = v
+        return v
     }
+
+    /// 内置图 id 集合（非隔离，供 isBuiltinGraph 使用，避免反复重建）
+    nonisolated static let builtinIDs: Set<String> = {
+        var s = Set(WorkflowPresets.builtin.map { $0.id.uuidString })
+        s.insert(sampleGraph.id)
+        return s
+    }()
 
     /// 手绘综合示例：用上全部节点类型（并行/汇聚/分支/逐项/人工确认/产物）。
     nonisolated static var sampleGraph: WorkflowGraph {
@@ -143,9 +155,7 @@ final class GraphStore: ObservableObject {
 
 extension WorkflowGraph {
     /// 是否为内置模板
-    var isBuiltinGraph: Bool {
-        WorkflowPresets.builtin.contains { $0.id.uuidString == id } || GraphStore.sampleGraph.id == id
-    }
+    var isBuiltinGraph: Bool { GraphStore.builtinIDs.contains(id) }
 
     /// 旧「扁平树」工作流 → 图（P0：线性排布；容器子步骤随后平铺）
     static func fromLegacy(_ wf: Workflow) -> WorkflowGraph {

@@ -64,6 +64,7 @@ type VerbaData = {
   title: string;
   kind: NodeType;
   status: NodeStatus;
+  inputs?: string[];
 };
 
 function makeVerbaNode(labels: Record<string, string>) {
@@ -78,6 +79,9 @@ function makeVerbaNode(labels: Record<string, string>) {
           <span className="verba-node-title">{d.title || labels[`node.${d.kind}`] || KIND_LABEL[d.kind] || d.kind}</span>
         </div>
         <div className="verba-node-sub" style={{ color }}>{labels[`node.${d.kind}`] || d.kind}</div>
+        {d.kind === "start" && d.inputs && d.inputs.length > 0 ? (
+          <div className="verba-node-inputs">{labels["inputs.prefix"] ?? "输入"}：{d.inputs.join(", ")}</div>
+        ) : null}
         {d.kind === "ifElse" ? (
           <>
             <Handle type="source" id="true" position={Position.Bottom} style={{ left: "30%" }} />
@@ -100,7 +104,7 @@ function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] 
     id: n.id,
     type: "verba",
     position: n.position ?? { x: 0, y: 0 },
-    data: { title: n.title, kind: n.type, status: "pending" }
+    data: { title: n.title, kind: n.type, status: "pending", inputs: n.type === "start" ? def.inputs ?? [] : undefined }
   }));
   const edges: Edge[] = (def.edges ?? []).map((e) => ({
     id: e.id,
@@ -237,6 +241,8 @@ function Canvas() {
           setNodes(n);
           setEdges(e);
           suppressEmit.current = false;
+          // 自适应视口（下一帧，等布局完成）
+          setTimeout(() => rf.fitView({ padding: 0.2 }), 0);
           break;
         }
         case "run.reset":

@@ -46,7 +46,7 @@ struct WorkflowGraphDetail: View {
     }
 
     private func canvasStrings() -> [String: String] {
-        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否")]
+        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否"), "inputs.prefix": L("输入")]
         for t in WorkflowNodeType.allCases { m["node.\(t.rawValue)"] = t.displayName }
         return m
     }
@@ -64,9 +64,9 @@ struct WorkflowGraphDetail: View {
                     Divider()
                     WorkflowNodeInspector(
                         node: nodeBinding(selectedNodeID!)!,
+                        inputs: inputsBinding,
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
-                            markDirty()
                         }
                     )
                     .frame(width: 320)
@@ -156,28 +156,27 @@ struct WorkflowGraphDetail: View {
     private func loadGraph() {
         didLoad = false
         selectedNodeID = nil
-        graph = graphID.flatMap { store.graph(for: $0) }
+        let g = graphID.flatMap { store.graph(for: $0) }
+        graph = g
         runInputs = [:]
-        if let g = graph {
+        if let g {
             for input in g.inputs where runInputs[input.key] == nil { runInputs[input.key] = input.defaultValue }
         }
         controller.onGraphChanged = { payload in
-            guard var g = self.graph else { return }
-            g.applyCanvas(payload)
-            self.graph = g
-            self.markDirty()
+            guard var cur = self.graph else { return }
+            cur.applyCanvas(payload)
+            self.graph = cur
         }
         controller.onNodeSelected = { id in
             self.selectedNodeID = id
         }
-        if controller.isReady { didLoad = true; pushGraph() }
+        // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
+        if controller.isReady, let g { didLoad = true; controller.sendGraph(g) }
     }
 
     private func pushGraph() {
         if let g = graph { controller.sendGraph(g) }
     }
-
-    private func markDirty() {}
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {
         guard let g = graph, let idx = g.nodes.firstIndex(where: { $0.id == id }) else { return nil }
@@ -185,6 +184,10 @@ struct WorkflowGraphDetail: View {
             get: { self.graph?.nodes[idx] ?? g.nodes[idx] },
             set: { self.graph?.nodes[idx] = $0 }
         )
+    }
+
+    private var inputsBinding: Binding<[WorkflowInput]> {
+        Binding(get: { self.graph?.inputs ?? [] }, set: { self.graph?.inputs = $0 })
     }
 
     // MARK: 保存
@@ -283,8 +286,6 @@ struct WorkflowGraphDetail: View {
                         }
                     }.labelsHidden()
                 }
-                Divider()
-                inputsEditor
             }
             HStack {
                 Spacer()
@@ -294,31 +295,5 @@ struct WorkflowGraphDetail: View {
         .padding(20)
         .frame(width: 520)
     }
-
-    private var inputsEditor: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(L("输入参数")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
-                Spacer()
-                Button { graph?.inputs.append(WorkflowInput()) } label: { Label(L("添加参数"), systemImage: "plus") }
-                    .buttonStyle(.borderless)
-            }
-            if let inputs = graph?.inputs {
-                ForEach(inputs.indices, id: \.self) { i in
-                    HStack(spacing: 6) {
-                        TextField(L("键"), text: Binding(get: { graph!.inputs[i].key }, set: { graph?.inputs[i].key = $0 }))
-                            .textFieldStyle(.roundedBorder).frame(width: 110)
-                        TextField(L("标签"), text: Binding(get: { graph!.inputs[i].label }, set: { graph?.inputs[i].label = $0 }))
-                            .textFieldStyle(.roundedBorder).frame(width: 130)
-                        Picker("", selection: Binding(get: { graph!.inputs[i].type }, set: { graph?.inputs[i].type = $0 })) {
-                            ForEach(WorkflowInputType.allCases) { Text($0.displayName).tag($0) }
-                        }.labelsHidden().frame(width: 110)
-                        Toggle(L("必填"), isOn: Binding(get: { graph!.inputs[i].required }, set: { graph?.inputs[i].required = $0 }))
-                        Button(role: .destructive) { graph?.inputs.remove(at: i) } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
-                    }
-                }
-            }
-        }
-    }
 }
+
