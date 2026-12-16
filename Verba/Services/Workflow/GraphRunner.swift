@@ -63,6 +63,18 @@ final class GraphRunner: ObservableObject {
         }
     }
 
+    /// 内联运行（供 run_workflow 工具 / 触发等）：直接执行并返回最终输出，不写历史、不发通知。
+    func runInline(_ graph: WorkflowGraph, inputs: [String: String]) async -> String {
+        errorMessage = nil; finalOutput = ""; wasCancelled = false; nodeOutputs = [:]
+        nodeStatus = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, GraphRunStatus.pending) })
+        isRunning = true
+        do { try await execute(graph, inputs: inputs, onStatus: { _, _ in }) }
+        catch is CancellationError {}
+        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        isRunning = false
+        return finalOutput
+    }
+
     func cancel() {
         wasCancelled = true
         task?.cancel()
@@ -241,9 +253,28 @@ final class GraphRunner: ObservableObject {
         }
     }
 
-    /// 简单条件求值（contains / == / != / 真值）
+    /// 条件求值：支持 且/或 组合（`and`/`and`中文“且”、“or”/“或”），原子为 contains / == / != / 真值
     private func evalCondition(_ condition: String, vars: [String: String]) -> Bool {
-        let rendered = render(condition, vars: vars).trimmingCharacters(in: .whitespacesAndNewlines)
+        let rendered = render(condition, vars: vars)
+        let orParts = Self.splitTop(rendered, [" or ", "或"])
+        if orParts.count > 1 { return orParts.contains { evalAnd($0) } }
+        return evalAnd(rendered)
+    }
+
+    private func evalAnd(_ text: String) -> Bool {
+        let parts = Self.splitTop(text, [" and ", "且"])
+        if parts.count > 1 { return parts.allSatisfy { evalAtom($0) } }
+        return evalAtom(text)
+    }
+
+    private static func splitTop(_ text: String, _ seps: [String]) -> [String] {
+        var parts = [text]
+        for sep in seps { parts = parts.flatMap { $0.components(separatedBy: sep) } }
+        return parts.map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private func evalAtom(_ text: String) -> Bool {
+        let rendered = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let range = rendered.range(of: " contains ") {
             let l = String(rendered[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
             let r = String(rendered[range.upperBound...]).trimmingCharacters(in: .whitespaces)

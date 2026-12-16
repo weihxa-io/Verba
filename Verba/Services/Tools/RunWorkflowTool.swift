@@ -40,17 +40,17 @@ struct RunWorkflowTool: BuiltinTool {
             return "运行工作流失败：缺少 workflow"
         }
         let input = ToolArguments.string(arguments, "input") ?? ""
-        let all = await MainActor.run { WorkflowStore.shared.allWorkflows }
-        guard let workflow = all.first(where: { $0.name == workflowName })
+        let all = await MainActor.run { GraphStore.shared.allGraphs }
+        guard let graph = all.first(where: { $0.name == workflowName })
                 ?? all.first(where: { $0.name.contains(workflowName) }) else {
             return String(format: L("未找到工作流：%@。可用的工作流：%@"), workflowName, all.map(\.name).joined(separator: "、"))
         }
         var inputs: [String: String] = ["input": input]
-        if let first = workflow.inputs.first { inputs[first.key] = input }
-        await report(String(format: L("运行工作流：%@"), workflow.name))
-        let run = await WorkflowRun()
-        let output = await run.runInline(workflow, inputs: inputs)
+        if let first = graph.inputs.first { inputs[first.key] = input }
+        await report(String(format: L("运行工作流：%@"), graph.name))
+        let runner = await GraphRunner()
+        let output = await runner.runInline(graph, inputs: inputs)
         await report(nil)
-        return String(format: L("工作流《%@》的输出：\n\n%@"), workflow.name, output.isEmpty ? L("(空)") : output)
+        return String(format: L("工作流《%@》的输出：\n\n%@"), graph.name, output.isEmpty ? L("(空)") : output)
     }
 }

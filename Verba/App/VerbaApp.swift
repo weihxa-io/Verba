@@ -119,5 +119,11 @@ struct VerbaApp: App {
                 .environment(\.locale, appLanguage.resolvedLocale)
         }
         .defaultSize(width: 820, height: 560)
+
+        Window(L("工作流填写帮助"), id: "workflow-help") {
+            WorkflowHelpView()
+                .environment(\.locale, appLanguage.resolvedLocale)
+        }
+        .defaultSize(width: 620, height: 620)
     }
 }

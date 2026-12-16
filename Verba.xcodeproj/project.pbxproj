@@ -56,6 +56,8 @@
 		FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */; };
 		FE0DEAA130B997BB006A4512 /* WorkflowRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4511 /* WorkflowRunView.swift */; };
 		FE0DEAA130B997BB006A4514 /* WorkflowEditCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4513 /* WorkflowEditCoordinator.swift */; };
+		FE0DEAA130B997BB006A4522 /* ToolSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4521 /* ToolSchema.swift */; };
+		FE0DEAA130B997BB006A4524 /* WorkflowHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0DEAA130B997BB006A4523 /* WorkflowHelpView.swift */; };
 		ED0DE77030B997BB006A44DB /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77130B997BB006A44DB /* Skill.swift */; };
 		ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77330B997BB006A44DB /* SkillStore.swift */; };
 		ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */; };
@@ -240,6 +242,8 @@
 		FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowHistoryWindow.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4511 /* WorkflowRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowRunView.swift; sourceTree = "<group>"; };
 		FE0DEAA130B997BB006A4513 /* WorkflowEditCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowEditCoordinator.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A4521 /* ToolSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolSchema.swift; sourceTree = "<group>"; };
+		FE0DEAA130B997BB006A4523 /* WorkflowHelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkflowHelpView.swift; sourceTree = "<group>"; };
 		ED0DE77130B997BB006A44DB /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
 		ED0DE77330B997BB006A44DB /* SkillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillStore.swift; sourceTree = "<group>"; };
 		ED0DE77530B997BB006A44DB /* SkillFrontmatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillFrontmatter.swift; sourceTree = "<group>"; };
@@ -499,6 +503,7 @@
 				ED0DE75130B997BB006A44DB /* ToolConfirmation.swift */,
 				ED0DE75930B997BB006A44DB /* ToolNotice.swift */,
 				FE0DEAA130B997BB006A44D1 /* ArtifactStore.swift */,
+				FE0DEAA130B997BB006A4521 /* ToolSchema.swift */,
 				ED0DE7FA30B997BB006A44DB /* NotificationService.swift */,
 				ED0DE60930B997B8006A44DB /* ConversationStore.swift */,
 				ED0DE74130B997BB006A44DB /* ConversationSummarizer.swift */,
@@ -669,6 +674,7 @@
 				FE0DEAA130B997BB006A44F3 /* WorkflowNodeInspector.swift */,
 				FE0DEAA130B997BB006A4503 /* WorkflowHistoryWindow.swift */,
 				FE0DEAA130B997BB006A4511 /* WorkflowRunView.swift */,
+				FE0DEAA130B997BB006A4523 /* WorkflowHelpView.swift */,
 				ED0DE7FE30B997BB006A44DB /* WorkflowSidebar.swift */,
 				ED0DE7C530B997BB006A44DB /* RAGView.swift */,
 				ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */,
@@ -902,6 +908,8 @@
 				FE0DEAA130B997BB006A4504 /* WorkflowHistoryWindow.swift in Sources */,
 				FE0DEAA130B997BB006A4512 /* WorkflowRunView.swift in Sources */,
 				FE0DEAA130B997BB006A4514 /* WorkflowEditCoordinator.swift in Sources */,
+				FE0DEAA130B997BB006A4522 /* ToolSchema.swift in Sources */,
+				FE0DEAA130B997BB006A4524 /* WorkflowHelpView.swift in Sources */,
 				ED0DE77030B997BB006A44DB /* Skill.swift in Sources */,
 				ED0DE77230B997BB006A44DB /* SkillStore.swift in Sources */,
 				ED0DE77430B997BB006A44DB /* SkillFrontmatter.swift in Sources */,

@@ -49,6 +49,8 @@ struct WorkflowGraphDetail: View {
                     WorkflowNodeInspector(
                         node: nodeBinding(selectedNodeID!)!,
                         inputs: inputsBinding,
+                        availableVariables: availableVariables(for: selectedNodeID!),
+                        inputKeys: (graph?.inputs ?? []).map { $0.key },
                         onChanged: { node in
                             controller.nodeUpdate(node.id, title: node.title, type: node.type)
                             WorkflowEditCoordinator.shared.setDirty(true)
@@ -82,6 +84,8 @@ struct WorkflowGraphDetail: View {
             Button { if let id = graphID { openWindow(id: "workflow-history", value: id) } } label: {
                 Image(systemName: "clock.arrow.circlepath")
             }.buttonStyle(.borderless).help(L("运行历史"))
+            Button { openWindow(id: "workflow-help") } label: { Image(systemName: "questionmark.circle") }
+                .buttonStyle(.borderless).help(L("填写帮助"))
             Button { showSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(.borderless).help(L("设置"))
         }
@@ -128,6 +132,25 @@ struct WorkflowGraphDetail: View {
         WorkflowEditCoordinator.shared.setDirty(false)
         // 直接推送选中的图（避免读取 @State 旧值导致"滞后一条"）
         if controller.isReady, let g { controller.sendGraph(g) }
+    }
+
+    private func availableVariables(for nodeID: String) -> [String] {
+        guard let g = graph else { return [] }
+        var vars: [String] = []
+        for i in g.inputs where !i.key.isEmpty { vars.append("input.\(i.key)") }
+        var seen = Set<String>()
+        var stack = g.edges.filter { $0.target == nodeID }.map { $0.source }
+        while let s = stack.popLast() {
+            if seen.insert(s).inserted {
+                stack.append(contentsOf: g.edges.filter { $0.target == s }.map { $0.source })
+            }
+        }
+        for id in seen { if let n = g.node(id), !n.outputVar.isEmpty { vars.append(n.outputVar) } }
+        if let n = g.node(nodeID), n.iterates {
+            vars.append(n.config.itemVar.isEmpty ? "item" : n.config.itemVar)
+            vars.append("index")
+        }
+        return vars
     }
 
     private func nodeBinding(_ id: String) -> Binding<GraphNode>? {

@@ -134,3 +134,35 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.verba-edge-mid {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: all;
+}
+.verba-edge-label {
+  font-size: 10px;
+  color: var(--verba-node-fg, #1d1d1f);
+  background: var(--verba-node-bg, #fff);
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.verba-edge-del {
+  display: none;
+  width: 18px; height: 18px;
+  line-height: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.2);
+  background: var(--verba-node-bg, #fff);
+  color: #d33;
+  cursor: pointer;
+  font-size: 13px;
+}
+.verba-edge-mid.show .verba-edge-del { display: block; }
+@media (prefers-color-scheme: dark) {
+  .verba-edge-label { border-color: rgba(255,255,255,0.2); }
+  .verba-edge-del { border-color: rgba(255,255,255,0.25); background: #2c2c2e; }
+}

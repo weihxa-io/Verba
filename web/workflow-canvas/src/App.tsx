@@ -5,6 +5,10 @@ import {
   Background,
   Controls,
   MiniMap,
+  BaseEdge,
+  EdgeLabelRenderer,
+  getBezierPath,
+  MarkerType,
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
@@ -13,6 +17,7 @@ import {
   Position,
   type Node,
   type Edge,
+  type EdgeProps,
   type NodeChange,
   type EdgeChange,
   type Connection,
@@ -99,6 +104,38 @@ function makeVerbaNode(labels: Record<string, string>) {
   };
 }
 
+// 可删除的边：悬停/选中时在中点显示 × 按钮
+function DeletableEdge(props: EdgeProps) {
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected } = props;
+  const [path, labelX, labelY] = getBezierPath({
+    sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition
+  });
+  const { deleteElements } = useReactFlow();
+  const [hover, setHover] = useState(false);
+  return (
+    <>
+      <BaseEdge id={id} path={path} markerEnd={markerEnd as string} style={style} />
+      <EdgeLabelRenderer>
+        <div
+          className={"verba-edge-mid" + (selected || hover ? " show" : "")}
+          style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY}px)` }}
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+        >
+          {label ? <span className="verba-edge-label">{String(label)}</span> : null}
+          <button
+            className="verba-edge-del"
+            title="删除连线"
+            onClick={(e) => { e.stopPropagation(); deleteElements({ edges: [{ id }] }); }}
+          >
+            ×
+          </button>
+        </div>
+      </EdgeLabelRenderer>
+    </>
+  );
+}
+
 function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] } {
   const nodes: Node<VerbaData>[] = (def.nodes ?? []).map((n) => ({
     id: n.id,
@@ -108,6 +145,7 @@ function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] 
   }));
   const edges: Edge[] = (def.edges ?? []).map((e) => ({
     id: e.id,
+    type: "deletable",
     source: e.source,
     target: e.target,
     sourceHandle: e.sourceHandle ?? undefined,
@@ -160,6 +198,7 @@ function Canvas() {
   readonlyRef.current = readonly;
 
   const nodeTypes = useMemo(() => ({ verba: makeVerbaNode(labels) }), [labels]);
+  const edgeTypes = useMemo(() => ({ deletable: DeletableEdge }), []);
 
   const emitGraph = useCallback((ns: Node<VerbaData>[], es: Edge[]) => {
     if (suppressEmit.current || readonlyRef.current) return;
@@ -168,26 +207,22 @@ function Canvas() {
 
   const onNodesChange = useCallback(
     (changes: NodeChange<Node<VerbaData>>[]) => {
+      const next = applyNodeChanges(changes, nodesRef.current);
+      setNodes(next);
       const structural = changes.some(
         (c) => c.type === "position" || c.type === "remove" || c.type === "add" || c.type === "replace"
       );
-      setNodes((ns) => {
-        const next = applyNodeChanges(changes, ns);
-        if (structural) emitGraph(next, edgesRef.current);
-        return next;
-      });
+      if (structural) emitGraph(next, edgesRef.current);
     },
     [emitGraph]
   );
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange<Edge>[]) => {
+      const next = applyEdgeChanges(changes, edgesRef.current);
+      setEdges(next);
       const structural = changes.some((c) => c.type === "remove" || c.type === "add" || c.type === "replace");
-      setEdges((es) => {
-        const next = applyEdgeChanges(changes, es);
-        if (structural) emitGraph(nodesRef.current, next);
-        return next;
-      });
+      if (structural) emitGraph(nodesRef.current, next);
     },
     [emitGraph]
   );
@@ -195,14 +230,12 @@ function Canvas() {
   const onConnect = useCallback(
     (conn: Connection) => {
       const branch = conn.sourceHandle === "true" || conn.sourceHandle === "false" ? conn.sourceHandle : null;
-      setEdges((es) => {
-        const next = addEdge(
-          { ...conn, id: `e-${conn.source}-${conn.target}-${Date.now()}`, label: branch ?? undefined },
-          es
-        );
-        emitGraph(nodesRef.current, next);
-        return next;
-      });
+      const next = addEdge(
+        { ...conn, type: "deletable", id: `e-${conn.source}-${conn.target}-${Date.now()}`, label: branch ?? undefined },
+        edgesRef.current
+      );
+      setEdges(next);
+      emitGraph(nodesRef.current, next);
     },
     [emitGraph]
   );
@@ -210,6 +243,39 @@ function Canvas() {
   const onNodeClick = useCallback((_: unknown, node: Node<VerbaData>) => {
     bridge.emit("node.selected", { nodeId: node.id });
   }, []);
+
+  const autoLayout = useCallback(() => {
+    const nds = nodesRef.current;
+    const es = edgesRef.current;
+    const indeg: Record<string, number> = {};
+    nds.forEach((n) => (indeg[n.id] = 0));
+    es.forEach((e) => { if (indeg[e.target] !== undefined) indeg[e.target]++; });
+    const level: Record<string, number> = {};
+    nds.forEach((n) => (level[n.id] = 0));
+    const adj: Record<string, string[]> = {};
+    es.forEach((e) => { (adj[e.source] ||= []).push(e.target); });
+    const ind = { ...indeg };
+    const q = nds.filter((n) => indeg[n.id] === 0).map((n) => n.id);
+    while (q.length) {
+      const u = q.shift()!;
+      for (const v of adj[u] || []) {
+        level[v] = Math.max(level[v], level[u] + 1);
+        if (--ind[v] === 0) q.push(v);
+      }
+    }
+    const byLevel: Record<number, string[]> = {};
+    nds.forEach((n) => { (byLevel[level[n.id]] ||= []).push(n.id); });
+    const pos: Record<string, { x: number; y: number }> = {};
+    Object.keys(byLevel).map(Number).sort((a, b) => a - b).forEach((L) => {
+      const ids = byLevel[L];
+      const n = ids.length;
+      ids.forEach((id, i) => { pos[id] = { x: (i - (n - 1) / 2) * 300, y: L * 170 }; });
+    });
+    const next = nds.map((n) => ({ ...n, position: pos[n.id] ?? n.position }));
+    setNodes(next);
+    setTimeout(() => rf.fitView({ padding: 0.2 }), 0);
+    emitGraph(next, es);
+  }, [rf, emitGraph]);
 
   const addNode = useCallback(
     (kind: NodeType) => {
@@ -222,11 +288,9 @@ function Canvas() {
         data: { title: KIND_LABEL[kind] ?? kind, kind, status: "pending" },
         selected: true
       };
-      setNodes((ns) => {
-        const next = [...ns.map((n) => ({ ...n, selected: false })), node];
-        emitGraph(next, edgesRef.current);
-        return next;
-      });
+      const next = [...nodesRef.current.map((n) => ({ ...n, selected: false })), node];
+      setNodes(next);
+      emitGraph(next, edgesRef.current);
       bridge.emit("node.selected", { nodeId: id });
     },
     [rf, emitGraph]
@@ -313,12 +377,18 @@ function Canvas() {
               <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
             </button>
           ))}
+          <button className="verba-palette-btn" onClick={autoLayout} style={{ marginTop: 4, borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+            <span className="verba-palette-icon">⇕</span>
+            <span>{labels["palette.autolayout"] ?? "自动布局"}</span>
+          </button>
         </div>
       )}
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        defaultEdgeOptions={{ type: "deletable", markerEnd: { type: MarkerType.ArrowClosed } }}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

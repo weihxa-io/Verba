@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 
 /// 运行视图（只读）：左 = 只读画布（图快照），右 = 运行记录（步骤/输出/产物）。
 struct WorkflowRunView: View {
@@ -60,6 +62,20 @@ struct WorkflowRunView: View {
                 statusPill(recordStatus(rec.status))
             }
             Spacer(minLength: 8)
+            Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(finalText, forType: .string) } label: {
+                Image(systemName: "doc.on.doc")
+            }.buttonStyle(.borderless).help(L("复制最终输出")).disabled(finalText.isEmpty)
+            Menu {
+                Button(L("文本 (.txt)")) { saveAs("txt") }
+                Button(L("Markdown (.md)")) { saveAs("md") }
+                Button(L("PDF (.pdf)")) { saveAs("pdf") }
+                Button(L("Word (.docx)")) { saveAs("docx") }
+                Button(L("Excel (.xlsx)")) { saveAs("xlsx") }
+                Button(L("CSV (.csv)")) { saveAs("csv") }
+                Button(L("PPT (.pptx)")) { saveAs("pptx") }
+            } label: {
+                Image(systemName: "square.and.arrow.down")
+            }.menuStyle(.borderlessButton).fixedSize().help(L("另存为")).disabled(finalText.isEmpty)
             if let active, active.status == .running || active.status == .queued || active.status == .needsApproval {
                 Button { runController.cancel(active.id) } label: { Label(L("停止"), systemImage: "stop.fill") }
                     .buttonStyle(.bordered).tint(AppTheme.Colors.danger)
@@ -68,6 +84,24 @@ struct WorkflowRunView: View {
                 .buttonStyle(.borderless).help(L("显示/隐藏运行记录"))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+    }
+
+    private var finalText: String {
+        active?.runner.finalOutput ?? record?.finalOutput ?? ""
+    }
+
+    private func saveAs(_ ext: String) {
+        let text = finalText
+        guard !text.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(name).\(ext)"
+        if let type = UTType(filenameExtension: ext) { panel.allowedContentTypes = [type] }
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                try DocumentTextWriter.write(text, to: url)
+                Task { @MainActor in ToolNotice.shared.showSaved(url, batchID: runID) }
+            } catch {}
+        }
     }
 
     private func statusPill(_ pill: StatusPill) -> some View {

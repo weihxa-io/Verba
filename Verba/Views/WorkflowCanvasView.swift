@@ -61,7 +61,7 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
 
     /// 画布文案（节点名 / 添加节点 / 是·否 / 输入）随语言
     static func strings() -> [String: String] {
-        var m: [String: String] = ["palette.add": L("添加节点"), "branch.yes": L("是"), "branch.no": L("否"), "inputs.prefix": L("输入")]
+        var m: [String: String] = ["palette.add": L("添加节点"), "palette.autolayout": L("自动布局"), "branch.yes": L("是"), "branch.no": L("否"), "inputs.prefix": L("输入")]
         for t in WorkflowNodeType.allCases { m["node.\(t.rawValue)"] = t.displayName }
         return m
     }

@@ -149,6 +149,7 @@ final class GraphStore: ObservableObject {
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
             PersistKV.save(userGraphs, store: "workflowGraphs", encoder: JSONEncoder())
+            WorkflowTriggerService.shared.reload()
         }
     }
 }

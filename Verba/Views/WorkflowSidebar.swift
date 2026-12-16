@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 
 /// 工作流分区的选中项
 enum WorkflowSelection: Hashable {
@@ -53,8 +55,30 @@ struct WorkflowSidebar: View {
             Text(L("工作流")).font(.headline)
             Spacer(minLength: 0)
             Button(action: onNew) { Image(systemName: "plus") }.buttonStyle(.plain).help(L("新建"))
+            Button(action: importGraph) { Image(systemName: "square.and.arrow.down") }.buttonStyle(.plain).help(L("导入"))
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    private func exportGraph(_ g: WorkflowGraph) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(g.name).workflow.json"
+        if let type = UTType(filenameExtension: "json") { panel.allowedContentTypes = [type] }
+        if panel.runModal() == .OK, let url = panel.url {
+            let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? enc.encode(g) { try? data.write(to: url) }
+        }
+    }
+
+    private func importGraph() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url),
+           var g = try? JSONDecoder().decode(WorkflowGraph.self, from: data) {
+            g.id = UUID().uuidString
+            GraphStore.shared.add(g)
+        }
     }
 
     private var searchField: some View {
@@ -101,6 +125,7 @@ struct WorkflowSidebar: View {
         }
         .contextMenu {
             Button(L("复制为自定义")) { onDuplicate(g) }
+            Button(L("导出…")) { exportGraph(g) }
             if !g.isBuiltinGraph { Button(L("删除"), role: .destructive) { onDelete(g) } }
         }
     }
