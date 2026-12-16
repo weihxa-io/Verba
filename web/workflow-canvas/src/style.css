@@ -183,3 +183,10 @@ body {
 }
 .verba-badge.error { background: #dc3545; }
 .verba-badge.warn { background: #f0a020; color: #fff; }
+
+.verba-node-subflow {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--verba-node-fg, #1d1d1f);
+  opacity: 0.7;
+}

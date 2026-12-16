@@ -35,7 +35,7 @@ struct WorkflowRunView: View {
                         ActiveRunLog(runner: active.runner, graph: active.graph, status: active.status,
                                      onEnterSub: { enterSub($0) }).frame(width: 440)
                     } else if let rec = record {
-                        RecordLog(record: rec).frame(width: 440)
+                        RecordLog(record: rec, onEnterSub: { enterSub($0) }).frame(width: 440)
                     } else {
                         Text(L("运行记录不可用")).font(AppTheme.Typography.small)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
@@ -127,6 +127,7 @@ struct WorkflowRunView: View {
     private func attach() {
         controller.onGraphChanged = nil
         controller.onNodeSelected = { id in if self.baseGraph?.subgraphs[id] != nil { self.enterSub(id) } }
+        controller.onNodeEnter = { id in self.enterSub(id) }
         active?.runner.onNodeStatus = { id, st in controller.sendStatus(id, st) }
     }
 
@@ -289,6 +290,7 @@ private struct ActiveRunLog: View {
 
 private struct RecordLog: View {
     let record: WorkflowRunRecord
+    let onEnterSub: (String) -> Void
 
     private struct DisplayStep: Identifiable {
         let id: Int
@@ -297,6 +299,7 @@ private struct RecordLog: View {
         let kind: String?
         let output: String?
         let depth: Int
+        let enterID: String?
     }
 
     private var rows: [DisplayStep] {
@@ -305,17 +308,18 @@ private struct RecordLog: View {
         let tops = record.steps.filter { $0.parent == nil }
         if let g = record.graph {
             for (i, node) in g.nodes.enumerated() {
+                let enter = (node.iterates && g.subgraphs[node.id] != nil) ? node.id : nil
                 if i < tops.count {
                     let s = tops[i]
-                    out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0)); n += 1
+                    out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0, enterID: enter)); n += 1
                 }
                 for b in record.steps where b.parent == node.id {
-                    out.append(DisplayStep(id: n, title: b.title, status: b.status, kind: b.kind, output: b.output, depth: 1)); n += 1
+                    out.append(DisplayStep(id: n, title: b.title, status: b.status, kind: b.kind, output: b.output, depth: 1, enterID: nil)); n += 1
                 }
             }
         } else {
             for s in tops {
-                out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0)); n += 1
+                out.append(DisplayStep(id: n, title: s.title, status: s.status, kind: s.kind, output: s.output, depth: 0, enterID: nil)); n += 1
             }
         }
         return out
@@ -327,7 +331,7 @@ private struct RecordLog: View {
                 if !record.inputSummary.isEmpty { block(L("输入"), record.inputSummary) }
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(rows) { s in
-                        stepRow(s.title, s.status, s.kind, s.output, depth: s.depth)
+                        stepRow(s)
                     }
                 }
                 if !record.finalOutput.isEmpty { block(L("最终输出"), record.finalOutput) }
@@ -353,22 +357,29 @@ private struct RecordLog: View {
         .background(AppTheme.Colors.floatingBackground)
     }
 
-    private func stepRow(_ title: String, _ status: String, _ kind: String?, _ output: String?, depth: Int) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            statusIcon(status)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(title).font(AppTheme.Typography.body)
-                    if let k = kind.flatMap({ WorkflowNodeType(rawValue: $0) }) { kindBadge(k) }
+    private func stepRow(_ s: DisplayStep) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .top, spacing: 8) {
+                statusIcon(s.status)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(s.title).font(AppTheme.Typography.body)
+                        if let k = s.kind.flatMap({ WorkflowNodeType(rawValue: $0) }) { kindBadge(k) }
+                    }
+                    if let output = s.output, !output.isEmpty {
+                        Text(output).font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(4).textSelection(.enabled)
+                    }
                 }
-                if let output, !output.isEmpty {
-                    Text(output).font(AppTheme.Typography.small)
-                        .foregroundStyle(AppTheme.Colors.secondaryText).lineLimit(4).textSelection(.enabled)
-                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .padding(.leading, CGFloat(s.depth) * 16)
+            if let eid = s.enterID {
+                Button { onEnterSub(eid) } label: { Label(L("画布中查看子流程"), systemImage: "arrow.down.right.and.arrow.up.left") }
+                    .buttonStyle(.borderless).font(AppTheme.Typography.small)
+                    .padding(.leading, CGFloat(s.depth) * 16 + 24)
+            }
         }
-        .padding(.leading, CGFloat(depth) * 16)
     }
 
     private func statusIcon(_ status: String) -> some View {

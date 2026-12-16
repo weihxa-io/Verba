@@ -29,6 +29,7 @@ export interface GraphNode {
   type: NodeType;
   title: string;
   position: XY;
+  iterates?: boolean;
 }
 
 export interface GraphEdge {

@@ -71,6 +71,7 @@ type VerbaData = {
   status: NodeStatus;
   inputs?: string[];
   badge?: { level: string; message: string };
+  iterates?: boolean;
 };
 
 function makeVerbaNode(labels: Record<string, string>) {
@@ -92,6 +93,9 @@ function makeVerbaNode(labels: Record<string, string>) {
         <div className="verba-node-sub" style={{ color }}>{labels[`node.${d.kind}`] || d.kind}</div>
         {d.kind === "start" && d.inputs && d.inputs.length > 0 ? (
           <div className="verba-node-inputs">{labels["inputs.prefix"] ?? "输入"}：{d.inputs.join(", ")}</div>
+        ) : null}
+        {d.iterates ? (
+          <div className="verba-node-subflow">⊞ {labels["node.subflow"] ?? "子流程"}</div>
         ) : null}
         {d.kind === "ifElse" ? (
           <>
@@ -156,7 +160,7 @@ function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] 
     id: n.id,
     type: "verba",
     position: n.position ?? { x: 0, y: 0 },
-    data: { title: n.title, kind: n.type, status: "pending", inputs: n.type === "start" ? def.inputs ?? [] : undefined }
+    data: { title: n.title, kind: n.type, status: "pending", inputs: n.type === "start" ? def.inputs ?? [] : undefined, iterates: n.iterates }
   }));
   const edges: Edge[] = (def.edges ?? []).map((e) => ({
     id: e.id,
@@ -257,6 +261,10 @@ function Canvas() {
 
   const onNodeClick = useCallback((_: unknown, node: Node<VerbaData>) => {
     bridge.emit("node.selected", { nodeId: node.id });
+  }, []);
+
+  const onNodeDoubleClick = useCallback((_: unknown, node: Node<VerbaData>) => {
+    if ((node.data as VerbaData)?.iterates) bridge.emit("node.enter", { nodeId: node.id });
   }, []);
 
   const autoLayout = useCallback(() => {
@@ -415,6 +423,7 @@ function Canvas() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick}
+        onNodeDoubleClick={onNodeDoubleClick}
         nodesDraggable={!readonly}
         nodesConnectable={!readonly}
         elementsSelectable

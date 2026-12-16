@@ -17,6 +17,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     var onGraphChanged: ((WorkflowGraph.CanvasPayload) -> Void)?
     var onNodeSelected: ((String) -> Void)?
     var onRunRequested: (() -> Void)?
+    /// 双击迭代节点进入子流程
+    var onNodeEnter: ((String) -> Void)?
 
     private override init() {
         let config = WKWebViewConfiguration()
@@ -153,6 +155,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
                 if let id = payload["nodeId"] as? String { self.onNodeSelected?(id) }
             case "run.requested":
                 self.onRunRequested?()
+            case "node.enter":
+                if let id = payload["nodeId"] as? String { self.onNodeEnter?(id) }
             case "js.error":
                 VerbaLog.tools.error("画布脚本错误：\((payload["message"] as? String) ?? "?")")
             default:

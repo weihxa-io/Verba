@@ -168,6 +168,7 @@ struct WorkflowGraphDetail: View {
             self.pushBadges()
         }
         controller.onNodeSelected = { id in self.selectedNodeID = id }
+        controller.onNodeEnter = { id in self.enterSub(id) }
         WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
         WorkflowEditCoordinator.shared.setDirty(false)
         if controller.isReady { pushScope() }

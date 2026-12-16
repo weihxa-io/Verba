@@ -227,7 +227,11 @@ struct WorkflowGraph: Identifiable, Codable, Equatable {
 
     // MARK: - 与画布（JS）交换的几何载荷
 
-    struct CanvasNode: Codable { var id: String; var type: WorkflowNodeType; var title: String; var position: GraphPoint }
+    struct CanvasNode: Codable {
+        var id: String; var type: WorkflowNodeType; var title: String; var position: GraphPoint
+        /// 是否迭代节点（可打开子流程）
+        var iterates: Bool?
+    }
     struct CanvasEdge: Codable {
         var id: String; var source: String; var target: String
         var sourceHandle: String?; var targetHandle: String?; var branch: String?
@@ -244,7 +248,7 @@ struct WorkflowGraph: Identifiable, Codable, Equatable {
     func canvasPayload(readonly: Bool = false) -> CanvasPayload {
         CanvasPayload(
             version: version, id: id, name: name, description: description,
-            nodes: nodes.map { CanvasNode(id: $0.id, type: $0.type, title: $0.title, position: $0.position) },
+            nodes: nodes.map { CanvasNode(id: $0.id, type: $0.type, title: $0.title, position: $0.position, iterates: $0.iterates) },
             edges: edges.map { CanvasEdge(id: $0.id, source: $0.source, target: $0.target,
                                           sourceHandle: $0.sourceHandle, targetHandle: $0.targetHandle, branch: $0.branch) },
             inputs: inputs.map { $0.key.isEmpty ? $0.label : $0.key },
