@@ -24,6 +24,7 @@ struct WorkflowSidebar: View {
     @State private var showHistory = true
     @State private var pendingDeleteWorkflow: WorkflowGraph?
     @State private var pendingDeleteRecord: UUID?
+    @State private var confirmClearHistory = false
 
     private static let historyLimit = 20
 
@@ -47,7 +48,8 @@ struct WorkflowSidebar: View {
                         if showHistory { historyContent }
                     } header: { sectionHeader(L("运行历史"),
                                              count: runController.activeRuns.count + historyList.count,
-                                             expanded: $showHistory) }
+                                             expanded: $showHistory,
+                                             onClear: { confirmClearHistory = true }) }
                 }
                 .padding(.bottom, 12)
             }
@@ -73,6 +75,13 @@ struct WorkflowSidebar: View {
                 pendingDeleteRecord = nil
             }
             Button(L("取消"), role: .cancel) { pendingDeleteRecord = nil }
+        }
+        .confirmationDialog(L("清空全部运行历史？"), isPresented: $confirmClearHistory, titleVisibility: .visible) {
+            Button(L("清空"), role: .destructive) {
+                runStore.clear()
+                selection = nil
+            }
+            Button(L("取消"), role: .cancel) {}
         }
     }
 
@@ -103,26 +112,36 @@ struct WorkflowSidebar: View {
         .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    private func sectionHeader(_ title: String, count: Int, expanded: Binding<Bool>) -> some View {
+    private func sectionHeader(_ title: String, count: Int, expanded: Binding<Bool>,
+                               onClear: (() -> Void)? = nil) -> some View {
         VStack(spacing: 0) {
-            Button {
-                withAnimation(AppTheme.AnimatedTokens.quick) { expanded.wrappedValue.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: expanded.wrappedValue ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.secondaryText).frame(width: 12)
-                    Text(title).font(AppTheme.Typography.sessionTitle)
-                    Spacer(minLength: 0)
-                    if count > 0 {
-                        Text("\(count)").font(AppTheme.Typography.small)
-                            .foregroundStyle(AppTheme.Colors.secondaryText).monospacedDigit()
+            HStack(spacing: 6) {
+                Button {
+                    withAnimation(AppTheme.AnimatedTokens.quick) { expanded.wrappedValue.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: expanded.wrappedValue ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.secondaryText).frame(width: 12)
+                        Text(title).font(AppTheme.Typography.sessionTitle)
+                        Spacer(minLength: 0)
+                        if count > 0 {
+                            Text("\(count)").font(AppTheme.Typography.small)
+                                .foregroundStyle(AppTheme.Colors.secondaryText).monospacedDigit()
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
-                .padding(.horizontal, 12).padding(.vertical, 7)
+                .buttonStyle(.plain)
+                if let onClear, count > 0 {
+                    Button(action: onClear) { Image(systemName: "trash") }
+                        .buttonStyle(.plain).font(.system(size: 11))
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                        .help(L("清空全部"))
+                        .contentShape(Rectangle())
+                }
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 12).padding(.vertical, 7)
             Divider()
         }
         .background(AppTheme.Colors.messageBackground)

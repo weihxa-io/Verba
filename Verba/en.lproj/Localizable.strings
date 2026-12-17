@@ -1417,3 +1417,5 @@
 "清空全部" = "Clear all";
 "清空该工作流的全部运行历史？" = "Clear all run history for this workflow?";
 "清空" = "Clear";
+
+"清空全部运行历史？" = "Clear all run history?";
