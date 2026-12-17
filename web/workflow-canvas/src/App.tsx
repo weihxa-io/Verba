@@ -407,6 +407,10 @@ function Canvas() {
         case "set.readonly":
           setReadonly(!!(msg.payload as { readonly?: boolean })?.readonly);
           break;
+        case "clear":
+          setNodes([]);
+          setEdges([]);
+          break;
         case "focus.node": {
           const { nodeId } = msg.payload;
           const nd = rf.getNode(nodeId);

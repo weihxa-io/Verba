@@ -171,8 +171,7 @@ struct ChatView: View {
             case .workflow:
                 WorkflowSidebar(selection: wfSelectionBinding,
                                 onNew: { newGraph() },
-                                onDuplicate: { duplicate($0) },
-                                onDelete: { GraphStore.shared.remove($0.id) })
+                                onDuplicate: { duplicate($0) })
             }
         }
         .navigationTitle(toolText("知言", "Verba"))

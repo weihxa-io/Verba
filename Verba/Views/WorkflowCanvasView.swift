@@ -86,6 +86,11 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         sendObject("set.readonly", ["readonly": readonly])
     }
 
+    /// 清空画布（无图可显示时用，避免残留上一次的图）
+    func clearCanvas() {
+        sendObject("clear", [:])
+    }
+
     func sendStrings(_ map: [String: String]) {
         send("load.strings", map)
     }

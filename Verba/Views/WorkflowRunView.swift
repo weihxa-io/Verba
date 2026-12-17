@@ -29,6 +29,12 @@ struct WorkflowRunView: View {
             HStack(spacing: 0) {
                 WorkflowCanvasView(controller: controller)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay {
+                        if baseGraph == nil {
+                            Text(L("该运行没有可显示的流程图"))
+                                .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                        }
+                    }
                 if showLog {
                     Divider()
                     if let active {
@@ -136,8 +142,12 @@ struct WorkflowRunView: View {
         controller.setReadonly(true)
         controller.sendStrings(WorkflowCanvasController.strings())
         guard controller.isReady else { return }
-        if let sg = scopedGraph() { controller.sendGraph(sg, readonly: true) }
-        forwardSnapshot()
+        if let sg = scopedGraph() {
+            controller.sendGraph(sg, readonly: true)
+            forwardSnapshot()
+        } else {
+            controller.clearCanvas()
+        }
     }
 
     /// 推送当前状态快照（活动→runner；历史→记录）

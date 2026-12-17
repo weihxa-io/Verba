@@ -8,18 +8,22 @@ enum WorkflowSelection: Hashable {
     case run(UUID)
 }
 
-/// 工作流分区 · 第二栏：工作流列表（编辑）+「运行」列表（运行中置顶 + 历史）。
+/// 工作流分区 · 第二栏：顶部全局搜索 + 三个可折叠卡片（内置模板 / 我的工作流 / 运行历史），标题条到顶吸附。
 struct WorkflowSidebar: View {
     @Binding var selection: WorkflowSelection?
     let onNew: () -> Void
     let onDuplicate: (WorkflowGraph) -> Void
-    let onDelete: (WorkflowGraph) -> Void
 
     @ObservedObject private var store = GraphStore.shared
     @ObservedObject private var runStore = WorkflowRunStore.shared
     @ObservedObject private var runController = GraphRunController.shared
 
     @State private var search = ""
+    @State private var showBuiltin = false
+    @State private var showUser = false
+    @State private var showHistory = true
+    @State private var pendingDeleteWorkflow: WorkflowGraph?
+    @State private var pendingDeleteRecord: UUID?
 
     private static let historyLimit = 20
 
@@ -27,27 +31,56 @@ struct WorkflowSidebar: View {
         VStack(spacing: 0) {
             header
             Divider()
+            searchField
+                .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
             ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    searchField
-                    sectionTitle(L("内置模板"))
-                    ForEach(builtinList) { g in row(g) }
-                    sectionTitle(L("我的工作流"))
-                    if userList.isEmpty {
-                        Text(L("还没有自定义工作流")).font(AppTheme.Typography.small)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-                            .padding(.horizontal, 6).padding(.vertical, 3)
-                    } else {
-                        ForEach(userList) { g in row(g) }
-                    }
-                    runSection
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    Section {
+                        if showBuiltin { builtinContent }
+                    } header: { sectionHeader(L("内置模板"), count: builtinList.count, expanded: $showBuiltin) }
+
+                    Section {
+                        if showUser { userContent }
+                    } header: { sectionHeader(L("我的工作流"), count: userList.count, expanded: $showUser) }
+
+                    Section {
+                        if showHistory { historyContent }
+                    } header: { sectionHeader(L("运行历史"),
+                                             count: runController.activeRuns.count + historyList.count,
+                                             expanded: $showHistory) }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
+                .padding(.bottom, 12)
             }
             .scrollContentBackground(.hidden)
         }
         .background(AppTheme.Colors.messageBackground.ignoresSafeArea())
+        .confirmationDialog(L("删除该工作流？"), isPresented: deleteWorkflowBinding, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
+                if let g = pendingDeleteWorkflow {
+                    store.remove(g.id)
+                    if selection == .workflow(g.id) { selection = nil }
+                }
+                pendingDeleteWorkflow = nil
+            }
+            Button(L("取消"), role: .cancel) { pendingDeleteWorkflow = nil }
+        }
+        .confirmationDialog(L("删除这条运行记录？"), isPresented: deleteRecordBinding, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
+                if let id = pendingDeleteRecord {
+                    runStore.delete(id)
+                    if selection == .run(id) { selection = nil }
+                }
+                pendingDeleteRecord = nil
+            }
+            Button(L("取消"), role: .cancel) { pendingDeleteRecord = nil }
+        }
+    }
+
+    private var deleteWorkflowBinding: Binding<Bool> {
+        Binding(get: { pendingDeleteWorkflow != nil }, set: { if !$0 { pendingDeleteWorkflow = nil } })
+    }
+    private var deleteRecordBinding: Binding<Bool> {
+        Binding(get: { pendingDeleteRecord != nil }, set: { if !$0 { pendingDeleteRecord = nil } })
     }
 
     private var header: some View {
@@ -60,27 +93,6 @@ struct WorkflowSidebar: View {
         .padding(.horizontal, 12).padding(.vertical, 8)
     }
 
-    private func exportGraph(_ g: WorkflowGraph) {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "\(g.name).workflow.json"
-        if let type = UTType(filenameExtension: "json") { panel.allowedContentTypes = [type] }
-        if panel.runModal() == .OK, let url = panel.url {
-            let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            if let data = try? enc.encode(g) { try? data.write(to: url) }
-        }
-    }
-
-    private func importGraph() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url),
-           var g = try? JSONDecoder().decode(WorkflowGraph.self, from: data) {
-            g.id = UUID().uuidString
-            GraphStore.shared.add(g)
-        }
-    }
-
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(AppTheme.Colors.secondaryText)
@@ -89,27 +101,85 @@ struct WorkflowSidebar: View {
         .padding(.horizontal, 8).padding(.vertical, 5)
         .background(AppTheme.Colors.codeBackground)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .padding(.bottom, 4)
     }
 
-    private func sectionTitle(_ s: String) -> some View {
-        Text(s).font(AppTheme.Typography.sessionTitle).foregroundStyle(AppTheme.Colors.secondaryText)
-            .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 2)
+    private func sectionHeader(_ title: String, count: Int, expanded: Binding<Bool>) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(AppTheme.AnimatedTokens.quick) { expanded.wrappedValue.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: expanded.wrappedValue ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.secondaryText).frame(width: 12)
+                    Text(title).font(AppTheme.Typography.sessionTitle)
+                    Spacer(minLength: 0)
+                    if count > 0 {
+                        Text("\(count)").font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText).monospacedDigit()
+                    }
+                }
+                .contentShape(Rectangle())
+                .padding(.horizontal, 12).padding(.vertical, 7)
+            }
+            .buttonStyle(.plain)
+            Divider()
+        }
+        .background(AppTheme.Colors.messageBackground)
     }
 
-    private func matches(_ g: WorkflowGraph) -> Bool {
-        search.isEmpty || g.name.localizedCaseInsensitiveContains(search)
-    }
+    private func matches(_ s: String) -> Bool { search.isEmpty || s.localizedCaseInsensitiveContains(search) }
+    private func matches(_ g: WorkflowGraph) -> Bool { matches(g.name) || matches(g.description) }
+
     private var builtinList: [WorkflowGraph] { GraphStore.builtin.filter(matches) }
     private var userList: [WorkflowGraph] { store.userGraphs.filter(matches) }
     private var historyList: [WorkflowRunRecord] {
-        runStore.records.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
-            .prefix(Self.historyLimit).map { $0 }
+        runStore.records.filter { matches($0.name) }.prefix(Self.historyLimit).map { $0 }
+    }
+
+    // MARK: 内容
+
+    @ViewBuilder
+    private var builtinContent: some View {
+        if builtinList.isEmpty {
+            emptyRow(L("没有匹配的工作流"))
+        } else {
+            ForEach(builtinList) { g in wfRow(g).padding(.horizontal, 6) }
+        }
+    }
+
+    @ViewBuilder
+    private var userContent: some View {
+        if userList.isEmpty {
+            emptyRow(search.isEmpty ? L("还没有自定义工作流") : L("没有匹配的工作流"))
+        } else {
+            ForEach(userList) { g in wfRow(g).padding(.horizontal, 6) }
+        }
+    }
+
+    @ViewBuilder
+    private var historyContent: some View {
+        if runController.activeRuns.isEmpty && historyList.isEmpty {
+            emptyRow(search.isEmpty ? L("暂无运行记录") : L("没有匹配的记录"))
+        }
+        if search.isEmpty {
+            ForEach(runController.activeRuns) { ar in
+                runRowWrapper(ar).padding(.horizontal, 6)
+            }
+        }
+        ForEach(historyList) { rec in
+            historyRow(rec).padding(.horizontal, 6)
+        }
+    }
+
+    private func emptyRow(_ text: String) -> some View {
+        Text(text).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+            .padding(.horizontal, 14).padding(.vertical, 6)
     }
 
     // MARK: 行
 
-    private func row(_ g: WorkflowGraph) -> some View {
+    private func wfRow(_ g: WorkflowGraph) -> some View {
         rowButton(selected: selection == .workflow(g.id)) { selection = .workflow(g.id) } content: {
             HStack(spacing: 8) {
                 Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(AppTheme.Colors.assistantAccent)
@@ -126,46 +196,38 @@ struct WorkflowSidebar: View {
         .contextMenu {
             Button(L("复制为自定义")) { onDuplicate(g) }
             Button(L("导出…")) { exportGraph(g) }
-            if !g.isBuiltinGraph { Button(L("删除"), role: .destructive) { onDelete(g) } }
+            if !g.isBuiltinGraph { Button(L("删除"), role: .destructive) { pendingDeleteWorkflow = g } }
         }
     }
 
-    @ViewBuilder
-    private var runSection: some View {
-        sectionTitle(L("运行"))
-        if runController.activeRuns.isEmpty && historyList.isEmpty {
-            Text(L("暂无运行记录")).font(AppTheme.Typography.small)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-                .padding(.horizontal, 6).padding(.vertical, 3)
-        }
-        // 运行中/排队 置顶
-        ForEach(runController.activeRuns) { ar in
-            rowButton(selected: selection == .run(ar.id)) { selection = .run(ar.id) } content: {
-                HStack(spacing: 8) {
-                    activeStatusIcon(ar.status)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(ar.name).font(AppTheme.Typography.body).lineLimit(1)
-                        Text(activeStatusText(ar.status)).font(AppTheme.Typography.small)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-                    }
-                    Spacer(minLength: 0)
+    private func runRowWrapper(_ ar: GraphRunController.ActiveRun) -> some View {
+        rowButton(selected: selection == .run(ar.id)) { selection = .run(ar.id) } content: {
+            HStack(spacing: 8) {
+                activeStatusIcon(ar.status)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(ar.name).font(AppTheme.Typography.body).lineLimit(1)
+                    Text(activeStatusText(ar.status)).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
-            }
-            .contextMenu { Button(L("停止"), role: .destructive) { runController.cancel(ar.id) } }
-        }
-        ForEach(historyList) { rec in
-            rowButton(selected: selection == .run(rec.id)) { selection = .run(rec.id) } content: {
-                HStack(spacing: 8) {
-                    historyIcon(rec.status)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(rec.name).font(AppTheme.Typography.body).lineLimit(1)
-                        Text(Self.time(rec.finishedAt)).font(AppTheme.Typography.small)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-                    }
-                    Spacer(minLength: 0)
-                }
+                Spacer(minLength: 0)
             }
         }
+        .contextMenu { Button(L("停止"), role: .destructive) { runController.cancel(ar.id) } }
+    }
+
+    private func historyRow(_ rec: WorkflowRunRecord) -> some View {
+        rowButton(selected: selection == .run(rec.id)) { selection = .run(rec.id) } content: {
+            HStack(spacing: 8) {
+                historyIcon(rec.status)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(rec.name).font(AppTheme.Typography.body).lineLimit(1)
+                    Text(Self.time(rec.finishedAt)).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .contextMenu { Button(L("删除"), role: .destructive) { pendingDeleteRecord = rec.id } }
     }
 
     private func rowButton<Content: View>(selected: Bool, action: @escaping () -> Void,
@@ -215,5 +277,26 @@ struct WorkflowSidebar: View {
 
     private static func time(_ date: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; return f.string(from: date)
+    }
+
+    private func exportGraph(_ g: WorkflowGraph) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(g.name).workflow.json"
+        if let type = UTType(filenameExtension: "json") { panel.allowedContentTypes = [type] }
+        if panel.runModal() == .OK, let url = panel.url {
+            let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? enc.encode(g) { try? data.write(to: url) }
+        }
+    }
+
+    private func importGraph() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url),
+           var g = try? JSONDecoder().decode(WorkflowGraph.self, from: data) {
+            g.id = UUID().uuidString
+            GraphStore.shared.add(g)
+        }
     }
 }

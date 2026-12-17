@@ -6,6 +6,7 @@ struct WorkflowHistoryWindow: View {
 
     @ObservedObject private var runStore = WorkflowRunStore.shared
     @State private var selectedID: UUID?
+    @State private var confirmClear = false
 
     private var records: [WorkflowRunRecord] { runStore.records(forGraph: graphID) }
 
@@ -16,6 +17,13 @@ struct WorkflowHistoryWindow: View {
             detail
         }
         .frame(minWidth: 720, minHeight: 480)
+        .confirmationDialog(L("清空该工作流的全部运行历史？"), isPresented: $confirmClear, titleVisibility: .visible) {
+            Button(L("清空"), role: .destructive) {
+                for r in records { runStore.delete(r.id) }
+                selectedID = nil
+            }
+            Button(L("取消"), role: .cancel) {}
+        }
     }
 
     private var list: some View {
@@ -23,6 +31,9 @@ struct WorkflowHistoryWindow: View {
             HStack {
                 Text(L("运行历史")).font(.headline)
                 Spacer()
+                Button { confirmClear = true } label: { Label(L("清空全部"), systemImage: "trash") }
+                    .buttonStyle(.borderless).font(AppTheme.Typography.small)
+                    .disabled(records.isEmpty)
             }
             .padding(12)
             Divider()
