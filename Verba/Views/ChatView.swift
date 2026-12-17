@@ -164,15 +164,18 @@ struct ChatView: View {
     /// 第二栏：当前分区的列表
     @ViewBuilder
     private var contentColumn: some View {
-        switch nav.section {
-        case .chat:
-            ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
-        case .workflow:
-            WorkflowSidebar(selection: wfSelectionBinding,
-                            onNew: { newGraph() },
-                            onDuplicate: { duplicate($0) },
-                            onDelete: { GraphStore.shared.remove($0.id) })
+        Group {
+            switch nav.section {
+            case .chat:
+                ConversationSidebar(store: store, listVM: listVM, chatVM: chatVM)
+            case .workflow:
+                WorkflowSidebar(selection: wfSelectionBinding,
+                                onNew: { newGraph() },
+                                onDuplicate: { duplicate($0) },
+                                onDelete: { GraphStore.shared.remove($0.id) })
+            }
         }
+        .navigationTitle(toolText("知言", "Verba"))
     }
 
     /// 第三栏：当前分区详情
@@ -313,12 +316,24 @@ struct ChatView: View {
 }
 
 /// 同步主窗口标题为当前语言下的应用名（窗口标题不随 SwiftUI 本地化自动切换）
+private final class TitleSyncView: NSView {
+    var title: String = "" { didSet { applyTitle() } }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); applyTitle() }
+    private func applyTitle() {
+        guard !title.isEmpty, let window else { return }
+        if window.title != title { window.title = title }
+    }
+}
+
 private struct WindowTitleSync: NSViewRepresentable {
     let title: String
-    func makeNSView(context: Context) -> NSView { NSView() }
-    func updateNSView(_ nsView: NSView, context: Context) {
-        let t = title
-        DispatchQueue.main.async { nsView.window?.title = t }
+    func makeNSView(context: Context) -> TitleSyncView {
+        let view = TitleSyncView()
+        view.title = title
+        return view
+    }
+    func updateNSView(_ nsView: TitleSyncView, context: Context) {
+        nsView.title = title
     }
 }
 
