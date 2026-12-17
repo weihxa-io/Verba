@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -310,24 +310,26 @@ function Canvas() {
     emitGraph(next, es);
   }, [rf, emitGraph]);
 
-  const addNode = useCallback(
-    (kind: NodeType) => {
-      const pos = rf.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 3 });
-      const id = `n-${Date.now()}`;
-      const node: Node<VerbaData> = {
-        id,
-        type: "verba",
-        position: pos,
-        data: { title: KIND_LABEL[kind] ?? kind, kind, status: "pending" },
-        selected: true
-      };
-      const next = [...nodesRef.current.map((n) => ({ ...n, selected: false })), node];
-      setNodes(next);
-      emitGraph(next, edgesRef.current);
-      bridge.emit("node.selected", { nodeId: id });
+  const requestAdd = useCallback(
+    (kind: NodeType, clientX?: number, clientY?: number) => {
+      const pos = (clientX != null && clientY != null)
+        ? rf.screenToFlowPosition({ x: clientX, y: clientY })
+        : rf.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 3 });
+      bridge.emit("node.addRequest", { type: kind, position: { x: Math.round(pos.x), y: Math.round(pos.y) } });
     },
-    [rf, emitGraph]
+    [rf]
   );
+
+  const onDrop = useCallback((e: DragEvent) => {
+    e.preventDefault();
+    const kind = e.dataTransfer.getData("application/verba-node") as NodeType;
+    if (kind) requestAdd(kind, e.clientX, e.clientY);
+  }, [requestAdd]);
+
+  const onDragOver = useCallback((e: DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  }, []);
 
   useEffect(() => {
     const handle = (msg: HostMessage) => {
@@ -422,7 +424,24 @@ function Canvas() {
   }, [autoLayout]);
 
   return (
-    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+    <div style={{ width: "100%", height: "100%", position: "relative" }} onDrop={onDrop} onDragOver={onDragOver}>
+      {!readonly && (
+        <div className="verba-palette">
+          <div className="verba-palette-title">{labels["palette.add"] ?? "添加节点"}</div>
+          {PALETTE.map((k) => (
+            <button
+              key={k}
+              className="verba-palette-btn"
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData("application/verba-node", k); e.dataTransfer.effectAllowed = "copy"; }}
+              onClick={() => requestAdd(k)}
+            >
+              <span className="verba-palette-icon">{KIND_ICON[k]}</span>
+              <span>{labels[`node.${k}`] ?? KIND_LABEL[k]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <ReactFlow
         nodes={nodes}
         edges={edges}

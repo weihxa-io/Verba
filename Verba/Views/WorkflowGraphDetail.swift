@@ -175,6 +175,7 @@ struct WorkflowGraphDetail: View {
         controller.onNodeSelected = { id in self.selectedNodeID = id }
         controller.onNodeEnter = { id in self.enterSub(id) }
         controller.onNodeMove = { id, target in self.moveNodeInto(id, targetID: target) }
+        controller.onNodeAddRequest = { type, pos in self.addGraphNode(type, at: pos) }
         WorkflowEditCoordinator.shared.configure(save: { self.save() }, discard: { self.loadGraph() })
         WorkflowEditCoordinator.shared.setDirty(false)
         if controller.isReady { pushScope() }
@@ -323,11 +324,11 @@ struct WorkflowGraphDetail: View {
         WorkflowEditCoordinator.shared.setDirty(false)
     }
 
-    private func addGraphNode(_ type: WorkflowNodeType) {
+    private func addGraphNode(_ type: WorkflowNodeType, at position: GraphPoint? = nil) {
         guard graph != nil else { return }
+        let pos = position ?? GraphPoint(x: 0, y: (scopedNodes().map { $0.position.y }.max() ?? 0) + 170)
         let node = GraphNode(id: "n-\(UUID().uuidString)", type: type,
-                             title: type.displayName,
-                             position: GraphPoint(x: 0, y: (scopedNodes().map { $0.position.y }.max() ?? 0) + 170))
+                             title: type.displayName, position: pos)
         if scopeStack.isEmpty {
             graph?.nodes.append(node)
         } else if let s = scopeStack.last {

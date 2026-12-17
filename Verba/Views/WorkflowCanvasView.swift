@@ -21,6 +21,8 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
     var onNodeEnter: ((String) -> Void)?
     /// 拖动节点到迭代节点上 → 移入其子流程 {nodeId, targetIterationId}
     var onNodeMove: ((String, String) -> Void)?
+    /// 从调色板拖放/点击请求新增节点 {type, position}
+    var onNodeAddRequest: ((WorkflowNodeType, GraphPoint) -> Void)?
 
     private override init() {
         let config = WKWebViewConfiguration()
@@ -161,6 +163,13 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
                 if let id = payload["nodeId"] as? String { self.onNodeEnter?(id) }
             case "node.move":
                 if let id = payload["nodeId"] as? String, let t = payload["target"] as? String { self.onNodeMove?(id, t) }
+            case "node.addRequest":
+                if let raw = payload["type"] as? String, let type = WorkflowNodeType(rawValue: raw),
+                   let pos = payload["position"] as? [String: Any],
+                   let x = (pos["x"] as? NSNumber)?.doubleValue,
+                   let y = (pos["y"] as? NSNumber)?.doubleValue {
+                    self.onNodeAddRequest?(type, GraphPoint(x: x, y: y))
+                }
             case "js.error":
                 VerbaLog.tools.error("画布脚本错误：\((payload["message"] as? String) ?? "?")")
             default:

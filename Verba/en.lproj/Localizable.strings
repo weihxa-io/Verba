@@ -1357,3 +1357,12 @@
 "触发值写入输入" = "Trigger value written to input";
 "监视目录" = "Watch folder";
 "触发时把「最新文件路径」写入下方输入" = "On trigger, the newest file path is written to the input below";
+
+/* ── Hand-drawn workflow templates ── */
+"起草 → 润色 → 审校" = "Draft → Polish → Proofread";
+"转录文本 → 要点 → 行动项 →（确认）→ 保存文件" = "Transcript → Points → Actions → (approve) → Save file";
+"知识库 + 联网检索（并行）→ 汇总 → 撰写报告 → 保存文件" = "Knowledge base + web search (parallel) → aggregate → write report → save file";
+"读取文件 → 摘要/改写 →（确认）→ 写回（需工作区）" = "Read file → summarize/rewrite → (approve) → write back (needs a workspace)";
+"会议转录文本" = "Meeting transcript";
+"确认写入" = "Confirm write";
+"将把行动项保存为文件 actions.md，确认继续？" = "Save the action items to actions.md, continue?";

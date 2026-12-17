@@ -18,8 +18,8 @@ final class GraphStore: ObservableObject {
         let key = "workflow.graphModel.v1"
         let ud = UserDefaults.standard
         guard !ud.bool(forKey: key) else { return }
-        // 清空旧「扁平」用户工作流（内置模板为代码常量，不受影响）
-        PersistKV.save([Workflow](), store: "workflows", encoder: JSONEncoder())
+        // 清空旧「扁平」用户工作流（旧键，现模型已不再使用）
+        PersistKV.save([Int](), store: "workflows", encoder: JSONEncoder())
         // 清空旧运行历史
         VerbaDB.shared.clearWorkflowRuns()
         WorkflowRunStore.shared.reload()
@@ -49,18 +49,145 @@ final class GraphStore: ObservableObject {
 
     static var builtin: [WorkflowGraph] {
         if let c = builtinCache { return c }
-        let v = WorkflowPresets.builtin.map { WorkflowGraph.fromLegacy($0) } + [sampleGraph, sampleIterateGraph]
+        let v = [writingPipelineGraph, meetingActionsGraph, knowledgeReportGraph, singleFileOrganizeGraph,
+                 sampleGraph, sampleIterateGraph]
         builtinCache = v
         return v
     }
 
     /// 内置图 id 集合（非隔离，供 isBuiltinGraph 使用，避免反复重建）
-    nonisolated static let builtinIDs: Set<String> = {
-        var s = Set(WorkflowPresets.builtin.map { $0.id.uuidString })
-        s.insert(sampleGraph.id)
-        s.insert(sampleIterateGraph.id)
-        return s
-    }()
+    nonisolated static let builtinIDs: Set<String> = [
+        writingPipelineGraph.id, meetingActionsGraph.id, knowledgeReportGraph.id, singleFileOrganizeGraph.id,
+        sampleGraph.id, sampleIterateGraph.id
+    ]
+
+    // MARK: 手绘内置模板
+
+    /// 写作流水线：起草 → 润色 → 审校
+    nonisolated static var writingPipelineGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000001",
+            name: L("写作流水线"),
+            description: L("起草 → 润色 → 审校"),
+            inputs: [WorkflowInput(key: "topic", label: L("主题"), type: .longText, required: true)],
+            nodes: [
+                GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+                GraphNode(id: "draft", type: .llm, title: L("起草"), position: p(0, 170), outputVar: "draft",
+                          config: StepConfig(prompt: toolText("请围绕下面的主题起草一篇文章的初稿，结构清晰、内容充实：\n\n{{input.topic}}",
+                                                              "Draft an article on the topic below: clear structure, substantial content.\n\n{{input.topic}}"))),
+                GraphNode(id: "polish", type: .llm, title: L("润色"), position: p(0, 340), outputVar: "polished",
+                          config: StepConfig(prompt: toolText("请对下面的稿件做润色，保持原意，去掉冗余、让表达更自然：\n\n{{draft}}",
+                                                              "Polish the following draft, preserving meaning and making prose more natural:\n\n{{draft}}"))),
+                GraphNode(id: "review", type: .llm, title: L("审校"), position: p(0, 510), outputVar: "final",
+                          config: StepConfig(prompt: toolText("请以审校者视角检查下面文字的事实、逻辑与语病，只输出最终成稿：\n\n{{polished}}",
+                                                              "As a proofreader, check facts, logic and grammar, output only the final text:\n\n{{polished}}"))),
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 680))
+            ],
+            edges: [
+                GraphEdge(id: "e1", source: "start", target: "draft"),
+                GraphEdge(id: "e2", source: "draft", target: "polish"),
+                GraphEdge(id: "e3", source: "polish", target: "review"),
+                GraphEdge(id: "e4", source: "review", target: "end")
+            ])
+    }
+
+    /// 会议纪要 → 行动项：提取要点 → 整理行动项 →（确认）→ 保存
+    nonisolated static var meetingActionsGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000002",
+            name: L("会议纪要 → 行动项"),
+            description: L("转录文本 → 要点 → 行动项 →（确认）→ 保存文件"),
+            inputs: [WorkflowInput(key: "minutes", label: L("会议转录文本"), type: .longText, required: true)],
+            nodes: [
+                GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+                GraphNode(id: "extract", type: .llm, title: L("提取要点"), position: p(0, 170), outputVar: "points",
+                          config: StepConfig(prompt: toolText("从下面的会议记录中提取要点（结构化、简洁）：\n\n{{input.minutes}}",
+                                                              "Extract the key points from the meeting notes below:\n\n{{input.minutes}}"))),
+                GraphNode(id: "actions", type: .llm, title: L("整理行动项"), position: p(0, 340), outputVar: "todos",
+                          config: StepConfig(prompt: toolText("根据以下要点整理「行动项」清单（负责人 / 事项 / 截止）：\n\n{{points}}",
+                                                              "Turn the points below into an action-item list (owner / task / due):\n\n{{points}}"))),
+                GraphNode(id: "confirm", type: .approval, title: L("确认写入"), position: p(0, 510),
+                          config: StepConfig(message: L("将把行动项保存为文件 actions.md，确认继续？"))),
+                GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 680),
+                          config: StepConfig(toolName: "save_file",
+                                             toolArguments: "{\"content\": \"{{todos}}\", \"filename\": \"actions.md\"}")),
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 850))
+            ],
+            edges: [
+                GraphEdge(id: "e1", source: "start", target: "extract"),
+                GraphEdge(id: "e2", source: "extract", target: "actions"),
+                GraphEdge(id: "e3", source: "actions", target: "confirm"),
+                GraphEdge(id: "e4", source: "confirm", target: "save"),
+                GraphEdge(id: "e5", source: "save", target: "end")
+            ])
+    }
+
+    /// 资料型报告：知识库 ∥ 联网检索 → 聚合 → 撰写 → 保存
+    nonisolated static var knowledgeReportGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000003",
+            name: L("资料型报告"),
+            description: L("知识库 + 联网检索（并行）→ 汇总 → 撰写报告 → 保存文件"),
+            inputs: [WorkflowInput(key: "topic", label: L("主题"), type: .longText, required: true)],
+            nodes: [
+                GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+                GraphNode(id: "kb", type: .knowledge, title: L("检索知识库"), position: p(-170, 170), outputVar: "kb",
+                          config: StepConfig(prompt: "{{input.topic}}")),
+                GraphNode(id: "web", type: .tool, title: L("联网检索"), position: p(170, 170), outputVar: "web",
+                          config: StepConfig(toolName: "search_web", toolArguments: "{\"query\": \"{{input.topic}}\"}")),
+                GraphNode(id: "agg", type: .aggregator, title: L("汇总资料"), position: p(0, 340), outputVar: "refs"),
+                GraphNode(id: "write", type: .llm, title: L("撰写报告"), position: p(0, 510), outputVar: "report",
+                          config: StepConfig(prompt: toolText("基于以下参考资料，撰写一份结构清晰的《{{input.topic}}》资料报告：\n\n{{refs}}",
+                                                              "Based on the references below, write a well-structured report on \"{{input.topic}}\":\n\n{{refs}}"))),
+                GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 680),
+                          config: StepConfig(toolName: "save_file",
+                                             toolArguments: "{\"content\": \"{{report}}\", \"filename\": \"{{input.topic}}-报告.md\"}")),
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 850))
+            ],
+            edges: [
+                GraphEdge(id: "e1", source: "start", target: "kb"),
+                GraphEdge(id: "e2", source: "start", target: "web"),
+                GraphEdge(id: "e3", source: "kb", target: "agg"),
+                GraphEdge(id: "e4", source: "web", target: "agg"),
+                GraphEdge(id: "e5", source: "agg", target: "write"),
+                GraphEdge(id: "e6", source: "write", target: "save"),
+                GraphEdge(id: "e7", source: "save", target: "end")
+            ])
+    }
+
+    /// 单文件整理：读文件 → 整理 →（确认）→ 写回
+    nonisolated static var singleFileOrganizeGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000004",
+            name: L("单文件整理"),
+            description: L("读取文件 → 摘要/改写 →（确认）→ 写回（需工作区）"),
+            inputs: [WorkflowInput(key: "path", label: L("文件（相对工作区）"), type: .filePath, required: true)],
+            nodes: [
+                GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+                GraphNode(id: "read", type: .tool, title: L("读取文件"), position: p(0, 170), outputVar: "content",
+                          config: StepConfig(toolName: "read_file", toolArguments: "{\"path\": \"{{input.path}}\"}")),
+                GraphNode(id: "organize", type: .llm, title: L("整理"), position: p(0, 340), outputVar: "organized",
+                          config: StepConfig(prompt: toolText("请把下面的内容整理得更清晰、结构更好（保持原意与事实）：\n\n{{content}}",
+                                                              "Reorganize the content below to be clearer and better structured (preserve meaning and facts):\n\n{{content}}"))),
+                GraphNode(id: "confirm", type: .approval, title: L("确认写回"), position: p(0, 510),
+                          config: StepConfig(message: L("将把整理后的内容写回原文件，确认继续？"))),
+                GraphNode(id: "write", type: .tool, title: L("写回文件"), position: p(0, 680),
+                          config: StepConfig(toolName: "write_file",
+                                             toolArguments: "{\"path\": \"{{input.path}}\", \"content\": \"{{organized}}\"}")),
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 850))
+            ],
+            edges: [
+                GraphEdge(id: "e1", source: "start", target: "read"),
+                GraphEdge(id: "e2", source: "read", target: "organize"),
+                GraphEdge(id: "e3", source: "organize", target: "confirm"),
+                GraphEdge(id: "e4", source: "confirm", target: "write"),
+                GraphEdge(id: "e5", source: "write", target: "end")
+            ])
+    }
 
     /// 手绘综合示例：用上全部节点类型（并行/汇聚/分支/逐项/人工确认/产物）。
     nonisolated static var sampleGraph: WorkflowGraph {
@@ -202,54 +329,4 @@ final class GraphStore: ObservableObject {
 extension WorkflowGraph {
     /// 是否为内置模板
     var isBuiltinGraph: Bool { GraphStore.builtinIDs.contains(id) }
-
-    /// 旧「扁平树」工作流 → 图（P0：线性排布；容器子步骤随后平铺）
-    static func fromLegacy(_ wf: Workflow) -> WorkflowGraph {
-        var nodes: [GraphNode] = []
-        var edges: [GraphEdge] = []
-        var y = 0.0
-        let startID = "start"
-        nodes.append(GraphNode(id: startID, type: .start, title: L("开始"), position: GraphPoint(x: 0, y: y)))
-        var prev = startID
-        y += 130
-
-        func walk(_ list: [WorkflowStep]) {
-            for s in list {
-                let nid = s.id.uuidString
-                let t = Self.mapKind(s.kind)
-                nodes.append(GraphNode(id: nid, type: t,
-                                       title: s.title.isEmpty ? s.kind.displayName : s.title,
-                                       position: GraphPoint(x: 0, y: y),
-                                       outputVar: s.outputVar, config: s.config,
-                                       toolIDs: s.toolIDs, skillIDs: s.skillIDs))
-                edges.append(GraphEdge(id: "e-\(prev)-\(nid)", source: prev, target: nid,
-                                       branch: s.branch == 1 ? "else" : nil))
-                prev = nid; y += 130
-                walk(wf.children(of: s.id, branch: 0))
-                walk(wf.children(of: s.id, branch: 1))
-            }
-        }
-        walk(wf.rootSteps)
-
-        let endID = "end"
-        nodes.append(GraphNode(id: endID, type: .end, title: L("结束"), position: GraphPoint(x: 0, y: y)))
-        edges.append(GraphEdge(id: "e-\(prev)-\(endID)", source: prev, target: endID))
-
-        return WorkflowGraph(id: wf.id.uuidString, name: wf.name, description: wf.description,
-                             inputs: wf.inputs, modelConfigID: wf.modelConfigID,
-                             workspacePath: wf.workspacePath, trigger: wf.trigger,
-                             nodes: nodes, edges: edges)
-    }
-
-    private static func mapKind(_ kind: WorkflowStepKind) -> WorkflowNodeType {
-        switch kind {
-        case .llm: return .llm
-        case .agent: return .agent
-        case .tool: return .tool
-        case .transform: return .transform
-        case .approval: return .approval
-        case .loop: return .transform       // 逐项执行后续以节点开关表达
-        case .branch: return .ifElse
-        }
-    }
 }
