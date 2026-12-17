@@ -45,13 +45,14 @@ final class GraphStore: ObservableObject {
 
     // MARK: - 内置模板（旧扁平模板转换 + 手绘综合示例）
 
-    private static var builtinCache: [WorkflowGraph]?
+    private static var builtinCache: (code: String, list: [WorkflowGraph])?
 
     static var builtin: [WorkflowGraph] {
-        if let c = builtinCache { return c }
+        let code = AppLanguage.shared.resolvedCode
+        if let c = builtinCache, c.code == code { return c.list }
         let v = [writingPipelineGraph, meetingActionsGraph, knowledgeReportGraph, singleFileOrganizeGraph,
                  sampleGraph, sampleIterateGraph]
-        builtinCache = v
+        builtinCache = (code, v)
         return v
     }
 

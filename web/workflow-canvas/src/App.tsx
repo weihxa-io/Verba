@@ -115,44 +115,46 @@ function makeVerbaNode(labels: Record<string, string>) {
 }
 
 // 可删除的边：悬停/选中时在中点显示 × 按钮
-function DeletableEdge(props: EdgeProps) {
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected } = props;
-  const [path, labelX, labelY] = getBezierPath({
-    sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition
-  });
-  const { deleteElements } = useReactFlow();
-  const [hover, setHover] = useState(false);
-  return (
-    <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd as string} style={style} />
-      {label ? (
+function makeDeletableEdge(labels: Record<string, string>) {
+  return function DeletableEdge(props: EdgeProps) {
+    const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected } = props;
+    const [path, labelX, labelY] = getBezierPath({
+      sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition
+    });
+    const { deleteElements } = useReactFlow();
+    const [hover, setHover] = useState(false);
+    return (
+      <>
+        <BaseEdge id={id} path={path} markerEnd={markerEnd as string} style={style} />
+        {label ? (
+          <EdgeLabelRenderer>
+            <div
+              className="verba-edge-label-wrap"
+              style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY - 16}px)` }}
+            >
+              <span className="verba-edge-label">{String(label)}</span>
+            </div>
+          </EdgeLabelRenderer>
+        ) : null}
         <EdgeLabelRenderer>
           <div
-            className="verba-edge-label-wrap"
-            style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY - 16}px)` }}
+            className={"verba-edge-mid" + (selected || hover ? " show" : "")}
+            style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY}px)` }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
           >
-            <span className="verba-edge-label">{String(label)}</span>
+            <button
+              className="verba-edge-del"
+              title={labels["edge.delete"] ?? "删除连线"}
+              onClick={(e) => { e.stopPropagation(); deleteElements({ edges: [{ id }] }); }}
+            >
+              ×
+            </button>
           </div>
         </EdgeLabelRenderer>
-      ) : null}
-      <EdgeLabelRenderer>
-        <div
-          className={"verba-edge-mid" + (selected || hover ? " show" : "")}
-          style={{ transform: `translate(-50%,-50%) translate(${labelX}px,${labelY}px)` }}
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-        >
-          <button
-            className="verba-edge-del"
-            title="删除连线"
-            onClick={(e) => { e.stopPropagation(); deleteElements({ edges: [{ id }] }); }}
-          >
-            ×
-          </button>
-        </div>
-      </EdgeLabelRenderer>
-    </>
-  );
+      </>
+    );
+  };
 }
 
 function defToFlow(def: WorkflowDef): { nodes: Node<VerbaData>[]; edges: Edge[] } {
@@ -217,7 +219,7 @@ function Canvas() {
   readonlyRef.current = readonly;
 
   const nodeTypes = useMemo(() => ({ verba: makeVerbaNode(labels) }), [labels]);
-  const edgeTypes = useMemo(() => ({ deletable: DeletableEdge }), []);
+  const edgeTypes = useMemo(() => ({ deletable: makeDeletableEdge(labels) }), [labels]);
 
   const emitGraph = useCallback((ns: Node<VerbaData>[], es: Edge[]) => {
     if (suppressEmit.current || readonlyRef.current) return;

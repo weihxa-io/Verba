@@ -1376,3 +1376,40 @@
 "本次触发的输入" = "Inputs for this trigger";
 "多个任务的执行时间建议区分开；不要在同一时间并发多个任务，可能会带来性能问题。" = "Stagger scheduled tasks; avoid running several tasks at the same time — it may hurt performance.";
 "仅可写入「文件/目录路径」类型的输入，不会覆盖其它输入" = "Can only write to file/folder-path inputs; other inputs are never overwritten";
+
+/* ── Missing English (workflow + misc) ── */
+"Obsidian" = "Obsidian";
+"\n\n（输出达到上限被截断，可提高 Max Tokens。）" = "\n\n(Output truncated at the token limit; raise Max Tokens.)";
+"\n…（差异过长，已截断）" = "\n… (diff too long, truncated)";
+"保存文件" = "Save file";
+"保守撰写" = "Conservative draft";
+"值" = "Value";
+"关注点（每行一个）" = "Focus points (one per line)";
+"写入文件需要在已选择工作区的会话中进行。" = "Writing files requires a session with a selected workspace.";
+"删除文件需要在已选择工作区的会话中进行。" = "Deleting files requires a session with a selected workspace.";
+"参数（JSON，含 {{变量}}）" = "Arguments (JSON, with {{var}})";
+"对本次会话开启知识库自动检索" = "Enable auto knowledge retrieval for this chat";
+"工作流图存在环，无法执行。" = "The workflow graph has a cycle and cannot run.";
+"工作流图无法推进（可能存在不可达或死锁的节点）。" = "The workflow graph cannot progress (unreachable or deadlocked nodes?).";
+"工作流结束节点。" = "The workflow's end node.";
+"已导入 %d 个文件，共 %d 段。" = "Imported %d files, %d chunks.";
+"拼装成稿" = "Assemble final draft";
+"撰写报告" = "Write report";
+"文件不存在：%@" = "File not found: %@";
+"是否有参考资料" = "Has references?";
+"未检索到参考资料，将基于已有信息直接撰写，确认继续？" = "No references found; will draft directly from available info. Continue?";
+"本会话已开启知识库自动检索，点击关闭" = "Auto knowledge retrieval is on for this chat; click to turn off";
+"汇总资料" = "Aggregate references";
+"结束" = "End";
+"综合示例 · 竞品调研报告" = "All-node sample · Competitive research report";
+"编辑文件需要在已选择工作区的会话中进行。" = "Editing files requires a session with a selected workspace.";
+"联网+知识库并行检索 → 汇总 → 智能体逐项调研 → 条件分支（有无资料）→ 人工确认 → 起草 → 拼装 → 保存文件（演示全部节点类型）" = "Web + knowledge parallel search → aggregate → per-item agent research → conditional (has references) → approval → draft → assemble → save file (all node types)";
+"联网检索" = "Web search";
+"转换" = "Transform";
+"运行工作流…" = "Run workflow…";
+"运行工作流：%@" = "Running workflow: %@";
+"逐项执行" = "Iterate";
+"逐项调研" = "Per-item research";
+"重答" = "Re-answer";
+
+"删除连线" = "Delete edge";
