@@ -27,7 +27,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
 
 知言是一款用 SwiftUI 编写的原生 macOS 对话客户端。它不绑定任何厂商，只要目标服务提供 **OpenAI 兼容**接口，就能接入并流式对话；同时内置联网搜索、常用工具、技能、智能体、工作流与本地知识库，让模型能查、能算、能读写文件，也能按你的方式工作。
 
-**原生 SwiftUI，轻量小巧 —— 安装包仅约 13 MB，无需 Electron 运行时。**
+**原生 SwiftUI，轻量小巧 —— 安装包仅约 16 MB，无需 Electron 运行时。**
 
 > 完整使用文档见 [文档页](https://weihxa-io.github.io/Verba/docs.html)；项目主页见 [主页](https://weihxa-io.github.io/Verba)。
 
@@ -139,7 +139,7 @@ ARCH=intel ./scripts/package.sh   # 仅 Intel
 
 Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: any service exposing an **OpenAI-compatible** API works with streaming chat. It also bundles web search, common tools, skills, agents, workflows, and a local knowledge base — so the model can search, compute, read/write files, and work the way you want.
 
-**Native SwiftUI, small and light — the installer is only ~13 MB, no Electron runtime.**
+**Native SwiftUI, small and light — the installer is only ~16 MB, no Electron runtime.**
 
 > Full usage guide: [Docs](https://weihxa-io.github.io/Verba/docs.html) · [Homepage](https://weihxa-io.github.io/Verba).
 

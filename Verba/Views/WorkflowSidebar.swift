@@ -25,10 +25,12 @@ struct WorkflowSidebar: View {
     @State private var pendingDeleteWorkflow: WorkflowGraph?
     @State private var pendingDeleteRecord: UUID?
     @State private var confirmClearHistory = false
+    @State private var tick = 0
 
     private static let historyLimit = 20
 
     var body: some View {
+        let _ = tick
         VStack(spacing: 0) {
             header
             Divider()
@@ -83,6 +85,8 @@ struct WorkflowSidebar: View {
             }
             Button(L("取消"), role: .cancel) {}
         }
+        .onReceive(runController.objectWillChange) { _ in tick &+= 1 }
+        .onReceive(runStore.objectWillChange) { _ in tick &+= 1 }
     }
 
     private var deleteWorkflowBinding: Binding<Bool> {

@@ -1,29 +1,25 @@
-# Verba v0.5.0
+# Verba v0.6.0
 
-A native macOS LLM chat client that works with any OpenAI-compatible API. This release is a big **Workflows** upgrade — a redesigned, deterministic orchestration engine with a native three-column UI, parallel runs, run artifacts, in-place termination, and scheduled/folder triggers — plus document read/write, a built-in web/report skill, and smoother streaming.
+A native macOS LLM chat client that works with any OpenAI-compatible API. This release is a **graphical, node-canvas rework of Workflows** — build, run, and inspect pipelines as a visual graph — plus richer built-in templates, smarter folder triggers, and a large batch of editor/UX and localization fixes.
 
 ## Highlights
 
-- **Workflows, rebuilt** — a dedicated **"Workflows" section** (separate from chat) with a deterministic, repeatable engine.
-  - **Step types**: model / agent / tool / transform / approval / loop / branch, with **typed inputs** and `{{var}}` references (plus `{{input.key}}` / `{{prev}}`).
-  - **Agent steps can use tools & skills**, and each step can **scope** which tools/skills it may use.
-  - **Parallel runs** (cap 3 by default, configurable; extra runs queue) with **system notifications** on completion / failure / approval-needed (in-app only while foregrounded).
-  - **Run artifacts** — every file a run produces or saves is collected into an **Artifacts card** on the run/history page (Open / Reveal in Finder), and persisted with the run.
-  - **Stop a run in place** — running no longer navigates away; a run can be **terminated** from the launch bar, the run page, or the list (with confirmation). Terminating keeps **no artifacts** and records only basic info marked **Terminated**.
-  - **Submit feedback** — starting a run highlights the new entry, scrolls it into view, and shows a "Run submitted" note.
-  - **Triggers** — run on a schedule (every N minutes / daily) or on a folder change.
-  - **Editor as a real window** — create/edit workflows in a movable, resizable window (native title-bar drag + resize handles).
-- **Workflows sidebar** — three collapsible cards (**Built-in / Mine / Run history**) with **pinned section headers** and a **per-section search**; active runs sit atop history. A run appears exactly once (no more duplicate rows).
-- **Document read & write** — `read_file` and knowledge-base import now extract text from **PDF / Word / Excel / PowerPoint**; `write_file` / `save_file` and the run's "Save as" generate **real `.xlsx` / `.docx` / `.pptx` / `.pdf`** files by extension.
-- **Built-in "Web / Report Page" skill** — turns a request into a **self-contained HTML page / illustrated report** (inlined CSS + SVG sketches + emoji, no external resources), saved to the "知言输出" folder and opened in the browser. Ships with an open, easy-to-override `report.css` baseline. Includes a **"图文计划 / Illustrated Plan"** workflow template.
-- **Custom tools, stronger** — HTTP tools support **response extraction paths** (`a.b.c` / `a[0].b`) and **named secrets** (`{{secret:name}}`, stored in the Keychain) injected into headers/URL/body; command tools support a **working directory** policy (follow workspace / fixed / home), `{dir}` sandboxing, and `useShell`. Editor gains a row-based headers/secret UI and a **Test** button.
-- **Save feedback everywhere** — the top notice ("Saved: X" / "Saved N files", merged per run) is now shown in **both** the chat and workflow sections, with a **Reveal in Finder** action, and lingers longer for saves.
-- **Chat unread dot** — a conversation that finishes generating in the background shows an **unread dot** by its name, cleared when you open it.
-- **Terminate confirmations** — stop actions and other destructive actions now ask for confirmation.
-- **Performance** — workflow streaming output is **coalesced** (published ~16×/s instead of per token) so long runs stay smooth; only the tail is rendered while running.
-- **Removed "task plan"** — the old runtime to-do/planning feature has been removed in favor of the deterministic Workflows engine.
-- **Native three-column window** — section menu (Chat / Workflows) · list + actions · detail; the **window title follows the language** (知言 / Verba).
-- **Bilingual fixes** — all new strings (built-in template names, artifacts, terminate, etc.) are localized.
+- **Workflows become a node canvas** — replace the form editor with a **visual graph** (React Flow embedded in a WebView).
+  - **Node types**: Start / Model / Agent / Tool / Knowledge / Transform / Aggregate / If-Else / Approval / End.
+  - **Dependency-based parallelism** and **real conditionals** (Yes/No ports; the untaken branch is auto-skipped).
+  - **Iteration**: run a node once per list item, and even as an **iteration sub-flow** (a multi-step body inside the node) — drill in to edit/view.
+  - **Aggregate** merges upstream outputs; **Approval** pauses for confirmation; **Agent** nodes can use tools & skills (individually scoped).
+  - Right-hand **inspector** edits the selected node; **run status is painted on the nodes**.
+- **Edit and run are decoupled** — clicking Run launches an **independent run (graph snapshot)**; editing is unaffected. The sidebar **Runs list** pins active runs over history, and **the same workflow can run multiple times in parallel** (configurable cap, queued beyond) with **system notifications** on completion.
+- **Read-only two-pane run view** — graph on the left, run log on the right (steps / branch direction / output / artifacts), collapsible, with **follow-the-running-node** auto-centering and **live drill-in** to iteration sub-flows. Copy / Save-as (txt/md/pdf/docx/xlsx/csv/pptx) for the final output; **stop in place** (keeps no artifacts; history marked **Terminated**).
+- **Editor UX** — **drag/click a palette to add nodes**; delete edges by hovering "×" or Delete; **auto-layout**; node **validation badges**; **cross-container move** (drag onto an iterate node); **graph JSON import/export**; a **"?" help window**; tool nodes **auto-fill a JSON argument skeleton from the selected tool with a field table**; one-click variable insertion; a **condition builder (with and/or)**.
+- **Triggers, upgraded** — schedule a workflow by **interval / daily / folder change** and run it automatically while the app is open.
+  - **Folder change uses FSEvents**: **recursive**, detects **content edits**, picks the **actual changed file**, and fires **after it stabilizes**.
+  - You can **preset input values** for automatic runs (path injection is limited to path-type inputs and never overwrites others).
+- **Built-in templates** — all **hand-drawn graphs**: Writing Pipeline, Meeting→Actions, Knowledge Report, Organize Single File, Illustrated Plan, plus an **all-node-type sample** and an **iterate sub-flow sample**.
+- **Second column** — collapsible cards (Built-in / Mine / Run history) with **pinned headers**, a global search, and per-row delete / clear-all.
+- **Localization & polish** — many missing English strings fixed; built-in templates now switch language live; the window title follows the language; window/editor history entries, unread dots, and reveal-in-Finder refinement.
+- **Bilingual fixes**, robustness fixes (run id ↔ history id unified; no stale canvas when a run has no diagram; deleting the viewed item clears the detail pane).
 
 ## Downloads
 
@@ -42,6 +38,6 @@ macOS 13.7 or later (Intel and Apple silicon).
 
 ---
 
-## Also included (from v0.4.0 / v0.3.0 / v0.2.0)
+## Also included (from earlier releases)
 
-**WebKit-rendered conversation view** with progressive Markdown, live status, image viewer, system-appearance theme, and robust streaming. **Unified SQLite storage** (`verba.sqlite` + `rag.sqlite`) with JSON migration. **Knowledge base (RAG)** with images, OCR, organize-to-KB, opt-in retrieval, and auto-scan. **Workspace** with sandboxed file tools, diff-confirmed edits, live run panel, Git tools, and one-time authorization. Reasoning display; inline tool cards. Skills (`SKILL.md`), Agents (prompt + model + tools + skills, sub-agent delegation + handoff), MCP client, Guardrails + human-in-the-loop, custom tools, edit & re-answer, usage stats, persisted run traces, bilingual UI (中文 / English).
+WebKit-rendered conversation view with progressive Markdown; unified SQLite storage; knowledge base (RAG) with images, OCR, organize-to-KB, opt-in retrieval; workspace (read/write files, live run panel, Git); reasoning display; Skills; Agents (tool/skill scoping, delegation, handoff); MCP; Guardrails + human-in-the-loop; custom tools (HTTP/command, named secrets, response extraction); usage stats; persisted run traces; bilingual UI (中文 / English).
