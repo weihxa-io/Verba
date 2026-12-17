@@ -1366,3 +1366,12 @@
 "会议转录文本" = "Meeting transcript";
 "确认写入" = "Confirm write";
 "将把行动项保存为文件 actions.md，确认继续？" = "Save the action items to actions.md, continue?";
+
+/* ── Trigger UI ── */
+"分钟" = "min";
+"%d 分钟" = "%d min";
+"%d 小时" = "%d h";
+"%d 小时 %d 分钟" = "%d h %d min";
+"把最新文件路径写入" = "Write newest file path to";
+"本次触发的输入" = "Inputs for this trigger";
+"多个任务的执行时间建议区分开；不要在同一时间并发多个任务，可能会带来性能问题。" = "Stagger scheduled tasks; avoid running several tasks at the same time — it may hurt performance.";

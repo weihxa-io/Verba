@@ -120,16 +120,20 @@ struct WorkflowTrigger: Codable, Equatable {
     var dailyHour: Int
     var dailyMinute: Int
     var watchPath: String
+    /// 目录变化时把「最新文件路径」写入的输入键（空 = 不写）
     var inputKey: String
+    /// 自动触发时为开始节点各输入预填的值（键 = 输入 key）
+    var inputValues: [String: String]
 
     init(mode: WorkflowTriggerMode = .off, intervalMinutes: Int = 60, dailyHour: Int = 9,
-         dailyMinute: Int = 0, watchPath: String = "", inputKey: String = "input") {
+         dailyMinute: Int = 0, watchPath: String = "", inputKey: String = "", inputValues: [String: String] = [:]) {
         self.mode = mode; self.intervalMinutes = intervalMinutes; self.dailyHour = dailyHour
         self.dailyMinute = dailyMinute; self.watchPath = watchPath; self.inputKey = inputKey
+        self.inputValues = inputValues
     }
 
     private enum CodingKeys: String, CodingKey {
-        case mode, intervalMinutes, dailyHour, dailyMinute, watchPath, inputKey
+        case mode, intervalMinutes, dailyHour, dailyMinute, watchPath, inputKey, inputValues
     }
 
     init(from decoder: Decoder) throws {
@@ -139,7 +143,8 @@ struct WorkflowTrigger: Codable, Equatable {
         dailyHour = try c.decodeIfPresent(Int.self, forKey: .dailyHour) ?? 9
         dailyMinute = try c.decodeIfPresent(Int.self, forKey: .dailyMinute) ?? 0
         watchPath = try c.decodeIfPresent(String.self, forKey: .watchPath) ?? ""
-        inputKey = try c.decodeIfPresent(String.self, forKey: .inputKey) ?? "input"
+        inputKey = try c.decodeIfPresent(String.self, forKey: .inputKey) ?? ""
+        inputValues = try c.decodeIfPresent([String: String].self, forKey: .inputValues) ?? [:]
     }
 }
 

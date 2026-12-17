@@ -447,42 +447,105 @@ struct WorkflowGraphDetail: View {
             Picker("", selection: triggerBinding.mode) {
                 ForEach(WorkflowTriggerMode.allCases) { Text($0.displayName).tag($0) }
             }.labelsHidden()
+
             switch triggerBinding.wrappedValue.mode {
             case .off:
                 EmptyView()
             case .interval:
-                Stepper(String(format: L("每隔 %d 分钟"), triggerBinding.wrappedValue.intervalMinutes),
-                        value: triggerBinding.intervalMinutes, in: 1...1440)
+                HStack(alignment: .center, spacing: 8) {
+                    TextField("", value: triggerBinding.intervalMinutes, formatter: NumberFormatter())
+                        .textFieldStyle(.roundedBorder).frame(width: 64)
+                        .onChange(of: triggerBinding.wrappedValue.intervalMinutes) { v in
+                            if v < 1 { triggerBinding.wrappedValue.intervalMinutes = 1 }
+                            if v > 1440 { triggerBinding.wrappedValue.intervalMinutes = 1440 }
+                        }
+                    Text(L("分钟")).font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                    Text(humanMinutes(triggerBinding.wrappedValue.intervalMinutes))
+                        .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                }
             case .daily:
-                HStack(spacing: 6) {
-                    Text(L("每天")).font(AppTheme.Typography.small)
-                    Stepper("\(String(format: "%02d", triggerBinding.wrappedValue.dailyHour)):\(String(format: "%02d", triggerBinding.wrappedValue.dailyMinute))",
-                            onIncrement: { advanceDaily(30) }, onDecrement: { advanceDaily(-30) })
+                HStack(spacing: 10) {
+                    Picker("", selection: triggerBinding.dailyHour) {
+                        ForEach(0...23, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                    }.labelsHidden().frame(width: 76)
+                    Text(":").font(.headline)
+                    Picker("", selection: triggerBinding.dailyMinute) {
+                        ForEach(0...59, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                    }.labelsHidden().frame(width: 76)
                 }
             case .watch:
                 HStack(spacing: 6) {
                     TextField(L("监视目录"), text: triggerBinding.watchPath).textFieldStyle(.roundedBorder)
                     Button(L("选择…")) { pickWatch() }
                 }
-                Text(L("触发时把「最新文件路径」写入下方输入")).font(AppTheme.Typography.small)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-            }
-            if triggerBinding.wrappedValue.mode != .off {
                 HStack(spacing: 6) {
-                    Text(L("触发值写入输入")).font(AppTheme.Typography.small)
-                    TextField("input", text: triggerBinding.inputKey).textFieldStyle(.roundedBorder).frame(width: 140)
+                    Text(L("把最新文件路径写入")).font(AppTheme.Typography.small)
+                    Picker("", selection: triggerBinding.inputKey) {
+                        Text(L("关闭")).tag("")
+                        ForEach(graph?.inputs ?? []) { i in
+                            Text(i.label.isEmpty ? i.key : "\(i.label)（\(i.key)）").tag(i.key)
+                        }
+                    }.labelsHidden().frame(maxWidth: 220)
                 }
+            }
+
+            if triggerBinding.wrappedValue.mode != .off, !(graph?.inputs ?? []).isEmpty {
+                Text(L("本次触发的输入")).font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText).padding(.top, 4)
+                ForEach(graph?.inputs ?? []) { input in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(input.label.isEmpty ? input.key : input.label)
+                            .font(AppTheme.Typography.small).foregroundStyle(AppTheme.Colors.secondaryText)
+                        triggerInputField(input)
+                    }
+                }
+            }
+
+            if triggerBinding.wrappedValue.mode != .off {
+                Text(L("多个任务的执行时间建议区分开；不要在同一时间并发多个任务，可能会带来性能问题。"))
+                    .font(.system(size: 11)).foregroundStyle(AppTheme.Colors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             }
         }
     }
 
-    private func advanceDaily(_ minutes: Int) {
-        let t = triggerBinding.wrappedValue
-        let total = t.dailyHour * 60 + t.dailyMinute + minutes
-        let wrapped = ((total % 1440) + 1440) % 1440
-        var nt = t
-        nt.dailyHour = wrapped / 60; nt.dailyMinute = wrapped % 60
-        triggerBinding.wrappedValue = nt
+    @ViewBuilder
+    private func triggerInputField(_ input: WorkflowInput) -> some View {
+        let b = inputValueBinding(input.key)
+        switch input.type {
+        case .longText:
+            TextEditor(text: b).font(AppTheme.Typography.body).frame(height: 64)
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppTheme.Colors.separator))
+        case .filePath, .dirPath:
+            HStack(spacing: 6) {
+                TextField("", text: b).textFieldStyle(.roundedBorder)
+                Button(L("选择…")) { pickInto(b, dir: input.type == .dirPath) }
+            }
+        case .select:
+            Picker("", selection: b) { ForEach(input.options, id: \.self) { Text($0).tag($0) } }.labelsHidden()
+        case .text:
+            TextField("", text: b).textFieldStyle(.roundedBorder)
+        }
+    }
+
+    private func inputValueBinding(_ key: String) -> Binding<String> {
+        Binding(
+            get: { triggerBinding.wrappedValue.inputValues[key] ?? "" },
+            set: { v in var t = triggerBinding.wrappedValue; t.inputValues[key] = v; triggerBinding.wrappedValue = t }
+        )
+    }
+
+    private func humanMinutes(_ m: Int) -> String {
+        if m < 60 { return String(format: L("%d 分钟"), m) }
+        let h = m / 60, mm = m % 60
+        return mm == 0 ? String(format: L("%d 小时"), h) : String(format: L("%d 小时 %d 分钟"), h, mm)
+    }
+
+    private func pickInto(_ binding: Binding<String>, dir: Bool) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = dir
+        panel.canChooseFiles = !dir
+        if panel.runModal() == .OK, let url = panel.url { binding.wrappedValue = url.path }
     }
 
     private func pickWatch() {

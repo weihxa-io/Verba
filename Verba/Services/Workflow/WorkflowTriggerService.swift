@@ -113,6 +113,11 @@ final class WorkflowTriggerService: ObservableObject {
 
         var inputs: [String: String] = [:]
         for input in g.inputs { inputs[input.key] = input.defaultValue }
+        // 触发器预填值覆盖默认
+        if let values = g.trigger?.inputValues {
+            for (k, v) in values where !k.isEmpty { inputs[k] = v }
+        }
+        // 目录变化：把最新文件路径写入指定输入
         if let value = triggerValue, let key = g.trigger?.inputKey, !key.isEmpty { inputs[key] = value }
         if inputs["input"] == nil { inputs["input"] = g.inputs.first.flatMap { inputs[$0.key] } ?? "" }
 
