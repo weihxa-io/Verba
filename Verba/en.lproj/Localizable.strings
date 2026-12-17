@@ -1375,3 +1375,4 @@
 "把最新文件路径写入" = "Write newest file path to";
 "本次触发的输入" = "Inputs for this trigger";
 "多个任务的执行时间建议区分开；不要在同一时间并发多个任务，可能会带来性能问题。" = "Stagger scheduled tasks; avoid running several tasks at the same time — it may hurt performance.";
+"仅可写入「文件/目录路径」类型的输入，不会覆盖其它输入" = "Can only write to file/folder-path inputs; other inputs are never overwritten";

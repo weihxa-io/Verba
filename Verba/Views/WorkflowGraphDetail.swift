@@ -478,14 +478,18 @@ struct WorkflowGraphDetail: View {
                     TextField(L("监视目录"), text: triggerBinding.watchPath).textFieldStyle(.roundedBorder)
                     Button(L("选择…")) { pickWatch() }
                 }
-                HStack(spacing: 6) {
-                    Text(L("把最新文件路径写入")).font(AppTheme.Typography.small)
-                    Picker("", selection: triggerBinding.inputKey) {
-                        Text(L("关闭")).tag("")
-                        ForEach(graph?.inputs ?? []) { i in
-                            Text(i.label.isEmpty ? i.key : "\(i.label)（\(i.key)）").tag(i.key)
-                        }
-                    }.labelsHidden().frame(maxWidth: 220)
+                if !pathInputs.isEmpty {
+                    HStack(spacing: 6) {
+                        Text(L("把最新文件路径写入")).font(AppTheme.Typography.small)
+                        Picker("", selection: triggerBinding.inputKey) {
+                            Text(L("关闭")).tag("")
+                            ForEach(pathInputs) { i in
+                                Text(i.label.isEmpty ? i.key : "\(i.label)（\(i.key)）").tag(i.key)
+                            }
+                        }.labelsHidden().frame(maxWidth: 220)
+                    }
+                    Text(L("仅可写入「文件/目录路径」类型的输入，不会覆盖其它输入"))
+                        .font(.system(size: 11)).foregroundStyle(AppTheme.Colors.secondaryText)
                 }
             }
 
@@ -507,6 +511,10 @@ struct WorkflowGraphDetail: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             }
         }
+    }
+
+    private var pathInputs: [WorkflowInput] {
+        (graph?.inputs ?? []).filter { $0.type == .filePath || $0.type == .dirPath }
     }
 
     @ViewBuilder
