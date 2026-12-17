@@ -122,8 +122,8 @@ struct WorkflowGraphDetail: View {
             Button { prepareRun() } label: { Label(L("运行"), systemImage: "play.fill") }
                 .buttonStyle(.borderedProminent)
             Button { if let id = graphID { openWindow(id: "workflow-history", value: id) } } label: {
-                Label(L("运行历史"), systemImage: "clock.arrow.circlepath")
-            }.buttonStyle(.borderless)
+                Image(systemName: "clock.arrow.circlepath")
+            }.buttonStyle(.borderless).help(L("运行历史"))
             Button { openWindow(id: "workflow-help") } label: { Image(systemName: "questionmark.circle") }
                 .buttonStyle(.borderless).help(L("填写帮助"))
             Button { showSettings = true } label: { Image(systemName: "gearshape") }
