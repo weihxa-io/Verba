@@ -64,4 +64,5 @@ export type HostMessage =
   | { type: "node.update"; payload: { nodeId: string; title?: string; type?: NodeType } }
   | { type: "node.add"; payload: { id: string; type: NodeType; title: string; position: XY } }
   | { type: "node.badge"; payload: { nodeId: string; level: string; message: string } }
+  | { type: "set.readonly"; payload: { readonly: boolean } }
   | { type: "focus.node"; payload: { nodeId: string } };

@@ -195,6 +195,7 @@ struct WorkflowGraphDetail: View {
                              workspacePath: g.workspacePath, nodes: sub.nodes, edges: sub.edges, subgraphs: g.subgraphs)
     }
     private func pushScope() {
+        controller.setReadonly(false)
         controller.sendStrings(WorkflowCanvasController.strings())
         if let sg = scopedGraph() { controller.sendGraph(sg); pushBadges() }
     }

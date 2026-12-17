@@ -81,6 +81,11 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         sendObject("node.badge", ["nodeId": id, "level": level, "message": message])
     }
 
+    /// 显式设置只读（运行视图用；与 load.graph 解耦，确保历史运行也不可编辑）
+    func setReadonly(_ readonly: Bool) {
+        sendObject("set.readonly", ["readonly": readonly])
+    }
+
     func sendStrings(_ map: [String: String]) {
         send("load.strings", map)
     }

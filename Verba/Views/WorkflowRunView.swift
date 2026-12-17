@@ -47,7 +47,8 @@ struct WorkflowRunView: View {
         .background(AppTheme.Colors.messageBackground)
         .task(id: runID) { scopeStack = []; attach(); pushRunScope() }
         .onChange(of: controller.isReady) { ready in if ready { pushRunScope() } }
-        .onChange(of: active?.id) { _ in attach() }
+        .onChange(of: active?.id) { _ in attach(); pushRunScope() }
+        .onChange(of: record?.id) { _ in pushRunScope() }
         .onChange(of: appLanguage.resolvedCode) { _ in controller.sendStrings(WorkflowCanvasController.strings()) }
         .onDisappear { active?.runner.onNodeStatus = nil }
     }
@@ -132,6 +133,7 @@ struct WorkflowRunView: View {
     }
 
     private func pushRunScope() {
+        controller.setReadonly(true)
         controller.sendStrings(WorkflowCanvasController.strings())
         guard controller.isReady else { return }
         if let sg = scopedGraph() { controller.sendGraph(sg, readonly: true) }

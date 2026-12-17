@@ -404,6 +404,9 @@ function Canvas() {
         case "load.strings":
           setLabels((msg.payload as Record<string, string>) ?? {});
           break;
+        case "set.readonly":
+          setReadonly(!!(msg.payload as { readonly?: boolean })?.readonly);
+          break;
         case "focus.node": {
           const { nodeId } = msg.payload;
           const nd = rf.getNode(nodeId);
