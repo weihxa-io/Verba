@@ -1419,3 +1419,5 @@
 "清空" = "Clear";
 
 "清空全部运行历史？" = "Clear all run history?";
+"稳定后触发：等待" = "Fire after stable: wait";
+"秒（0 = 立即；避免读到写一半的文件）" = "s (0 = immediately; avoids reading a half-written file)";

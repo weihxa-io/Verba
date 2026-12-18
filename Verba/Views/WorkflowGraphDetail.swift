@@ -493,6 +493,17 @@ struct WorkflowGraphDetail: View {
                     Text(L("仅可写入「文件/目录路径」类型的输入，不会覆盖其它输入"))
                         .font(.system(size: 11)).foregroundStyle(AppTheme.Colors.secondaryText)
                 }
+                HStack(spacing: 6) {
+                    Text(L("稳定后触发：等待")).font(AppTheme.Typography.small)
+                    TextField("", value: triggerBinding.stableWaitSeconds, formatter: NumberFormatter())
+                        .textFieldStyle(.roundedBorder).frame(width: 48)
+                        .onChange(of: triggerBinding.wrappedValue.stableWaitSeconds) { v in
+                            if v < 0 { triggerBinding.wrappedValue.stableWaitSeconds = 0 }
+                            if v > 10 { triggerBinding.wrappedValue.stableWaitSeconds = 10 }
+                        }
+                    Text(L("秒（0 = 立即；避免读到写一半的文件）")).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
             }
 
             if triggerBinding.wrappedValue.mode != .off, !(graph?.inputs ?? []).isEmpty {

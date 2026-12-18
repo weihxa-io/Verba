@@ -7,6 +7,7 @@ struct WorkflowHistoryWindow: View {
     @ObservedObject private var runStore = WorkflowRunStore.shared
     @State private var selectedID: UUID?
     @State private var confirmClear = false
+    @State private var pendingDeleteRecord: UUID?
 
     private var records: [WorkflowRunRecord] { runStore.records(forGraph: graphID) }
 
@@ -17,6 +18,16 @@ struct WorkflowHistoryWindow: View {
             detail
         }
         .frame(minWidth: 720, minHeight: 480)
+        .confirmationDialog(L("删除这条运行记录？"), isPresented: deleteRecordBinding, titleVisibility: .visible) {
+            Button(L("删除"), role: .destructive) {
+                if let id = pendingDeleteRecord {
+                    runStore.delete(id)
+                    if selectedID == id { selectedID = nil }
+                }
+                pendingDeleteRecord = nil
+            }
+            Button(L("取消"), role: .cancel) { pendingDeleteRecord = nil }
+        }
         .confirmationDialog(L("清空该工作流的全部运行历史？"), isPresented: $confirmClear, titleVisibility: .visible) {
             Button(L("清空"), role: .destructive) {
                 for r in records { runStore.delete(r.id) }
@@ -24,6 +35,10 @@ struct WorkflowHistoryWindow: View {
             }
             Button(L("取消"), role: .cancel) {}
         }
+    }
+
+    private var deleteRecordBinding: Binding<Bool> {
+        Binding(get: { pendingDeleteRecord != nil }, set: { if !$0 { pendingDeleteRecord = nil } })
     }
 
     private var list: some View {
@@ -53,6 +68,7 @@ struct WorkflowHistoryWindow: View {
                             }
                         }
                         .tag(rec.id)
+                        .contextMenu { Button(L("删除"), role: .destructive) { pendingDeleteRecord = rec.id } }
                     }
                 }
             }

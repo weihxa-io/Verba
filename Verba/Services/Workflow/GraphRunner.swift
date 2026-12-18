@@ -16,6 +16,8 @@ final class GraphRunner: ObservableObject {
     @Published var errorMessage: String?
 
     let runID = UUID()
+    /// 产物归集的运行 id（默认 = runID；子流程体沿用父运行的 id，使产物并入父运行）
+    var artifactRunID: UUID?
     /// 每次节点状态切换的即时回调（画布着色用；比读取字典 diff 更可靠）
     var onNodeStatus: ((String, GraphRunStatus) -> Void)?
     private var task: Task<Void, Never>?
@@ -237,6 +239,7 @@ final class GraphRunner: ObservableObject {
                                                   modelConfigID: graph.modelConfigID, workspacePath: graph.workspacePath,
                                                   nodes: sub.nodes, edges: sub.edges, subgraphs: graph.subgraphs)
                     let runner = GraphRunner()
+                    runner.artifactRunID = self.artifactRunID ?? self.runID
                     runner.onNodeStatus = { [weak self] id, st in self?.forwardSubStatus(id, st) }
                     try await runner.execute(bodyGraph, inputs: inputs, onStatus: { _, _ in }, seedVars: v)
                     outs.append(runner.finalOutput)
@@ -329,7 +332,7 @@ final class GraphRunner: ObservableObject {
     }
 
     private func toolContext() -> ToolContext {
-        ToolContext(workspaceRoot: nil, runID: runID,
+        ToolContext(workspaceRoot: nil, runID: artifactRunID ?? runID,
                     allowWrite: WorkspaceStore.shared.allowWrite, allowShell: WorkspaceStore.shared.allowShell)
     }
 

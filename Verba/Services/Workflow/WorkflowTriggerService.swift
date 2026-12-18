@@ -136,11 +136,13 @@ final class WorkflowTriggerService: ObservableObject {
 
     /// 等待文件写入稳定（大小与 mtime 不再变化）再触发，避免读到“写一半”
     private func waitStable(_ g: WorkflowGraph, _ path: String, attempt: Int) {
+        let seconds = max(0, g.trigger?.stableWaitSeconds ?? 1)
+        if seconds == 0 { fire(g, triggerValue: path); return }
         let a = Self.stat(path)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double(seconds)) { [weak self] in
             guard let self else { return }
             let b = Self.stat(path)
-            if a == b || attempt >= 4 {
+            if a == b || attempt >= 5 {
                 self.fire(g, triggerValue: path)
             } else {
                 self.waitStable(g, path, attempt: attempt + 1)
