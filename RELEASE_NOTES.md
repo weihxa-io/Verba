@@ -1,25 +1,16 @@
-# Verba v0.6.0
+# Verba v0.6.1
 
-A native macOS LLM chat client that works with any OpenAI-compatible API. This release is a **graphical, node-canvas rework of Workflows** — build, run, and inspect pipelines as a visual graph — plus richer built-in templates, smarter folder triggers, and a large batch of editor/UX and localization fixes.
+A native macOS LLM chat client that works with any OpenAI-compatible API. A small follow-up to v0.6.0 (the graphical, node-canvas Workflows release): trigger/iteration refinements, a history-management addition, and updated docs & screenshots.
 
-## Highlights
+## What's new
 
-- **Workflows become a node canvas** — replace the form editor with a **visual graph** (React Flow embedded in a WebView).
-  - **Node types**: Start / Model / Agent / Tool / Knowledge / Transform / Aggregate / If-Else / Approval / End.
-  - **Dependency-based parallelism** and **real conditionals** (Yes/No ports; the untaken branch is auto-skipped).
-  - **Iteration**: run a node once per list item, and even as an **iteration sub-flow** (a multi-step body inside the node) — drill in to edit/view.
-  - **Aggregate** merges upstream outputs; **Approval** pauses for confirmation; **Agent** nodes can use tools & skills (individually scoped).
-  - Right-hand **inspector** edits the selected node; **run status is painted on the nodes**.
-- **Edit and run are decoupled** — clicking Run launches an **independent run (graph snapshot)**; editing is unaffected. The sidebar **Runs list** pins active runs over history, and **the same workflow can run multiple times in parallel** (configurable cap, queued beyond) with **system notifications** on completion.
-- **Read-only two-pane run view** — graph on the left, run log on the right (steps / branch direction / output / artifacts), collapsible, with **follow-the-running-node** auto-centering and **live drill-in** to iteration sub-flows. Copy / Save-as (txt/md/pdf/docx/xlsx/csv/pptx) for the final output; **stop in place** (keeps no artifacts; history marked **Terminated**).
-- **Editor UX** — **drag/click a palette to add nodes**; delete edges by hovering "×" or Delete; **auto-layout**; node **validation badges**; **cross-container move** (drag onto an iterate node); **graph JSON import/export**; a **"?" help window**; tool nodes **auto-fill a JSON argument skeleton from the selected tool with a field table**; one-click variable insertion; a **condition builder (with and/or)**.
-- **Triggers, upgraded** — schedule a workflow by **interval / daily / folder change** and run it automatically while the app is open.
-  - **Folder change uses FSEvents**: **recursive**, detects **content edits**, picks the **actual changed file**, and fires **after it stabilizes**.
-  - You can **preset input values** for automatic runs (path injection is limited to path-type inputs and never overwrites others).
-- **Built-in templates** — all **hand-drawn graphs**: Writing Pipeline, Meeting→Actions, Knowledge Report, Organize Single File, Illustrated Plan, plus an **all-node-type sample** and an **iterate sub-flow sample**.
-- **Second column** — collapsible cards (Built-in / Mine / Run history) with **pinned headers**, a global search, and per-row delete / clear-all.
-- **Localization & polish** — many missing English strings fixed; built-in templates now switch language live; the window title follows the language; window/editor history entries, unread dots, and reveal-in-Finder refinement.
-- **Bilingual fixes**, robustness fixes (run id ↔ history id unified; no stale canvas when a run has no diagram; deleting the viewed item clears the detail pane).
+- **Triggers** — the folder-change **"fire after stable" wait is now configurable** (0–10 s; `0` = fire immediately). The wait avoids reading a half-written file. (Extension filtering is intentionally not added.)
+- **Iteration sub-flows** — files produced inside an iteration sub-flow now **collect into the parent run's artifacts** (and thus show on the run page and in run history), instead of being attributed to the internal sub-run.
+- **Run history window** — added **per-row delete** (right-click → Delete, with confirmation); "Clear all" remains.
+
+## Docs
+
+- Homepage and docs now include a **Workflows editor** screenshot and a **run view** (two-pane) screenshot; the preview gallery also shows the knowledge base, agents, and tools.
 
 ## Downloads
 
@@ -38,6 +29,6 @@ macOS 13.7 or later (Intel and Apple silicon).
 
 ---
 
-## Also included (from earlier releases)
+## Full feature set (from v0.6.0)
 
-WebKit-rendered conversation view with progressive Markdown; unified SQLite storage; knowledge base (RAG) with images, OCR, organize-to-KB, opt-in retrieval; workspace (read/write files, live run panel, Git); reasoning display; Skills; Agents (tool/skill scoping, delegation, handoff); MCP; Guardrails + human-in-the-loop; custom tools (HTTP/command, named secrets, response extraction); usage stats; persisted run traces; bilingual UI (中文 / English).
+Graphical **node-canvas Workflows** (parallel, conditionals, iteration & sub-flows, aggregate, approval, artifacts, stop-in-place, parallel runs + queue + notifications, read-only two-pane run view, follow-the-running-node, drill-in sub-flows, validation badges, palette add, edge delete, auto-layout, tool argument tables with auto JSON, variable insertion, condition builder, graph JSON import/export, help window); **FSEvents** folder triggers with input presets; hand-drawn built-in templates; WebKit conversation view; unified SQLite storage; knowledge base (RAG) with images/OCR; workspace; Skills; Agents; MCP; Guardrails + HITL; custom tools; usage stats; run traces; bilingual UI (中文 / English).
