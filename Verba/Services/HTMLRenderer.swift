@@ -55,9 +55,15 @@ enum HTMLRenderer {
         let renderLoader = Loader()
         try await renderLoader.load(render, html: html)
         await preloadImages(render)
-        _ = try? await render.evaluateJavaScript("window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
+        await evalVoid(render, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
         try? await Task.sleep(nanoseconds: 500_000_000)
         return render
+    }
+
+    /// 执行“无返回值”脚本：包成返回 `true` 的 IIFE。
+    /// 注意：`await webView.evaluateJavaScript(_:)` 的 async 变体返回 **非可选 `Any`**，脚本若返回 `undefined` 会内部 `result!` 崩溃。
+    private static func evalVoid(_ webView: WKWebView, _ js: String) async {
+        _ = try? await webView.evaluateJavaScript("(function(){ \(js) return true; })()")
     }
 
     /// 预解码图片（`<img>` 与 CSS `background-image` 的 data URI）；不 await 页面 Promise（离屏可能不触发）
