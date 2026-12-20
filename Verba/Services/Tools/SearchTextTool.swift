@@ -109,7 +109,7 @@ struct SearchTextTool: BuiltinTool {
         if result.hits.isEmpty {
             return String(format: L("在工作区中未找到匹配「%@」的内容（已扫描 %d 个文件）。"), query, result.files)
         }
-        let header = String(format: L("在 %@ 中找到 %d 处匹配%@："),
+        let header = String(format: L("在 %1$@ 中找到 %2$d 处匹配%3$@："),
                             WorkspacePath.relative(start, root: root),
                             result.hits.count,
                             result.truncated ? L("（结果过多，已截断）") : "")

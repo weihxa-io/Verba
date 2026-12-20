@@ -861,7 +861,7 @@
 "搜索文本需要在已选择工作区的会话中进行。" = "Text search requires a conversation with a workspace selected.";
 "搜索失败：query 为空" = "Search failed: query is empty";
 "在工作区中未找到匹配「%@」的内容（已扫描 %d 个文件）。" = "No matches for \"%@\" in the workspace (scanned %d files).";
-"在 %@ 中找到 %d 处匹配%@：" = "Found %d matches in %@%@:";
+"在 %1$@ 中找到 %2$d 处匹配%3$@：" = "Found %2$d matches in %1$@%3$@:";
 "（结果过多，已截断）" = " (too many results, truncated)";
 
 "读取失败：未选择工作区时请提供绝对路径。" = "Read failed: provide an absolute path when no workspace is selected.";
