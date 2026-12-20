@@ -1,16 +1,37 @@
-# Verba v0.6.1
+# Verba v0.7.0
 
-A native macOS LLM chat client that works with any OpenAI-compatible API. A small follow-up to v0.6.0 (the graphical, node-canvas Workflows release): trigger/iteration refinements, a history-management addition, and updated docs & screenshots.
+A native macOS LLM chat client that works with any OpenAI-compatible API. This release adds **image generation**, a **model-driven document renderer**, and a **Plan / Work mode** for workspace chats, plus workflow run-view fixes.
 
-## What's new
+## Highlights
 
-- **Triggers** — the folder-change **"fire after stable" wait is now configurable** (0–10 s; `0` = fire immediately). The wait avoids reading a half-written file. (Extension filtering is intentionally not added.)
-- **Iteration sub-flows** — files produced inside an iteration sub-flow now **collect into the parent run's artifacts** (and thus show on the run page and in run history), instead of being attributed to the internal sub-run.
-- **Run history window** — added **per-row delete** (right-click → Delete, with confirmation); "Clear all" remains.
+### Image generation (multimodal)
+- **Model config**: mark chat models as **multimodal**; add image models with a configurable default size; set a global **default image model**.
+- **Built-in tool `generate_image`**: the chat model refines the prompt and generates images on demand (exposed only when a default image model is set). Supports `count` (1–8), `prompts[]`, `aspect` (`1:1 / 3:2 / 2:3 / 4:3 / 3:4 / 16:9 / 9:16`), `size`, and `save`.
+- **Concurrent generation**: multiple images per call run in parallel (configurable cap, default 3); multiple `generate_image` calls in one turn also run concurrently.
+- **Inline & viewer**: images show as a grid in the chat; click to open a **separate viewer window** (carousel / zoom). **Save** via the viewer button, right-click, or `save=true`.
+- **Context**: images are sent to the model only as a `[图片]` placeholder (never re-uploaded); a plain-text filename list lets the model reuse them without regenerating.
+- The old separate "image conversation" type was removed — everything happens in the normal chat.
 
-## Docs
+### Document renderer `compose_document`
+- The **model writes the HTML**; the tool inlines referenced images as base64 and outputs a **self-contained HTML / PDF / PNG / JPG** (format chosen by `filename` extension).
+- **PDF is rendered via WebKit** and paginated at **A4** using content-aware page breaks (images/text are not cut); a single-page fast path keeps posters intact.
+- No built-in templates — layout is entirely model-driven.
 
-- Homepage and docs now include a **Workflows editor** screenshot and a **run view** (two-pane) screenshot; the preview gallery also shows the knowledge base, agents, and tools.
+### Workspace: Plan / Work mode
+- For chats with a **workspace bound**, a **Plan / Work** selector appears.
+- **Plan**: research only — no file writes, no outputs, no state-changing operations (read-only inspection/filter commands allowed); the model ends by telling you to switch to Work mode.
+- **Work**: executes normally, still stopping for confirmations.
+- Toggle with **⌘⇧P** (customizable in Settings → Workspace).
+
+### Workflows
+- Built-in **"Picture Book / Batch Illustrations"** template now produces **illustrated output** (per-page text + illustrations + model-written HTML).
+- Run view: clicking Run **auto-opens the run view**, with **live node coloring** and **follow-the-running-node** centering.
+- Fixed the run-history row **stuck showing "loading"** after a run finished (row identity).
+- Tool settings (max tool-call rounds, concurrency cap, per-tool toggles) are now editable and refresh immediately.
+
+### Other
+- i18n fix: `search_text` result header uses positional format specifiers (fixes a crash with English ordering).
+- Docs, README and homepage screenshots updated.
 
 ## Downloads
 
@@ -26,9 +47,3 @@ xattr -dr com.apple.quarantine /Applications/知言.app
 ## Requirements
 
 macOS 13.7 or later (Intel and Apple silicon).
-
----
-
-## Full feature set (from v0.6.0)
-
-Graphical **node-canvas Workflows** (parallel, conditionals, iteration & sub-flows, aggregate, approval, artifacts, stop-in-place, parallel runs + queue + notifications, read-only two-pane run view, follow-the-running-node, drill-in sub-flows, validation badges, palette add, edge delete, auto-layout, tool argument tables with auto JSON, variable insertion, condition builder, graph JSON import/export, help window); **FSEvents** folder triggers with input presets; hand-drawn built-in templates; WebKit conversation view; unified SQLite storage; knowledge base (RAG) with images/OCR; workspace; Skills; Agents; MCP; Guardrails + HITL; custom tools; usage stats; run traces; bilingual UI (中文 / English).

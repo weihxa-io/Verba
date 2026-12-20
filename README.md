@@ -63,6 +63,7 @@ Works with any OpenAI-compatible API, with multi-provider, web search, built-in 
   <a href="docs/assets/screenshot-chat.png"><img src="docs/assets/screenshot-chat.png" width="260" alt="对话" /></a>
   <a href="docs/assets/screenshot-workflow.png"><img src="docs/assets/screenshot-workflow.png" width="260" alt="工作流" /></a>
   <a href="docs/assets/screenshot-workflow-run.png"><img src="docs/assets/screenshot-workflow-run.png" width="260" alt="运行视图" /></a>
+  <a href="docs/assets/screenshot-image.png"><img src="docs/assets/screenshot-image.png" width="260" alt="图文生成" /></a>
   <a href="docs/assets/screenshot-search.png"><img src="docs/assets/screenshot-search.png" width="260" alt="联网搜索" /></a>
   <a href="docs/assets/screenshot-settings.png"><img src="docs/assets/screenshot-settings.png" width="260" alt="设置" /></a>
 </p>
@@ -178,6 +179,7 @@ Verba is a native macOS chat client written in SwiftUI. It is vendor-neutral: an
   <a href="docs/assets/screenshot-chat.png"><img src="docs/assets/screenshot-chat.png" width="260" alt="Chat" /></a>
   <a href="docs/assets/screenshot-workflow.png"><img src="docs/assets/screenshot-workflow.png" width="260" alt="Workflows" /></a>
   <a href="docs/assets/screenshot-workflow-run.png"><img src="docs/assets/screenshot-workflow-run.png" width="260" alt="Run view" /></a>
+  <a href="docs/assets/screenshot-image.png"><img src="docs/assets/screenshot-image.png" width="260" alt="Image generation" /></a>
   <a href="docs/assets/screenshot-search.png"><img src="docs/assets/screenshot-search.png" width="260" alt="Web search" /></a>
   <a href="docs/assets/screenshot-settings.png"><img src="docs/assets/screenshot-settings.png" width="260" alt="Settings" /></a>
 </p>
