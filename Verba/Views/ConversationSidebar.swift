@@ -75,7 +75,7 @@ struct ConversationSidebar: View {
             Text(L("会话")).font(.headline)
             Spacer(minLength: 0)
             Button {
-                listVM.newConversation(kind: .chat)
+                listVM.newConversation()
             } label: {
                 Image(systemName: "square.and.pencil")
             }

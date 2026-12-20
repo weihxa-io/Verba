@@ -476,6 +476,16 @@ struct SettingsView: View {
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
 
+            Picker(L("默认图片模型"), selection: imageModelSelection) {
+                Text(L("无（不启用图片生成）")).tag(UUID?.none)
+                ForEach(models.models(for: .image)) { model in
+                    Text(model.displayName).tag(UUID?.some(model.id))
+                }
+            }
+            Text(L("对话中由模型按需调用图片生成工具时使用的模型。未选择则不启用图片生成。"))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+
             Button {
                 showingAddModel = true
             } label: {
@@ -488,6 +498,13 @@ struct SettingsView: View {
         Binding(
             get: { models.summaryModelID },
             set: { models.setSummaryModel($0) }
+        )
+    }
+
+    private var imageModelSelection: Binding<UUID?> {
+        Binding(
+            get: { models.imageModelID },
+            set: { models.setImageModel($0) }
         )
     }
 
@@ -663,6 +680,8 @@ private struct ModelEditorSheet: View {
     @State private var modelID: String = ""
     @State private var kind: ModelKind = .chat
     @State private var supportsTools: Bool = true
+    @State private var supportsVision: Bool = false
+    @State private var imageSize: String = "1024x1024"
 
     // 每模型生成参数（仅对话模型显示）
     @State private var systemPrompt: String = ""
@@ -676,6 +695,8 @@ private struct ModelEditorSheet: View {
             && !modelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && providerID != nil
     }
+
+    private static let imageSizes = ["1024x1024", "1792x1024", "1024x1792", "512x512"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.messageGap) {
@@ -706,6 +727,7 @@ private struct ModelEditorSheet: View {
                     Toggle(L("支持工具调用"), isOn: $supportsTools)
 
                     if kind == .chat {
+                        Toggle(L("支持图片输入（多模态）"), isOn: $supportsVision)
                         Section(L("生成参数")) {
                             TextField("Temperature", text: $temperatureText, prompt: Text(L("留空使用服务端默认")))
                                 .textFieldStyle(.roundedBorder)
@@ -725,6 +747,13 @@ private struct ModelEditorSheet: View {
                                         RoundedRectangle(cornerRadius: 6)
                                             .stroke(Color.secondary.opacity(0.3))
                                     )
+                            }
+                        }
+                    }
+                    if kind == .image {
+                        Picker(L("默认尺寸"), selection: $imageSize) {
+                            ForEach(Self.imageSizes, id: \.self) { s in
+                                Text(s).tag(s)
                             }
                         }
                     }
@@ -759,6 +788,8 @@ private struct ModelEditorSheet: View {
         model.modelID = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
         model.kind = kind
         model.supportsTools = supportsTools
+        model.supportsVision = supportsVision
+        model.imageSize = kind == .image ? imageSize : nil
         model.systemPrompt = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         model.temperature = trimmed(temperatureText).flatMap(Double.init)
         model.topP = trimmed(topPText).flatMap(Double.init)
@@ -776,6 +807,8 @@ private struct ModelEditorSheet: View {
             modelID = existing.modelID
             kind = existing.kind
             supportsTools = existing.supportsTools
+            supportsVision = existing.supportsVision
+            imageSize = existing.imageSize ?? "1024x1024"
             systemPrompt = existing.systemPrompt
             temperatureText = existing.temperature.map { String($0) } ?? ""
             topPText = existing.topP.map { String($0) } ?? ""

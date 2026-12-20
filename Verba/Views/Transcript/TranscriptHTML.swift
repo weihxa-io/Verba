@@ -109,13 +109,45 @@ enum TranscriptHTML {
     private static func toolArticle(_ message: Message) -> String {
         let title = ToolPresentation.displayName(message.name)
         let detail = message.toolDetail ?? message.content
+
+        // 图片生成：解析出所有图片，渲染成网格（与知识库命中图一致的展示 + 点击轮播）
+        let refs = imageRefs(in: detail)
+        if message.name == "generate_image", !refs.isEmpty {
+            var grid = "<div class=\"kb\"><div class=\"kb-grid\">"
+            for ref in refs {
+                grid += "<img class=\"kb-img\" src=\"\(src(for: ref))\" data-ref=\"\(MarkdownHTML.attr(ref))\" alt=\"\">"
+            }
+            grid += "</div></div>"
+            let summary = refs.count > 1 ? String(format: L("已生成 %d 张图片"), refs.count) : L("已生成 1 张图片")
+            let card = """
+            <details class="toolcard" open><summary>\(MarkdownHTML.escape(title))<span class="spacer"></span>\(MarkdownHTML.escape(summary))</summary>\
+            \(grid)</details>
+            """
+            return "<article class=\"msg tool\" data-id=\"\(message.id.uuidString)\">\(card)</article>"
+        }
+
         let summary = summaryLine(detail)
-        let detailHTML = diffLike(detail) ? colorized(detail) : MarkdownHTML.escape(detail)
+        let bodyHTML = "<pre class=\"tool-detail\">\(diffLike(detail) ? colorized(detail) : MarkdownHTML.escape(detail))</pre>"
         let card = """
         <details class="toolcard"><summary>\(MarkdownHTML.escape(title))<span class="spacer"></span>\(MarkdownHTML.escape(summary))</summary>\
-        <pre class="tool-detail">\(detailHTML)</pre></details>
+        \(bodyHTML)</details>
         """
         return "<article class=\"msg tool\" data-id=\"\(message.id.uuidString)\">\(card)</article>"
+    }
+
+    /// 从 markdown 内容中解析出所有图片引用（本地绝对路径或 http 地址）
+    private static func imageRefs(in content: String) -> [String] {
+        guard content.contains("!["),
+              let re = try? NSRegularExpression(pattern: "!\\[[^\\]]*\\]\\(([^)]+)\\)") else { return [] }
+        let ns = content as NSString
+        return re.matches(in: content, range: NSRange(location: 0, length: ns.length)).map { m in
+            var raw = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+            if raw.hasPrefix("verba-file://") {
+                raw = String(raw.dropFirst("verba-file://".count))
+                raw = raw.removingPercentEncoding ?? raw
+            }
+            return raw
+        }
     }
 
     // MARK: - 思考过程

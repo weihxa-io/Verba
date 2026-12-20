@@ -50,8 +50,10 @@ final class GraphStore: ObservableObject {
     static var builtin: [WorkflowGraph] {
         let code = AppLanguage.shared.resolvedCode
         if let c = builtinCache, c.code == code { return c.list }
+        // 防御：按 id 去重，避免误用重复 id 导致列表身份冲突（空白/点不到）
+        var seen = Set<String>()
         let v = [writingPipelineGraph, meetingActionsGraph, knowledgeReportGraph, singleFileOrganizeGraph,
-                 sampleGraph, sampleIterateGraph]
+                 pictureBookGraph, sampleGraph, sampleIterateGraph].filter { seen.insert($0.id).inserted }
         builtinCache = (code, v)
         return v
     }
@@ -59,7 +61,7 @@ final class GraphStore: ObservableObject {
     /// 内置图 id 集合（非隔离，供 isBuiltinGraph 使用，避免反复重建）
     nonisolated static let builtinIDs: Set<String> = [
         writingPipelineGraph.id, meetingActionsGraph.id, knowledgeReportGraph.id, singleFileOrganizeGraph.id,
-        sampleGraph.id, sampleIterateGraph.id
+        pictureBookGraph.id, sampleGraph.id, sampleIterateGraph.id
     ]
 
     // MARK: 手绘内置模板
@@ -255,6 +257,90 @@ final class GraphStore: ObservableObject {
             name: L("综合示例 · 竞品调研报告"),
             description: L("联网+知识库并行检索 → 汇总 → 智能体逐项调研 → 条件分支（有无资料）→ 人工确认 → 起草 → 拼装 → 保存文件（演示全部节点类型）"),
             inputs: inputs, nodes: nodes, edges: edges)
+    }
+
+    /// 绘本/批量配图：故事 → 分页文字 → 画面提示词 → 迭代生成插图 → 写 HTML（图文并茂）→ 保存
+    nonisolated static var pictureBookGraph: WorkflowGraph {
+        func p(_ x: Double, _ y: Double) -> GraphPoint { GraphPoint(x: x, y: y) }
+        return WorkflowGraph(
+            id: "B0A1C000-0000-4000-8000-000000000097",
+            name: L("绘本 / 批量配图"),
+            description: L("故事 → 分页文字 → 每页画面提示词 → 逐页生成插图 → 写 HTML（图 + 文字）→ 保存文件（需在设置中配置默认图片模型）"),
+            inputs: [WorkflowInput(key: "story", label: L("故事 / 主题"), type: .longText, required: true)],
+            nodes: [
+                GraphNode(id: "start", type: .start, title: L("开始"), position: p(0, 0)),
+                GraphNode(id: "pages", type: .llm, title: L("拆分每页文字"), position: p(0, 170), outputVar: "story_pages",
+                          config: StepConfig(prompt: toolText("""
+                          请把下面的故事改写成一本儿童绘本，为**每一页**写一段简短文字（每页 1-2 句、口语化、适合小朋友）。
+                          页与页之间用单独一行 `===` 分隔。不要输出标题、编号或其它内容。
+                          
+                          故事：
+                          {{input.story}}
+                          """, """
+                          Rewrite the story below as a children's picture book, one short passage **per page**
+                          (1-2 sentences, plain and kid-friendly). Separate pages with a line containing only `===`.
+                          Output nothing else (no title, no numbering).
+
+                          Story:
+                          {{input.story}}
+                          """))),
+                GraphNode(id: "scenes", type: .llm, title: L("每页画面提示词"), position: p(0, 340), outputVar: "scenes",
+                          config: StepConfig(prompt: toolText("""
+                          下面是一本绘本**每一页的文字**（用 `===` 分隔）。请为每一页输出一条「画面提示词」：
+                          中文、具体，包含主体/风格/构图/色彩/氛围；**顺序与页数完全一致，每行一条，不要编号、不要其它内容**。
+                          
+                          每页文字：
+                          {{story_pages}}
+                          """, """
+                          Below is the **per-page text** of a picture book (separated by `===`). For each page output one
+                          "scene description": specific, including subject/style/composition/colors/mood; **same order and
+                          count, one per line, no numbering, nothing else**.
+
+                          Per-page text:
+                          {{story_pages}}
+                          """))),
+                GraphNode(id: "gen", type: .tool, title: L("逐页生成插图"), position: p(0, 510), outputVar: "images",
+                          config: StepConfig(toolName: "generate_image",
+                                             toolArguments: "{\"prompt\": \"{{item}}\"}",
+                                             itemsExpression: "{{scenes}}", itemVar: "item",
+                                             parallelIteration: true),
+                          iterates: true),
+                GraphNode(id: "compose", type: .llm, title: L("编写绘本 HTML"), position: p(0, 680), outputVar: "html",
+                          config: StepConfig(prompt: toolText("""
+                          请用「每页文字 + 对应插图」编写一份**精装儿童绘本**的自包含 HTML：含**封面页**，之后**每页为一张大图配该页文字**（图文并茂、统一配色与字体、A4 版面、留白得当）。
+                          图片用 `<img src="{{img:文件名}}">` 引用（文件名见下方插图清单）；只输出完整 HTML，不要解释或代码围栏。
+                          
+                          【每页文字】
+                          {{story_pages}}
+                          
+                          【插图（含文件名清单）】
+                          {{images}}
+                          """, """
+                          Using the per-page text and the matching illustrations, write a **beautiful children's picture book** as
+                          self-contained HTML: a **cover page**, then **each page = a large illustration with that page's text**
+                          (well-composed, consistent palette/typography, A4 layout, good whitespace).
+                          Reference images as `<img src="{{img:filename}}">` (filenames in the illustration list below).
+                          Output the full HTML only — no explanation, no code fences.
+
+                          [Per-page text]
+                          {{story_pages}}
+
+                          [Illustrations (with filename list)]
+                          {{images}}
+                          """))),
+                GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 850),
+                          config: StepConfig(toolName: "compose_document",
+                                             toolArguments: "{\"html\": \"{{html}}\", \"filename\": \"绘本.html\"}")),
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 1020))
+            ],
+            edges: [
+                GraphEdge(id: "e1", source: "start", target: "pages"),
+                GraphEdge(id: "e2", source: "pages", target: "scenes"),
+                GraphEdge(id: "e3", source: "scenes", target: "gen"),
+                GraphEdge(id: "e4", source: "gen", target: "compose"),
+                GraphEdge(id: "e5", source: "compose", target: "save"),
+                GraphEdge(id: "e6", source: "save", target: "end")
+            ])
     }
 
     /// 手绘示例：演示「迭代子图（多步 body）」——对列表每项跑「模型→转换」两步。

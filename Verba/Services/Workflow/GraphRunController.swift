@@ -32,7 +32,7 @@ final class GraphRunController: ObservableObject {
     @Published private(set) var activeRuns: [ActiveRun] = []
 
     var maxConcurrent: Int {
-        get { (UserDefaults.standard.object(forKey: Self.maxKey) as? Int) ?? 3 }
+        get { max(1, (UserDefaults.standard.object(forKey: Self.maxKey) as? Int) ?? 3) }
         set { UserDefaults.standard.set(max(1, newValue), forKey: Self.maxKey) }
     }
     private static let maxKey = "workflow.maxConcurrent"

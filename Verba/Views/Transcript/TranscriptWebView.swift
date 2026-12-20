@@ -11,6 +11,7 @@ struct TranscriptWebView: NSViewRepresentable {
     var onReveal: (String) -> Void = { _ in }
     var onOpenURL: (String) -> Void = { _ in }
     var onOpenImage: ([String], Int) -> Void = { _, _ in }
+    var onSaveImage: (String) -> Void = { _ in }
     var onReady: () -> Void = {}
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -86,6 +87,8 @@ struct TranscriptWebView: NSViewRepresentable {
                     let index = (body["index"] as? Int) ?? 0
                     parent.onOpenImage(images, index)
                 }
+            case "saveImage":
+                if let ref = body["ref"] as? String, !ref.isEmpty { parent.onSaveImage(ref) }
             default:
                 break
             }

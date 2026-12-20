@@ -100,6 +100,12 @@ struct VerbaApp: App {
         }
         .defaultSize(width: 780, height: 620)
 
+        Window(L("图片查看"), id: "imageViewer") {
+            ImageViewerWindow()
+                .environment(\.locale, appLanguage.resolvedLocale)
+        }
+        .defaultSize(width: 720, height: 560)
+
         Window(L("关于 Verba"), id: "about") {
             AboutView()
                 .environment(\.locale, appLanguage.resolvedLocale)

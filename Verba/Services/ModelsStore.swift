@@ -9,14 +9,18 @@ final class ModelsStore: ObservableObject {
     @Published private(set) var models: [ModelConfig] = []
     /// 指定的摘要模型（用于压缩旧对话）；nil 表示跟随会话模型
     @Published private(set) var summaryModelID: UUID?
+    /// 默认图片生成模型；nil 表示未配置（不启用 generate_image 工具）
+    @Published private(set) var imageModelID: UUID?
 
     private let summaryModelKey = "settings.summaryModelID"
+    static let imageModelKey = "settings.imageModelID"
     private var saveTask: Task<Void, Never>?
 
     init() {
         loadProviders()
         loadModels()
         loadSummaryModel()
+        loadImageModel()
     }
 
     // MARK: - 查询
@@ -65,6 +69,30 @@ final class ModelsStore: ObservableObject {
         summaryModelID = id
     }
 
+    // MARK: - 默认图片模型
+
+    /// 设置默认图片生成模型；传 nil 表示未配置
+    func setImageModel(_ id: UUID?) {
+        imageModelID = id
+        if let id {
+            UserDefaults.standard.set(id.uuidString, forKey: Self.imageModelKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.imageModelKey)
+        }
+    }
+
+    /// 加载并校验图片模型：不存在或非图片类则清空
+    private func loadImageModel() {
+        guard let raw = UserDefaults.standard.string(forKey: Self.imageModelKey),
+              let id = UUID(uuidString: raw),
+              let model = model(for: id), model.kind == .image else {
+            imageModelID = nil
+            UserDefaults.standard.removeObject(forKey: Self.imageModelKey)
+            return
+        }
+        imageModelID = id
+    }
+
     // MARK: - 服务商
 
     @discardableResult
@@ -107,6 +135,9 @@ final class ModelsStore: ObservableObject {
         if let summaryID = summaryModelID, model(for: summaryID) == nil {
             setSummaryModel(nil)
         }
+        if let imageID = imageModelID, model(for: imageID) == nil {
+            setImageModel(nil)
+        }
         scheduleSave()
     }
 
@@ -131,6 +162,9 @@ final class ModelsStore: ObservableObject {
         if summaryModelID == id {
             setSummaryModel(nil)
         }
+        if imageModelID == id {
+            setImageModel(nil)
+        }
         scheduleSave()
     }
 
@@ -144,6 +178,11 @@ final class ModelsStore: ObservableObject {
     /// 由根地址拼接向量嵌入 endpoint
     static func embeddingsEndpoint(for provider: Provider) -> String {
         provider.baseURL + "/v1/embeddings"
+    }
+
+    /// 由根地址拼接图片生成 endpoint
+    static func imageEndpoint(for provider: Provider) -> String {
+        provider.baseURL + "/v1/images/generations"
     }
 
     /// 去除首尾空白并删除末尾多余的 "/"

@@ -7,7 +7,7 @@ enum ToolPresentation {
         "edit_file", "write_file", "delete_file",
         "run_command", "run_task",
         "git_status", "git_diff",
-        "save_to_knowledge"
+        "save_to_knowledge", "generate_image", "compose_document"
     ]
 
     /// 读取 / 搜索类：内联为一行折叠提示

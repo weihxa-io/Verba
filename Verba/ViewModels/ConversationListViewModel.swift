@@ -7,7 +7,7 @@ final class ConversationListViewModel: ObservableObject {
     let models: ModelsStore
 
     /// 新建会话缺少可用模型时置位，由视图弹出引导提示
-    @Published var pendingMissingKind: ConversationKind?
+    @Published var pendingMissingModel = false
 
     init(store: ConversationStore, models: ModelsStore = .shared) {
         self.store = store
@@ -17,23 +17,22 @@ final class ConversationListViewModel: ObservableObject {
 
     // MARK: - 新建会话
 
-    /// 新建会话；无可用模型时返回 false 并置位 pendingMissingKind
+    /// 新建会话；无可用模型时返回 false 并置位 pendingMissingModel
     @discardableResult
-    func newConversation(kind: ConversationKind) -> Bool {
-        guard let modelID = resolveModelID(for: kind) else {
-            pendingMissingKind = kind
+    func newConversation() -> Bool {
+        guard let modelID = resolveModelID() else {
+            pendingMissingModel = true
             return false
         }
-        store.create(kind: kind, modelConfigID: modelID)
+        store.create(modelConfigID: modelID)
         return true
     }
 
-    /// 优先 lastUsed，其次同 kind 第一个；均无返回 nil
-    private func resolveModelID(for kind: ConversationKind) -> UUID? {
-        let modelKind = kind.modelKind
-        let available = models.models(for: modelKind)
+    /// 优先 lastUsed，其次第一个对话模型；均无返回 nil
+    private func resolveModelID() -> UUID? {
+        let available = models.models(for: .chat)
         guard !available.isEmpty else { return nil }
-        if let last = lastUsedModelID(for: modelKind),
+        if let last = lastUsedModelID(for: .chat),
            available.contains(where: { $0.id == last }) {
             return last
         }
@@ -49,10 +48,10 @@ final class ConversationListViewModel: ObservableObject {
         }
     }
 
-    /// 会话当前模型是否仍有效（存在且类别匹配）
+    /// 会话当前模型是否仍有效（存在且为对话模型）
     func isModelValid(for conversation: Conversation) -> Bool {
         guard let model = models.model(for: conversation.modelConfigID) else { return false }
-        return model.kind == conversation.kind.modelKind
+        return model.kind == .chat
     }
 
     func model(for conversation: Conversation) -> ModelConfig? {
@@ -80,24 +79,16 @@ final class ConversationListViewModel: ObservableObject {
 
     // MARK: - 失效回收
 
-    /// 模型增删后校准会话：模型失效时切换到同 kind 首个可用模型；无可用则保留原值但标记失效
+    /// 模型增删后校准会话：模型失效时切换到首个可用对话模型；无可用则保留原值但标记失效
     func reconcile() {
         for conversation in store.conversations {
-            let modelKind = conversation.kind.modelKind
             if let current = models.model(for: conversation.modelConfigID),
-               current.kind == modelKind {
+               current.kind == .chat {
                 continue
             }
-            if let fallback = models.models(for: modelKind).first {
+            if let fallback = models.models(for: .chat).first {
                 store.setModelConfig(id: conversation.id, modelConfigID: fallback.id)
             }
         }
-    }
-}
-
-private extension ConversationKind {
-    /// 会话类别对应的模型类别
-    var modelKind: ModelKind {
-        self == .image ? .image : .chat
     }
 }

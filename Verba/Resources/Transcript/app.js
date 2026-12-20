@@ -212,6 +212,14 @@
       return;
     }
 
+    var md = ev.target.closest("img.mdimg");
+    if (md) {
+      var raw = md.getAttribute("src") || "";
+      if (raw.indexOf("verba-file://") === 0) { raw = decodeURIComponent(raw.slice("verba-file://".length)); }
+      post({ type: "openImage", images: [raw], index: 0 });
+      return;
+    }
+
     var img = ev.target.closest("img.kb-img");
     if (img) {
       var grid = img.closest(".kb-grid");
@@ -239,6 +247,15 @@
 
     var link = ev.target.closest("a[href]");
     if (link) { ev.preventDefault(); post({ type: "openURL", url: link.getAttribute("href") }); }
+  });
+
+  transcript.addEventListener("contextmenu", function (ev) {
+    var img = ev.target.closest("img.kb-img, img.mdimg");
+    if (!img) { return; }
+    ev.preventDefault();
+    var raw = img.getAttribute("data-ref") || img.getAttribute("src") || "";
+    if (raw.indexOf("verba-file://") === 0) { raw = decodeURIComponent(raw.slice("verba-file://".length)); }
+    if (raw) { post({ type: "saveImage", ref: raw }); }
   });
 
   setInterval(function () { window.verba.tickDurations(); }, 1000);

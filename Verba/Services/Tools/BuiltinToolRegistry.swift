@@ -23,7 +23,9 @@ enum BuiltinToolRegistry {
         GitStatusTool(),
         GitDiffTool(),
         OpenTool(),
-        RunWorkflowTool()
+        RunWorkflowTool(),
+        GenerateImageTool(),
+        ComposeDocumentTool()
     ]
 
     /// 工具调用最大轮数默认值
@@ -39,6 +41,21 @@ enum BuiltinToolRegistry {
         }
         set {
             UserDefaults.standard.set(min(max(newValue, 1), 50), forKey: maxLoopsDefaultsKey)
+        }
+    }
+
+    /// 并发上限默认值（图片生成 / 并行迭代）
+    static let defaultParallelLimit = 3
+    static let parallelLimitDefaultsKey = "tools.parallelLimit"
+
+    /// 读取并发上限；无存储时回退默认值，并限制在 1...8
+    static var parallelLimit: Int {
+        get {
+            let stored = UserDefaults.standard.object(forKey: parallelLimitDefaultsKey) as? Int
+            return min(max(stored ?? defaultParallelLimit, 1), 8)
+        }
+        set {
+            UserDefaults.standard.set(min(max(newValue, 1), 8), forKey: parallelLimitDefaultsKey)
         }
     }
 
@@ -62,6 +79,11 @@ enum BuiltinToolRegistry {
     static func activeDefinitions(webSearchEnabled: Bool) -> [ToolDefinition] {
         all.filter { tool in
             guard isEnabled(tool) else { return false }
+            // 未配置默认图片模型时不暴露图片生成工具
+            if tool.name == "generate_image",
+               UserDefaults.standard.string(forKey: ModelsStore.imageModelKey) == nil {
+                return false
+            }
             if tool.gatedBySearchToggle { return webSearchEnabled }
             return true
         }

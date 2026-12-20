@@ -353,7 +353,9 @@ struct WorkflowGraphDetail: View {
 
     private func startRun() {
         guard let g = graph else { return }
-        _ = GraphRunController.shared.start(g, inputs: runInputs)
+        let id = GraphRunController.shared.start(g, inputs: runInputs)
+        // 自动切到运行视图：就地显示进度/节点染色/跟随居中
+        AppNavigation.shared.route(toRunID: id)
     }
 
     private var inputsSheet: some View {

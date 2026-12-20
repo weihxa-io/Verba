@@ -4,8 +4,6 @@ struct Conversation: Identifiable, Codable, Equatable {
     let id: UUID
     var title: String
     var messages: [Message]
-    /// 会话类别，创建时定死
-    var kind: ConversationKind
     /// 当前使用的模型配置
     var modelConfigID: UUID
     var createdAt: Date
@@ -26,7 +24,6 @@ struct Conversation: Identifiable, Codable, Equatable {
     init(id: UUID = UUID(),
          title: String = "新对话",
          messages: [Message] = [],
-         kind: ConversationKind = .chat,
          modelConfigID: UUID = UUID(),
          createdAt: Date = Date(),
          updatedAt: Date = Date(),
@@ -39,7 +36,6 @@ struct Conversation: Identifiable, Codable, Equatable {
         self.id = id
         self.title = title
         self.messages = messages
-        self.kind = kind
         self.modelConfigID = modelConfigID
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -52,7 +48,7 @@ struct Conversation: Identifiable, Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, messages, kind, modelConfigID, createdAt, updatedAt
+        case id, title, messages, modelConfigID, createdAt, updatedAt
         case summary, summaryCutoffMessageID, agentMode, agentID, workspacePath, knowledgeEnabled
     }
 
@@ -62,7 +58,6 @@ struct Conversation: Identifiable, Codable, Equatable {
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? "新对话"
         messages = try c.decodeIfPresent([Message].self, forKey: .messages) ?? []
-        kind = try c.decodeIfPresent(ConversationKind.self, forKey: .kind) ?? .chat
         modelConfigID = try c.decodeIfPresent(UUID.self, forKey: .modelConfigID) ?? UUID()
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()

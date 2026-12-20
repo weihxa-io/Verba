@@ -56,7 +56,11 @@ struct WorkflowRunView: View {
         .onChange(of: active?.id) { _ in attach(); pushRunScope() }
         .onChange(of: record?.id) { _ in pushRunScope() }
         .onChange(of: appLanguage.resolvedCode) { _ in controller.sendStrings(WorkflowCanvasController.strings()) }
-        .onDisappear { active?.runner.onNodeStatus = nil }
+        .onDisappear {
+            active?.runner.onNodeStatus = nil
+            controller.onNodeSelected = nil
+            controller.onNodeEnter = nil
+        }
     }
 
     // MARK: 顶栏 / 面包屑
@@ -135,7 +139,17 @@ struct WorkflowRunView: View {
         controller.onGraphChanged = nil
         controller.onNodeSelected = { id in if self.baseGraph?.subgraphs[id] != nil { self.enterSub(id) } }
         controller.onNodeEnter = { id in self.enterSub(id) }
-        active?.runner.onNodeStatus = { id, st in controller.sendStatus(id, st) }
+        active?.runner.onNodeStatus = { id, st in
+            controller.sendStatus(id, st)
+            // 节点跟踪：运行中的节点自动居中（可在设置关闭）
+            if st == .running, Self.followRunning, controller.isReady {
+                controller.focusNode(id)
+            }
+        }
+    }
+
+    private static var followRunning: Bool {
+        (UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool) ?? true
     }
 
     private func pushRunScope() {

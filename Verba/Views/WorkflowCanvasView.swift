@@ -111,18 +111,6 @@ final class WorkflowCanvasController: NSObject, ObservableObject, WKScriptMessag
         send("run.status", ["nodeId": nodeID, "status": raw])
     }
 
-    func sendRunReset() {
-        send("run.reset", [String: String]())
-    }
-
-    func sendRunDone(ok: Bool) {
-        send("run.done", ["ok": ok])
-    }
-
-    func selectNode(_ id: String) {
-        send("select.node", ["nodeId": id])
-    }
-
     /// 更新某节点在画布上的标题/类型（检查器改名时用）
     func nodeUpdate(_ id: String, title: String?, type: WorkflowNodeType?) {
         var payload: [String: Any] = ["nodeId": id]

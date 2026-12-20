@@ -21,7 +21,6 @@ struct ChatView: View {
     @StateObject private var store: ConversationStore
     @StateObject private var listVM: ConversationListViewModel
     @StateObject private var chatVM: ChatViewModel
-    @StateObject private var imageVM: ImageViewModel
     @ObservedObject private var updater = UpdateChecker.shared
     @ObservedObject private var ingestStore = KnowledgeIngestStore.shared
 
@@ -31,7 +30,6 @@ struct ChatView: View {
         _store = StateObject(wrappedValue: store)
         _listVM = StateObject(wrappedValue: ConversationListViewModel(store: store))
         _chatVM = StateObject(wrappedValue: ChatViewModel(store: store))
-        _imageVM = StateObject(wrappedValue: ImageViewModel(store: store))
     }
 
     var body: some View {
@@ -230,8 +228,10 @@ struct ChatView: View {
             wfSelection = .workflow(wfID.uuidString)
             nav.pendingWorkflowID = nil
         }
-        // pendingRunID（旧：跳转到运行页）在 P1 暂忽略
-        nav.pendingRunID = nil
+        if let runID = nav.pendingRunID {
+            wfSelection = .run(runID)
+            nav.pendingRunID = nil
+        }
     }
 
     private var updateBinding: Binding<Bool> {
@@ -246,7 +246,7 @@ struct ChatView: View {
         if models.models.isEmpty {
             noModelsGuide
         } else if let conversation = store.selectedConversation {
-            ChatDetail(store: store, listVM: listVM, chatVM: chatVM, imageVM: imageVM,
+            ChatDetail(store: store, listVM: listVM, chatVM: chatVM,
                        generation: chatVM.generation(for: conversation.id))
                 // 按会话重建详情视图：切换会话时一次性重置其内部 UI 状态（如"展开较早消息"），
                 // 避免先用旧状态渲染出全量消息（Markdown 全量渲染导致白屏/卡顿）
@@ -257,13 +257,13 @@ struct ChatView: View {
     }
 
     private var missingTitle: String {
-        listVM.pendingMissingKind == .image ? L("请先添加图片模型") : L("请先添加对话模型")
+        L("请先添加对话模型")
     }
 
     private var missingBinding: Binding<Bool> {
         Binding(
-            get: { listVM.pendingMissingKind != nil },
-            set: { if !$0 { listVM.pendingMissingKind = nil } }
+            get: { listVM.pendingMissingModel },
+            set: { if !$0 { listVM.pendingMissingModel = false } }
         )
     }
 
@@ -302,7 +302,7 @@ struct ChatView: View {
                 .foregroundStyle(AppTheme.Colors.secondaryText)
 
             Button {
-                listVM.newConversation(kind: .chat)
+                listVM.newConversation()
             } label: {
                 Label(L("新建对话"), systemImage: "square.and.pencil")
             }
@@ -341,7 +341,6 @@ struct ChatDetail: View {
     @ObservedObject var store: ConversationStore
     @ObservedObject var listVM: ConversationListViewModel
     @ObservedObject var chatVM: ChatViewModel
-    @ObservedObject var imageVM: ImageViewModel
     /// 本会话的输入态与生成态
     @ObservedObject var generation: ConversationGeneration
     /// 工具执行的二次确认
@@ -363,8 +362,6 @@ struct ChatDetail: View {
 
     @State private var isFocused = false
     @State private var hoveredQuestion: String?
-    /// 图片全屏查看
-    @State private var imageViewer: ImageViewerPayload?
     /// 正在编辑的用户消息（非 nil 打开编辑弹窗）
     @State private var editingUserMessage: Message?
     /// 要查看的运行为（运行详情）
@@ -374,12 +371,6 @@ struct ChatDetail: View {
 
     private struct TraceTarget: Identifiable {
         let id: UUID
-    }
-
-    private struct ImageViewerPayload: Identifiable {
-        let id = UUID()
-        let images: [String]
-        let index: Int
     }
 
     var body: some View {
@@ -478,20 +469,16 @@ struct ChatDetail: View {
         store.selectedConversation
     }
 
-    private var kind: ConversationKind {
-        conversation?.kind ?? .chat
-    }
-
     private var inputText: Binding<String> {
-        kind == .image ? $imageVM.inputText : $generation.inputText
+        $generation.inputText
     }
 
     private var isGenerating: Bool {
-        kind == .image ? imageVM.isGenerating : generation.isGenerating
+        generation.isGenerating
     }
 
     private var errorMessage: String? {
-        kind == .image ? imageVM.errorMessage : generation.errorMessage
+        generation.errorMessage
     }
 
     private var modelValid: Bool {
@@ -586,7 +573,11 @@ struct ChatDetail: View {
                         if let url = URL(string: string) { NSWorkspace.shared.open(url) }
                     },
                     onOpenImage: { images, index in
-                        imageViewer = ImageViewerPayload(images: images, index: index)
+                        ImageViewerStore.shared.open(images, index: index)
+                        openWindow(id: "imageViewer")
+                    },
+                    onSaveImage: { ref in
+                        ImageExporter.saveWithPanel(ref)
                     },
                     onReady: {
                         transcript.refreshTheme()
@@ -596,13 +587,6 @@ struct ChatDetail: View {
                         transcript.load(messages: messages, conversationID: cid)
                     }
                 )
-            }
-        }
-        .overlay {
-            if let viewer = imageViewer {
-                TranscriptImageViewer(images: viewer.images, index: viewer.index) {
-                    imageViewer = nil
-                }
             }
         }
         .onChange(of: messages) { newValue in
@@ -645,23 +629,17 @@ struct ChatDetail: View {
     private var welcomeState: some View {
         VStack(spacing: 24) {
             VStack(spacing: 12) {
-                if kind == .image {
-                    Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: 44))
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                } else {
-                    Image("Logo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 72, height: 72)
-                }
-                Text(kind == .image ? L("描述你想生成的图片") : L("问我任何问题"))
+                Image("Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 72, height: 72)
+                Text(L("问我任何问题"))
                     .font(AppTheme.Typography.welcomeTitle)
                     .multilineTextAlignment(.center)
             }
 
             VStack(spacing: 8) {
-                ForEach(sampleItems, id: \.self) { item in
+                ForEach(sampleQuestions, id: \.self) { item in
                     Button {
                         inputText.wrappedValue = L(item)
                         isFocused = true
@@ -693,19 +671,6 @@ struct ChatDetail: View {
             .animation(AppTheme.AnimatedTokens.quick, value: hoveredQuestion)
         }
         .padding(AppTheme.Spacing.messageAreaPadding)
-    }
-
-    private var sampleItems: [String] {
-        kind == .image ? sampleImagePrompts : sampleQuestions
-    }
-
-    private var sampleImagePrompts: [String] {
-        [
-            "赛博朋克风格的城市夜景",
-            "一只戴墨镜的柴犬，扁平插画风",
-            "水彩风格的山间湖泊，晨雾",
-            "极简风格的日出海面，渐变天空"
-        ]
     }
 
     private var sampleQuestions: [String] {
@@ -791,17 +756,15 @@ struct ChatDetail: View {
             isGenerating: isGenerating,
             canSend: canSend,
             sendHelp: modelValid ? L("发送") : L("请选择一个可用模型"),
-            placeholder: kind == .image
-                ? L("描述你想生成的图片")
-                : L("输入消息，Enter 发送，Shift+Enter 换行"),
-            showSearchToggle: kind == .chat,
-            showFileButton: kind == .chat,
+            placeholder: L("输入消息，Enter 发送，Shift+Enter 换行"),
+            showSearchToggle: true,
+            showFileButton: true,
             isSearchEnabled: chatVM.searchEnabled,
-            showKnowledgeToggle: kind == .chat && RAGStore.shared.isEnabled,
+            showKnowledgeToggle: RAGStore.shared.isEnabled,
             isKnowledgeEnabled: conversation?.knowledgeEnabled ?? false,
-            showSkillButton: kind == .chat && skillStore.isEnabled && !skillStore.enabledSkills.isEmpty,
+            showSkillButton: skillStore.isEnabled && !skillStore.enabledSkills.isEmpty,
             selectedSkillID: generation.forcedSkillID,
-            workspaceName: kind == .chat ? conversation?.workspacePath.map { WorkspacePath.displayName($0) } : nil,
+            workspaceName: conversation?.workspacePath.map { WorkspacePath.displayName($0) },
             isProcessingAttachment: generation.isProcessingAttachment,
             onToggleSearch: { chatVM.toggleSearchEnabled() },
             onToggleKnowledge: toggleKnowledge,
@@ -810,8 +773,8 @@ struct ChatDetail: View {
             onWorkspaceSettings: { showingWorkspaceSettings = true },
             onSelectSkill: { generation.forcedSkillID = $0 },
             onPickFile: pickFile,
-            onPasteImage: kind == .chat ? { generation.ingestImage($0) } : nil,
-            onPasteFile: kind == .chat ? { generation.ingestFile($0) } : nil,
+            onPasteImage: { generation.ingestImage($0) },
+            onPasteFile: { generation.ingestFile($0) },
             onSubmit: send,
             onCancel: { chatVM.cancelGeneration(in: conversation?.id ?? UUID()) }
         )
@@ -863,11 +826,7 @@ struct ChatDetail: View {
 
     private func send() {
         transcript.setPinned(true)
-        if kind == .image {
-            imageVM.send()
-        } else {
-            chatVM.send()
-        }
+        chatVM.send()
     }
 }
 
@@ -891,10 +850,6 @@ private struct ModelSwitcher: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    if conversation.kind == .image {
-                        Image(systemName: "moon.stars")
-                            .font(.system(size: 10))
-                    }
                     Text(label)
                         .font(AppTheme.Typography.small)
                 }
@@ -916,7 +871,7 @@ private struct ModelSwitcher: View {
     }
 
     private var available: [ModelConfig] {
-        listVM.models.models(for: conversation.kind == .image ? .image : .chat)
+        listVM.models.models(for: .chat)
     }
 
     private var currentModel: ModelConfig? {

@@ -11,12 +11,16 @@ struct ToolContext: Sendable {
     let allowWrite: Bool
     /// 是否允许运行命令
     let allowShell: Bool
+    /// 逐张产出图片时的实时回调（用于对话内渐进显示）；默认无
+    var onImage: (@MainActor @Sendable (String) -> Void)?
 
-    init(workspaceRoot: URL?, runID: UUID? = nil, allowWrite: Bool, allowShell: Bool) {
+    init(workspaceRoot: URL?, runID: UUID? = nil, allowWrite: Bool, allowShell: Bool,
+         onImage: (@MainActor @Sendable (String) -> Void)? = nil) {
         self.workspaceRoot = workspaceRoot
         self.runID = runID
         self.allowWrite = allowWrite
         self.allowShell = allowShell
+        self.onImage = onImage
     }
 
     static let none = ToolContext(workspaceRoot: nil, allowWrite: false, allowShell: false)

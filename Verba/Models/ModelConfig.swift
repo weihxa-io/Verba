@@ -10,6 +10,8 @@ struct ModelConfig: Identifiable, Codable, Hashable {
     var kind: ModelKind
     /// 是否支持工具调用
     var supportsTools: Bool
+    /// 是否支持图片输入（多模态/视觉）
+    var supportsVision: Bool
     var createdAt: Date
 
     // MARK: - 每模型生成参数（仅对话模型使用）
@@ -26,25 +28,32 @@ struct ModelConfig: Identifiable, Codable, Hashable {
     /// 是否已完成一次性迁移（旧模型首次加载时从全局设置继承并置 true）
     var settingsInitialized: Bool
 
+    // MARK: - 图片模型参数
+    /// 默认生成尺寸，如 "1024x1024"；nil 表示用内置默认
+    var imageSize: String?
+
     init(id: UUID = UUID(),
          displayName: String,
          providerID: UUID,
          modelID: String,
          kind: ModelKind,
          supportsTools: Bool = true,
+         supportsVision: Bool = false,
          createdAt: Date = Date(),
          systemPrompt: String = "",
          temperature: Double? = nil,
          topP: Double? = nil,
          maxTokens: Int? = nil,
          maxContextCharacters: Int = 8000,
-         settingsInitialized: Bool = false) {
+         settingsInitialized: Bool = false,
+         imageSize: String? = nil) {
         self.id = id
         self.displayName = displayName
         self.providerID = providerID
         self.modelID = modelID
         self.kind = kind
         self.supportsTools = supportsTools
+        self.supportsVision = supportsVision
         self.createdAt = createdAt
         self.systemPrompt = systemPrompt
         self.temperature = temperature
@@ -52,11 +61,13 @@ struct ModelConfig: Identifiable, Codable, Hashable {
         self.maxTokens = maxTokens
         self.maxContextCharacters = maxContextCharacters
         self.settingsInitialized = settingsInitialized
+        self.imageSize = imageSize
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, displayName, providerID, modelID, kind, supportsTools, createdAt
+        case id, displayName, providerID, modelID, kind, supportsTools, supportsVision, createdAt
         case systemPrompt, temperature, topP, maxTokens, maxContextCharacters, settingsInitialized
+        case imageSize
     }
 
     init(from decoder: Decoder) throws {
@@ -67,6 +78,7 @@ struct ModelConfig: Identifiable, Codable, Hashable {
         modelID = try c.decodeIfPresent(String.self, forKey: .modelID) ?? ""
         kind = try c.decodeIfPresent(ModelKind.self, forKey: .kind) ?? .chat
         supportsTools = try c.decodeIfPresent(Bool.self, forKey: .supportsTools) ?? true
+        supportsVision = try c.decodeIfPresent(Bool.self, forKey: .supportsVision) ?? false
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         systemPrompt = try c.decodeIfPresent(String.self, forKey: .systemPrompt) ?? ""
         temperature = try c.decodeIfPresent(Double.self, forKey: .temperature)
@@ -74,5 +86,6 @@ struct ModelConfig: Identifiable, Codable, Hashable {
         maxTokens = try c.decodeIfPresent(Int.self, forKey: .maxTokens)
         maxContextCharacters = try c.decodeIfPresent(Int.self, forKey: .maxContextCharacters) ?? 8000
         settingsInitialized = try c.decodeIfPresent(Bool.self, forKey: .settingsInitialized) ?? false
+        imageSize = try c.decodeIfPresent(String.self, forKey: .imageSize)
     }
 }

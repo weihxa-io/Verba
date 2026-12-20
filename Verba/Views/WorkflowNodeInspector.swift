@@ -435,6 +435,11 @@ struct WorkflowNodeInspector: View {
                         TextField("item", text: $node.config.itemVar).textFieldStyle(.roundedBorder).frame(width: 110)
                             .onChange(of: node.config.itemVar) { _ in onChanged(node) }
                     }
+                    Toggle(L("并行执行各列表项"), isOn: Binding(
+                        get: { node.config.parallelIteration },
+                        set: { node.config.parallelIteration = $0; onChanged(node) }
+                    ))
+                    .font(AppTheme.Typography.small)
                     if inSub {
                         Button { onExitSub() } label: { Label(L("返回上级"), systemImage: "chevron.left") }
                             .buttonStyle(.borderless).font(AppTheme.Typography.small)

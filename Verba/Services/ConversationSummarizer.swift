@@ -118,7 +118,9 @@ final class ConversationSummarizer {
 
     private static func renderTranscript(_ messages: [Message]) -> String {
         messages.compactMap { message -> String? in
-            let text = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            // 图片以占位符进入摘要：保留"此处生成过图片"的事实，但不回传图片本身
+            let text = ChatViewModel.strippedForContext(message.content)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return nil }
             switch message.role {
             case .user: return String(format: toolText("用户：%@", "User: %@"), text)

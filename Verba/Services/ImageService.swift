@@ -86,7 +86,8 @@ struct ImageService {
     static func generate(prompt: String,
                          model: ModelConfig,
                          provider: Provider,
-                         apiKey: String) async throws -> Data {
+                         apiKey: String,
+                         size: String = "1024x1024") async throws -> Data {
         guard !apiKey.isEmpty else { throw ImageError.missingAPIKey }
 
         let base = provider.baseURL.hasSuffix("/") ? String(provider.baseURL.dropLast()) : provider.baseURL
@@ -99,7 +100,7 @@ struct ImageService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
 
-        let payload = RequestBody(model: model.modelID, prompt: prompt, n: 1, size: "1024x1024")
+        let payload = RequestBody(model: model.modelID, prompt: prompt, n: 1, size: size)
         request.httpBody = try JSONEncoder().encode(payload)
 
         let data: Data

@@ -9,6 +9,12 @@ struct ToolsManagerView: View {
     @ObservedObject private var skillStore = SkillStore.shared
     @ObservedObject private var agentStore = AgentStore.shared
 
+    /// 工具开关无独立可观察存储：改动时自增以触发重绘
+    @State private var enabledRevision = 0
+    /// 数值设置：用 @AppStorage 绑定，保证界面即时刷新（与注册表同键）
+    @AppStorage(BuiltinToolRegistry.maxLoopsDefaultsKey) private var maxLoops: Int = 4
+    @AppStorage(BuiltinToolRegistry.parallelLimitDefaultsKey) private var parallelLimit: Int = 3
+
     var body: some View {
         Form {
             builtinSection
@@ -33,11 +39,20 @@ struct ToolsManagerView: View {
                     .frame(width: 88)
                 }
             }
-            Stepper(value: maxLoopsBinding, in: 1...50) {
+            .id(enabledRevision)
+            Stepper(value: $maxLoops, in: 1...50) {
                 HStack {
                     Text(L("工具调用最大轮数"))
                     Spacer()
-                    Text("\(BuiltinToolRegistry.maxLoops)").monospacedDigit()
+                    Text("\(maxLoops)").monospacedDigit()
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+            }
+            Stepper(value: $parallelLimit, in: 1...8) {
+                HStack {
+                    Text(L("并发上限（图片生成 / 并行迭代）"))
+                    Spacer()
+                    Text("\(parallelLimit)").monospacedDigit()
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
             }
@@ -88,7 +103,10 @@ struct ToolsManagerView: View {
     private func enabledBinding(for tool: BuiltinTool) -> Binding<Bool> {
         Binding(
             get: { BuiltinToolRegistry.isEnabled(tool) },
-            set: { BuiltinToolRegistry.setEnabled($0, for: tool) }
+            set: {
+                BuiltinToolRegistry.setEnabled($0, for: tool)
+                enabledRevision &+= 1
+            }
         )
     }
 
@@ -96,13 +114,6 @@ struct ToolsManagerView: View {
         Binding(
             get: { GuardrailStore.shared.policy(for: name) },
             set: { GuardrailStore.shared.setPolicy($0, for: name) }
-        )
-    }
-
-    private var maxLoopsBinding: Binding<Int> {
-        Binding(
-            get: { BuiltinToolRegistry.maxLoops },
-            set: { BuiltinToolRegistry.maxLoops = $0 }
         )
     }
 

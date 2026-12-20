@@ -80,8 +80,8 @@ final class ConversationStore: ObservableObject {
     }
 
     @discardableResult
-    func create(kind: ConversationKind, modelConfigID: UUID) -> UUID {
-        let conversation = Conversation(title: L("新对话"), kind: kind, modelConfigID: modelConfigID)
+    func create(modelConfigID: UUID) -> UUID {
+        let conversation = Conversation(title: L("新对话"), modelConfigID: modelConfigID)
         conversations.insert(conversation, at: 0)
         selectedID = conversation.id
         VerbaDB.shared.upsertConversation(conversation)

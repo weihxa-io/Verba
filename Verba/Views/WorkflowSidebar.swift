@@ -187,11 +187,16 @@ struct WorkflowSidebar: View {
         }
         if search.isEmpty {
             ForEach(runController.activeRuns) { ar in
-                runRowWrapper(ar).padding(.horizontal, 6)
+                // 行身份区分于历史行，且含状态：避免"活动行→历史行"同 id 被复用导致展示陈旧
+                runRowWrapper(ar)
+                    .padding(.horizontal, 6)
+                    .id("run-active-\(ar.id.uuidString)-\(activeStatusKey(ar.status))")
             }
         }
         ForEach(historyList) { rec in
-            historyRow(rec).padding(.horizontal, 6)
+            historyRow(rec)
+                .padding(.horizontal, 6)
+                .id("run-done-\(rec.id.uuidString)")
         }
     }
 
@@ -286,6 +291,17 @@ struct WorkflowSidebar: View {
         case .done: return L("已完成")
         case .failed: return L("失败")
         case .cancelled: return L("已终止")
+        }
+    }
+
+    private func activeStatusKey(_ s: GraphRunController.RunStatus) -> String {
+        switch s {
+        case .queued: return "queued"
+        case .running: return "running"
+        case .needsApproval: return "approval"
+        case .done: return "done"
+        case .failed: return "failed"
+        case .cancelled: return "cancelled"
         }
     }
 

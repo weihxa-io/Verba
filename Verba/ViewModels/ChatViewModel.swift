@@ -614,27 +614,74 @@ final class ChatViewModel: ObservableObject {
                 $0.toolCalls = calls
                 $0.status = .done
             }
-            for call in calls {
-                if call.name == SearchKnowledgeTool().name { generation.usedKnowledgeSearch = true }
-                // 执行前计算展示详情（改动 diff / 命令），用于审批弹窗与会话内联展示
-                let detail = await ToolPresentation.detail(for: call, context: toolContext)
-                let result = await executeTool(call,
-                                               budget: budget,
+            // 先算展示详情（生成 diff / 命令等）
+            var details = [String?](repeating: nil, count: calls.count)
+            for i in calls.indices {
+                details[i] = await ToolPresentation.detail(for: calls[i], context: toolContext)
+            }
+
+            // 图片生成：预插入一张工具卡片，并在每张图完成时渐进追加（对话内逐张出现）
+            let convStore = store
+            var ctxs = [ToolContext](repeating: toolContext, count: calls.count)
+            var streamMsgID: [Int: UUID] = [:]
+            for i in calls.indices where calls[i].name == GenerateImageTool().name {
+                let msgID = UUID()
+                convStore.appendMessages([Message(id: msgID, role: .tool, content: "",
+                                                  toolCallID: calls[i].id, name: calls[i].name,
+                                                  toolDetail: details[i])], to: conversationID)
+                streamMsgID[i] = msgID
+                var ctx = toolContext
+                ctx.onImage = { ref in
+                    let enc = ref.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ref
+                    convStore.updateMessage(id: msgID, in: conversationID) { msg in
+                        msg.content += (msg.content.isEmpty ? "" : "\n\n") + "![生成的图片](verba-file://\(enc))"
+                    }
+                }
+                ctxs[i] = ctx
+            }
+
+            var results = [String](repeating: "", count: calls.count)
+            // 可并行的调用（目前为图片生成）：多于一个才并发；恰好一个走串行；其余按原顺序串行
+            let imageIdx = calls.indices.filter { calls[$0].name == GenerateImageTool().name }
+            let concurrentIdx = imageIdx.count > 1 ? imageIdx : []
+            if !concurrentIdx.isEmpty {
+                await withTaskGroup(of: (Int, String).self) { group in
+                    for i in concurrentIdx {
+                        group.addTask { @MainActor in
+                            let r = await self.executeTool(calls[i], budget: budget,
+                                                           contextLimit: model.maxContextCharacters,
+                                                           toolContext: ctxs[i], detail: details[i],
+                                                           baseURL: baseURL, apiKey: apiKey, model: model,
+                                                           provider: provider, agentState: agentState,
+                                                           generation: generation)
+                            return (i, r)
+                        }
+                    }
+                    for await (i, r) in group { results[i] = r }
+                }
+            }
+            for i in calls.indices where !concurrentIdx.contains(i) {
+                if calls[i].name == SearchKnowledgeTool().name { generation.usedKnowledgeSearch = true }
+                results[i] = await executeTool(calls[i], budget: budget,
                                                contextLimit: model.maxContextCharacters,
-                                               toolContext: toolContext,
-                                               detail: detail,
-                                               baseURL: baseURL,
-                                               apiKey: apiKey,
-                                               model: model,
-                                               provider: provider,
-                                               agentState: agentState,
+                                               toolContext: ctxs[i], detail: details[i],
+                                               baseURL: baseURL, apiKey: apiKey, model: model,
+                                               provider: provider, agentState: agentState,
                                                generation: generation)
-                let toolMessage = Message(role: .tool,
-                                          content: result,
-                                          toolCallID: call.id,
-                                          name: call.name,
-                                          toolDetail: detail)
-                store.appendMessages([toolMessage], to: conversationID)
+            }
+            // 写回工具结果：图片生成替换渐进内容（含统一表头与顺序），其余按原顺序追加
+            for i in calls.indices {
+                if calls[i].name == SearchKnowledgeTool().name { generation.usedKnowledgeSearch = true }
+                if let msgID = streamMsgID[i] {
+                    convStore.updateMessage(id: msgID, in: conversationID) { $0.content = results[i] }
+                } else {
+                    let toolMessage = Message(role: .tool,
+                                              content: results[i],
+                                              toolCallID: calls[i].id,
+                                              name: calls[i].name,
+                                              toolDetail: details[i])
+                    convStore.appendMessages([toolMessage], to: conversationID)
+                }
             }
             // 载入技能后按其 tools: 声明收窄后续可用工具
             for call in calls where call.name == LoadSkillTool().name {
@@ -904,10 +951,20 @@ final class ChatViewModel: ObservableObject {
     }
 
     private static func capped(_ message: Message, limit: Int) -> Message {
-        guard message.content.count > limit else { return message }
+        // 送入上下文前先把内嵌图片替换为占位符：图片字节不回传，避免上下文超长与浪费 tokens
         var copy = message
-        copy.content = String(message.content.prefix(limit)) + "…"
+        copy.content = Self.strippedForContext(message.content)
+        guard copy.content.count > limit else { return copy }
+        copy.content = String(copy.content.prefix(limit)) + "…"
         return copy
+    }
+
+    /// 把 markdown 图片语法 `![alt](url)` 替换为 `[图片]` 占位符
+    static func strippedForContext(_ content: String) -> String {
+        guard content.contains("![") else { return content }
+        return content.replacingOccurrences(of: "!\\[[^\\]]*\\]\\([^)]*\\)",
+                                            with: "[图片]",
+                                            options: .regularExpression)
     }
 
     private static func trim(_ messages: [Message], budget: Int) -> (kept: [Message], dropped: Bool) {

@@ -67,17 +67,21 @@ struct StepConfig: Codable, Equatable {
     var itemsExpression: String
     var itemVar: String
     var condition: String
+    /// 迭代节点是否并行执行各 item（受全局并发上限约束）
+    var parallelIteration: Bool
 
     init(prompt: String = "", agentID: UUID? = nil, modelConfigID: UUID? = nil,
          toolName: String = "", toolArguments: String = "", template: String = "",
-         message: String = "", itemsExpression: String = "", itemVar: String = "item", condition: String = "") {
+         message: String = "", itemsExpression: String = "", itemVar: String = "item",
+         condition: String = "", parallelIteration: Bool = false) {
         self.prompt = prompt; self.agentID = agentID; self.modelConfigID = modelConfigID
         self.toolName = toolName; self.toolArguments = toolArguments; self.template = template
-        self.message = message; self.itemsExpression = itemsExpression; self.itemVar = itemVar; self.condition = condition
+        self.message = message; self.itemsExpression = itemsExpression; self.itemVar = itemVar
+        self.condition = condition; self.parallelIteration = parallelIteration
     }
 
     private enum CodingKeys: String, CodingKey {
-        case prompt, agentID, modelConfigID, toolName, toolArguments, template, message, itemsExpression, itemVar, condition
+        case prompt, agentID, modelConfigID, toolName, toolArguments, template, message, itemsExpression, itemVar, condition, parallelIteration
     }
 
     init(from decoder: Decoder) throws {
@@ -92,6 +96,7 @@ struct StepConfig: Codable, Equatable {
         itemsExpression = try c.decodeIfPresent(String.self, forKey: .itemsExpression) ?? ""
         itemVar = try c.decodeIfPresent(String.self, forKey: .itemVar) ?? "item"
         condition = try c.decodeIfPresent(String.self, forKey: .condition) ?? ""
+        parallelIteration = try c.decodeIfPresent(Bool.self, forKey: .parallelIteration) ?? false
     }
 }
 

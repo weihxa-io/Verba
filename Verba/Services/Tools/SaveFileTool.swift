@@ -67,7 +67,7 @@ struct SaveFileTool: BuiltinTool {
         await report(toolText("正在保存到文件…", "Saving to file…"))
         let format = ToolArguments.string(arguments, "format")
 
-        let result: String
+        var result: String
         do {
             let directory = try Self.outputDirectory()
             let url = try Self.uniqueFile(in: directory,

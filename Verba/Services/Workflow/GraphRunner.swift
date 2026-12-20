@@ -228,12 +228,13 @@ final class GraphRunner: ObservableObject {
                 .split(whereSeparator: { $0 == "\n" || $0 == "," })
                 .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
             let itemVar = node.config.itemVar.isEmpty ? "item" : node.config.itemVar
-            var outs: [String] = []
-            for (i, item) in items.enumerated() {
+            let limit = BuiltinToolRegistry.parallelLimit
+
+            func runItem(_ index: Int, _ item: String) async throws -> String {
                 try Task.checkCancellation()
                 var v = vars
                 v[itemVar] = item
-                v["index"] = String(i + 1)
+                v["index"] = String(index + 1)
                 if let sub = graph.subgraphs[node.id], !sub.nodes.isEmpty {
                     let bodyGraph = WorkflowGraph(id: graph.id, name: graph.name, inputs: graph.inputs,
                                                   modelConfigID: graph.modelConfigID, workspacePath: graph.workspacePath,
@@ -242,10 +243,27 @@ final class GraphRunner: ObservableObject {
                     runner.artifactRunID = self.artifactRunID ?? self.runID
                     runner.onNodeStatus = { [weak self] id, st in self?.forwardSubStatus(id, st) }
                     try await runner.execute(bodyGraph, inputs: inputs, onStatus: { _, _ in }, seedVars: v)
-                    outs.append(runner.finalOutput)
+                    return runner.finalOutput
                 } else {
-                    outs.append(try await coreAction(node, graph: graph, vars: v, inputs: inputs, predecessors: predecessors))
+                    return try await self.coreAction(node, graph: graph, vars: v, inputs: inputs, predecessors: predecessors)
                 }
+            }
+
+            var outs = [String](repeating: "", count: items.count)
+            if node.config.parallelIteration, items.count > 1, limit > 1 {
+                // 并发迭代（分块限流，保持结果顺序）
+                for start in stride(from: 0, to: items.count, by: limit) {
+                    let chunk = Array(start..<min(start + limit, items.count))
+                    try await withThrowingTaskGroup(of: (Int, String).self) { group in
+                        for i in chunk {
+                            let item = items[i]
+                            group.addTask { (i, try await runItem(i, item)) }
+                        }
+                        for try await (i, s) in group { outs[i] = s }
+                    }
+                }
+            } else {
+                for (i, item) in items.enumerated() { outs[i] = try await runItem(i, item) }
             }
             return outs.joined(separator: "\n\n")
         }

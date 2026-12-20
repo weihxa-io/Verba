@@ -119,7 +119,6 @@ final class VerbaDB {
                 var c = Conversation(id: id,
                                      title: text(stmt, 1) ?? "新对话",
                                      messages: [],
-                                     kind: ConversationKind(rawValue: text(stmt, 2) ?? "") ?? .chat,
                                      modelConfigID: UUID(uuidString: text(stmt, 3) ?? "") ?? UUID(),
                                      createdAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 4)),
                                      updatedAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 5)),
@@ -178,7 +177,7 @@ final class VerbaDB {
             defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, c.id.uuidString)
             bindText(stmt, 2, c.title)
-            bindText(stmt, 3, c.kind.rawValue)
+            bindText(stmt, 3, "chat")
             bindText(stmt, 4, c.modelConfigID.uuidString)
             sqlite3_bind_double(stmt, 5, c.createdAt.timeIntervalSince1970)
             sqlite3_bind_double(stmt, 6, c.updatedAt.timeIntervalSince1970)

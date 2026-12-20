@@ -200,12 +200,42 @@ enum MarkdownHTML {
 
     private static func inlineNoCode(_ text: String) -> String {
         var s = escape(text)
+        s = replaceImages(s)
         s = replace(s, pattern: "\\*\\*([^*]+)\\*\\*", template: "<strong>$1</strong>")
         s = replace(s, pattern: "__([^_]+)__", template: "<strong>$1</strong>")
         s = replace(s, pattern: "~~([^~]+)~~", template: "<del>$1</del>")
         s = replace(s, pattern: "(?<![*\\w])\\*([^*]+)\\*(?!\\w)", template: "<em>$1</em>")
         s = replace(s, pattern: "\\[([^\\]]+)\\]\\(([^)]+)\\)", template: "<a href=\"$2\">$1</a>")
         return s
+    }
+
+    /// 把 `![alt](url)` 渲染为内联图片；本地路径转为 verba-file:// 供 WKWebView 加载
+    private static func replaceImages(_ s: String) -> String {
+        guard let re = try? NSRegularExpression(pattern: "!\\[([^\\]]*)\\]\\(([^)]+)\\)") else { return s }
+        let source = s as NSString
+        let matches = re.matches(in: s, range: NSRange(location: 0, length: source.length))
+        guard !matches.isEmpty else { return s }
+        var result = s
+        for m in matches.reversed() {
+            let alt = source.substring(with: m.range(at: 1))
+            let raw = source.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespaces)
+            let src = imageSrc(raw)
+            let img = "<img class=\"mdimg\" src=\"\(attr(src))\" alt=\"\(attr(alt))\">"
+            if let r = Range(m.range, in: result) {
+                result.replaceSubrange(r, with: img)
+            }
+        }
+        return result
+    }
+
+    /// 图片地址归一化：网络地址与 verba-file:// 原样，其余按本地路径加 scheme
+    static func imageSrc(_ raw: String) -> String {
+        let lower = raw.lowercased()
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("verba-file://") {
+            return raw
+        }
+        let encoded = raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
+        return "verba-file://" + encoded
     }
 
     private static func replace(_ s: String, pattern: String, template: String) -> String {

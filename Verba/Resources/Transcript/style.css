@@ -246,6 +246,15 @@ details.reasoning .reason-text {
   border: 1px solid var(--sep); border-radius: var(--radius); cursor: zoom-in;
 }
 
+/* markdown 内嵌图片（如生成的图片） */
+.body img.mdimg, .tool-md img.mdimg {
+  display: block; max-width: min(360px, 100%); height: auto;
+  margin: 8px 0; border: 1px solid var(--sep); border-radius: var(--radius);
+  cursor: zoom-in;
+}
+.tool-md { padding: 8px 10px; }
+.tool-md img.mdimg { margin: 4px 0; }
+
 /* 流式：已完成块（Markdown）+ 进行中尾部（纯文本） */
 .stream-blocks > .md-block { margin: 8px 0; }
 .stream-blocks > .md-block:first-child { margin-top: 0; }
