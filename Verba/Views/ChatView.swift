@@ -460,27 +460,6 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
         }
     }
 
-    /// 计划/工作 模式按钮（选中项实心主题色）
-    @ViewBuilder
-    private func workspaceModeButton(_ mode: WorkspaceMode, in conversation: Conversation) -> some View {
-        if conversation.effectiveWorkspaceMode == mode {
-            Button {
-                store.setWorkspaceMode(id: conversation.id, mode)
-            } label: {
-                Text(mode.displayName).font(AppTheme.Typography.small)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(AppTheme.Colors.assistantAccent)
-        } else {
-            Button {
-                store.setWorkspaceMode(id: conversation.id, mode)
-            } label: {
-                Text(mode.displayName).font(AppTheme.Typography.small)
-            }
-            .buttonStyle(.bordered)
-        }
-    }
-
     /// 快捷键：切换计划/工作模式（仅绑定工作区、且未在生成时生效）
     private func toggleWorkspaceMode() {
         guard !isGenerating else { return }
@@ -748,13 +727,9 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
             HStack(spacing: 8) {
                 ModelSwitcher(conversation: conversation, listVM: listVM)
                 if conversation.workspacePath != nil {
-                    HStack(spacing: 6) {
-                        workspaceModeButton(.plan, in: conversation)
-                        workspaceModeButton(.work, in: conversation)
+                    WorkspaceModeSelector(mode: conversation.effectiveWorkspaceMode, isGenerating: isGenerating) { m in
+                        store.setWorkspaceMode(id: conversation.id, m)
                     }
-                    .controlSize(.small)
-                    .disabled(isGenerating)
-                    .opacity(isGenerating ? 0.5 : 1)
                     .help(L("计划：只给方案；工作：执行（需确认的仍会停下）"))
                 }
                 Spacer(minLength: 0)
@@ -883,6 +858,51 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
     private func send() {
         transcript.setPinned(true)
         chatVM.send()
+    }
+}
+
+// MARK: - 计划 / 工作 模式切换控件（自绘分段）
+
+private struct WorkspaceModeSelector: View {
+    let mode: WorkspaceMode
+    let isGenerating: Bool
+    let onSelect: (WorkspaceMode) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            segment(.plan)
+            segment(.work)
+        }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(AppTheme.Colors.separator.opacity(0.6))
+        )
+        .opacity(isGenerating ? 0.5 : 1)
+        .allowsHitTesting(!isGenerating)
+        .animation(AppTheme.AnimatedTokens.quick, value: mode)
+    }
+
+    private func segment(_ m: WorkspaceMode) -> some View {
+        let selected = mode == m
+        return Button {
+            if !selected { onSelect(m) }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: m.symbol).font(.system(size: 11, weight: .semibold))
+                Text(m.displayName).font(AppTheme.Typography.small)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .frame(minWidth: 46)
+            .foregroundStyle(selected ? Color.white : AppTheme.Colors.secondaryText)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(selected ? AppTheme.Colors.assistantAccent : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
