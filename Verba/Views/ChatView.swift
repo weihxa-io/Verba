@@ -2,6 +2,11 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+extension Notification.Name {
+    /// 切换当前会话的「计划/工作」模式（由 App 菜单快捷键触发）
+    static let toggleWorkspaceMode = Notification.Name("verba.toggleWorkspaceMode")
+}
+
 struct ChatView: View {
     @EnvironmentObject private var models: ModelsStore
     @Environment(\.openWindow) private var openWindow
@@ -337,8 +342,7 @@ private struct WindowTitleSync: NSViewRepresentable {
 }
 
 /// 详情区：消息列表 + 模型切换 + 输入栏
-struct ChatDetail: View {
-    @ObservedObject var store: ConversationStore
+struct ChatDetail: View {    @ObservedObject var store: ConversationStore
     @ObservedObject var listVM: ConversationListViewModel
     @ObservedObject var chatVM: ChatViewModel
     /// 本会话的输入态与生成态
@@ -383,6 +387,17 @@ struct ChatDetail: View {
                 errorBanner(error)
             }
             modelSwitcherRow
+            if conversation?.isPlanMode == true {
+                HStack(spacing: 6) {
+                    Image(systemName: WorkspaceMode.plan.symbol).font(.system(size: 11))
+                    Text(L("当前为计划模式：只给方案，需要执行请切换到工作模式"))
+                        .font(AppTheme.Typography.small)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .padding(.horizontal, AppTheme.Spacing.messageAreaPadding)
+                .padding(.bottom, 2)
+            }
             inputBar
             Text(L("内容由AI生成，仅供参考"))
                 .font(AppTheme.Typography.small)
@@ -440,6 +455,22 @@ struct ChatDetail: View {
             // 切换/进入会话即聚焦输入框（.id(conversation.id) 保证每次切换都会触发）
             isFocused = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleWorkspaceMode)) { _ in
+            toggleWorkspaceMode()
+        }
+    }
+
+    private var workspaceModeBinding: Binding<WorkspaceMode> {
+        Binding(
+            get: { conversation?.effectiveWorkspaceMode ?? .work },
+            set: { mode in if let id = conversation?.id { store.setWorkspaceMode(id: id, mode) } }
+        )
+    }
+
+    /// 快捷键：切换计划/工作模式（仅绑定工作区时生效）
+    private func toggleWorkspaceMode() {
+        guard let c = conversation, c.workspacePath != nil else { return }
+        store.setWorkspaceMode(id: c.id, c.effectiveWorkspaceMode == .plan ? .work : .plan)
     }
 
     private var toolConfirmBinding: Binding<Bool> {
@@ -701,6 +732,16 @@ struct ChatDetail: View {
         if let conversation {
             HStack(spacing: 8) {
                 ModelSwitcher(conversation: conversation, listVM: listVM)
+                if conversation.workspacePath != nil {
+                    Picker("", selection: workspaceModeBinding) {
+                        Text(WorkspaceMode.plan.displayName).tag(WorkspaceMode.plan)
+                        Text(WorkspaceMode.work.displayName).tag(WorkspaceMode.work)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help(L("计划：只给方案；工作：执行（需确认的仍会停下）"))
+                }
                 Spacer(minLength: 0)
                 if RAGStore.shared.isEnabled, !conversation.messages.isEmpty {
                     Button {

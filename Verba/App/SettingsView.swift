@@ -338,6 +338,12 @@ struct SettingsView: View {
             Toggle(L("允许文件写入（逐次仍需确认）"), isOn: $workspaceStore.allowWrite)
             Toggle(L("允许运行命令（逐次仍需确认）"), isOn: $workspaceStore.allowShell)
             note(L("工作区按对话单独选择：在输入栏点击文件夹图标绑定项目或资料目录。文件工具只能访问该目录内的内容。"))
+            HStack {
+                Text(L("切换计划/工作模式快捷键"))
+                Spacer()
+                ShortcutRecorderView()
+            }
+            note(L("仅在绑定了工作区的对话中生效。计划模式只给方案、不执行改动。"))
             if !workspaceStore.recentPaths.isEmpty {
                 note(L("最近使用的工作区"))
                 ForEach(workspaceStore.recentPaths, id: \.self) { path in

@@ -4,6 +4,9 @@ import SwiftUI
 struct VerbaApp: App {
     @Environment(\.openWindow) private var openWindow
     @StateObject private var appLanguage = AppLanguage.shared
+    @AppStorage(WorkspaceModeShortcut.disabledKey) private var modeShortcutDisabled = false
+    @AppStorage(WorkspaceModeShortcut.keyKey) private var modeShortcutKey = WorkspaceModeShortcut.defaultKey
+    @AppStorage(WorkspaceModeShortcut.modsKey) private var modeShortcutMods = WorkspaceModeShortcut.defaultModsRaw
 
     @MainActor
     init() {
@@ -84,6 +87,19 @@ struct VerbaApp: App {
                 }
                 Button(L("打开日志文件夹")) {
                     LogExporter.openLogsFolder()
+                }
+            }
+            CommandMenu(L("对话")) {
+                if modeShortcutDisabled {
+                    Button(L("切换计划/工作模式")) {
+                        NotificationCenter.default.post(name: .toggleWorkspaceMode, object: nil)
+                    }
+                } else {
+                    Button(L("切换计划/工作模式")) {
+                        NotificationCenter.default.post(name: .toggleWorkspaceMode, object: nil)
+                    }
+                    .keyboardShortcut(KeyEquivalent(modeShortcutKey.first ?? "p"),
+                                      modifiers: EventModifiers(rawValue: max(0, modeShortcutMods)))
                 }
             }
         }

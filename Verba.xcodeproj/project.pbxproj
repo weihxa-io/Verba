@@ -30,6 +30,7 @@
 		ED0DE65030B997B8006A44DB /* ModelKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64030B997B8006A44DB /* ModelKind.swift */; };
 		ED0DE65230B997B8006A44DB /* Provider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64230B997B8006A44DB /* Provider.swift */; };
 		ED0DE65330B997B8006A44DB /* ModelConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64330B997B8006A44DB /* ModelConfig.swift */; };
+		E1A0000B30B997BB006A44DB /* WorkspaceMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0000C30B997BB006A44DB /* WorkspaceMode.swift */; };
 		ED0DE65430B997B8006A44DB /* ToolCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64430B997B8006A44DB /* ToolCall.swift */; };
 		ED0DE65530B997B8006A44DB /* ModelsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64530B997B8006A44DB /* ModelsStore.swift */; };
 		ED0DE65630B997B8006A44DB /* ConversationListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64630B997B8006A44DB /* ConversationListViewModel.swift */; };
@@ -122,6 +123,7 @@
 		ED0DE7E230B997BB006A44DB /* CustomSecretStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7E130B997BB006A44DB /* CustomSecretStore.swift */; };
 		ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */; };
 		ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */; };
+		E1A0000D30B997BB006A44DB /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0000E30B997BB006A44DB /* ShortcutRecorderView.swift */; };
 		ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */; };
 		ED0DE78A30B997BB006A44DB /* SubAgentRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE78B30B997BB006A44DB /* SubAgentRunner.swift */; };
 		ED0DE68230B997B8006A44DB /* SearchWebTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE69230B997B8006A44DB /* SearchWebTool.swift */; };
@@ -204,6 +206,7 @@
 		ED0DE64030B997B8006A44DB /* ModelKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelKind.swift; sourceTree = "<group>"; };
 		ED0DE64230B997B8006A44DB /* Provider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Provider.swift; sourceTree = "<group>"; };
 		ED0DE64330B997B8006A44DB /* ModelConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelConfig.swift; sourceTree = "<group>"; };
+		E1A0000C30B997BB006A44DB /* WorkspaceMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceMode.swift; sourceTree = "<group>"; };
 		ED0DE64430B997B8006A44DB /* ToolCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCall.swift; sourceTree = "<group>"; };
 		ED0DE64530B997B8006A44DB /* ModelsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsStore.swift; sourceTree = "<group>"; };
 		ED0DE64630B997B8006A44DB /* ConversationListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationListViewModel.swift; sourceTree = "<group>"; };
@@ -307,6 +310,7 @@
 		ED0DE7E130B997BB006A44DB /* CustomSecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomSecretStore.swift; sourceTree = "<group>"; };
 		ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolManagerView.swift; sourceTree = "<group>"; };
 		ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsManagerView.swift; sourceTree = "<group>"; };
+		E1A0000E30B997BB006A44DB /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
 		ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagerWindow.swift; sourceTree = "<group>"; };
 		ED0DE7D330B997BB006A44DB /* CustomTools */ = {
 			isa = PBXGroup;
@@ -472,6 +476,7 @@
 				ED0DE64030B997B8006A44DB /* ModelKind.swift */,
 				ED0DE64230B997B8006A44DB /* Provider.swift */,
 				ED0DE64330B997B8006A44DB /* ModelConfig.swift */,
+				E1A0000C30B997BB006A44DB /* WorkspaceMode.swift */,
 				ED0DE64430B997B8006A44DB /* ToolCall.swift */,
 				ED0DE67230B997B8006A44DB /* JSONValue.swift */,
 				ED0DE67330B997B8006A44DB /* ToolDefinition.swift */,
@@ -682,6 +687,7 @@
 				ED0DE7C530B997BB006A44DB /* RAGView.swift */,
 				ED0DE7D030B997BB006A44DB /* CustomToolManagerView.swift */,
 				ED0DE7D230B997BB006A44DB /* ToolsManagerView.swift */,
+				E1A0000E30B997BB006A44DB /* ShortcutRecorderView.swift */,
 				ED0DE7D530B997BB006A44DB /* ManagerWindow.swift */,
 				EE0DE91F30B997B8006A44DB /* RunPanelView.swift */,
 				EE0DE92130B997B8006A44DB /* WorkspaceSettingsSheet.swift */,
@@ -885,6 +891,7 @@
 				ED0DE65030B997B8006A44DB /* ModelKind.swift in Sources */,
 				ED0DE65230B997B8006A44DB /* Provider.swift in Sources */,
 				ED0DE65330B997B8006A44DB /* ModelConfig.swift in Sources */,
+				E1A0000B30B997BB006A44DB /* WorkspaceMode.swift in Sources */,
 				ED0DE65430B997B8006A44DB /* ToolCall.swift in Sources */,
 				ED0DE65530B997B8006A44DB /* ModelsStore.swift in Sources */,
 				ED0DE65830B997B8006A44DB /* ImageService.swift in Sources */,
@@ -968,6 +975,7 @@
 				ED0DE7E230B997BB006A44DB /* CustomSecretStore.swift in Sources */,
 				ED0DE7CF30B997BB006A44DB /* CustomToolManagerView.swift in Sources */,
 				ED0DE7D130B997BB006A44DB /* ToolsManagerView.swift in Sources */,
+				E1A0000D30B997BB006A44DB /* ShortcutRecorderView.swift in Sources */,
 				ED0DE7D430B997BB006A44DB /* ManagerWindow.swift in Sources */,
 				ED0DE68230B997B8006A44DB /* SearchWebTool.swift in Sources */,
 				ED0DE75030B997BB006A44DB /* ToolConfirmation.swift in Sources */,

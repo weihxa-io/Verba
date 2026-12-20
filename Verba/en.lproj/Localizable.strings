@@ -1454,3 +1454,16 @@
 "拆分每页文字" = "Split per-page text";
 "每页画面提示词" = "Per-page scene prompts";
 "编写绘本 HTML" = "Write book HTML";
+"计划" = "Plan";
+"工作" = "Work";
+"对话" = "Chat";
+"切换计划/工作模式" = "Toggle Plan/Work mode";
+"当前为计划模式：只给方案，需要执行请切换到工作模式" = "Plan mode: proposals only — switch to Work mode to execute.";
+"计划：只给方案；工作：执行（需确认的仍会停下）" = "Plan: proposals only; Work: execute (confirmations still stop)";
+"计划模式下不执行该操作；如需真正执行，请切换到工作模式。" = "This action is not performed in Plan mode; switch to Work mode to actually execute.";
+"切换计划/工作模式快捷键" = "Plan/Work mode shortcut";
+"仅在绑定了工作区的对话中生效。计划模式只给方案、不执行改动。" = "Only applies to chats with a workspace bound. Plan mode only proposes and does not make changes.";
+"未设置" = "Not set";
+"按下快捷键…" = "Press shortcut…";
+"清除快捷键" = "Clear shortcut";
+"恢复默认" = "Reset to default";

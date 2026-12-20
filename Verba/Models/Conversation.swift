@@ -18,8 +18,15 @@ struct Conversation: Identifiable, Codable, Equatable {
     var agentID: UUID?
     /// 本会话绑定的工作区根目录（绝对路径）；nil = 未选择工作区（文件工具不可用）
     var workspacePath: String?
+    /// 工作区模式（仅绑定工作区时生效）；nil 视为 .work
+    var workspaceMode: WorkspaceMode?
     /// 本会话是否在每条消息自动检索本地知识库；nil 视为 true
     var knowledgeEnabled: Bool?
+
+    /// 有效工作区模式（未设置→工作）
+    var effectiveWorkspaceMode: WorkspaceMode { workspaceMode ?? .work }
+    /// 是否处于「计划模式」且已绑定工作区
+    var isPlanMode: Bool { workspacePath != nil && effectiveWorkspaceMode == .plan }
 
     init(id: UUID = UUID(),
          title: String = "新对话",
@@ -32,6 +39,7 @@ struct Conversation: Identifiable, Codable, Equatable {
          agentMode: Bool = false,
          agentID: UUID? = nil,
          workspacePath: String? = nil,
+         workspaceMode: WorkspaceMode? = nil,
          knowledgeEnabled: Bool? = nil) {
         self.id = id
         self.title = title
@@ -44,12 +52,13 @@ struct Conversation: Identifiable, Codable, Equatable {
         self.agentMode = agentMode
         self.agentID = agentID
         self.workspacePath = workspacePath
+        self.workspaceMode = workspaceMode
         self.knowledgeEnabled = knowledgeEnabled
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, messages, modelConfigID, createdAt, updatedAt
-        case summary, summaryCutoffMessageID, agentMode, agentID, workspacePath, knowledgeEnabled
+        case summary, summaryCutoffMessageID, agentMode, agentID, workspacePath, workspaceMode, knowledgeEnabled
     }
 
     // 全部字段容错解码：开发期允许旧文件缺字段
@@ -66,6 +75,7 @@ struct Conversation: Identifiable, Codable, Equatable {
         agentMode = try c.decodeIfPresent(Bool.self, forKey: .agentMode) ?? false
         agentID = try c.decodeIfPresent(UUID.self, forKey: .agentID)
         workspacePath = try c.decodeIfPresent(String.self, forKey: .workspacePath)
+        workspaceMode = try c.decodeIfPresent(WorkspaceMode.self, forKey: .workspaceMode)
         knowledgeEnabled = try c.decodeIfPresent(Bool.self, forKey: .knowledgeEnabled)
     }
 }

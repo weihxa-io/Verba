@@ -29,7 +29,7 @@ final class VerbaDB {
         CREATE TABLE IF NOT EXISTS conversations(
             id TEXT PRIMARY KEY, title TEXT, kind TEXT, model_config_id TEXT,
             created_at REAL, updated_at REAL, summary TEXT, summary_cutoff_message_id TEXT,
-            agent_mode INTEGER, agent_id TEXT, workspace_path TEXT, knowledge_enabled INTEGER);
+            agent_mode INTEGER, agent_id TEXT, workspace_path TEXT, workspace_mode TEXT, knowledge_enabled INTEGER);
 
         CREATE TABLE IF NOT EXISTS messages(
             id TEXT PRIMARY KEY, conversation_id TEXT, ord INTEGER, role TEXT, content TEXT,
@@ -61,6 +61,7 @@ final class VerbaDB {
         ensureColumn(table: "messages", column: "knowledge_source_names", definition: "BLOB")
         ensureColumn(table: "workflow_runs", column: "artifacts_json", definition: "TEXT")
         ensureColumn(table: "workflow_runs", column: "graph_json", definition: "TEXT")
+        ensureColumn(table: "conversations", column: "workspace_mode", definition: "TEXT")
     }
 
     private func ensureColumn(table: String, column: String, definition: String) {
@@ -113,7 +114,7 @@ final class VerbaDB {
     func loadConversations() -> [Conversation] {
         queue.sync {
             var conversations: [Conversation] = []
-            guard let stmt = prepare("SELECT id, title, kind, model_config_id, created_at, updated_at, summary, summary_cutoff_message_id, agent_mode, agent_id, workspace_path, knowledge_enabled FROM conversations;") else { return [] }
+            guard let stmt = prepare("SELECT id, title, kind, model_config_id, created_at, updated_at, summary, summary_cutoff_message_id, agent_mode, agent_id, workspace_path, knowledge_enabled, workspace_mode FROM conversations;") else { return [] }
             while sqlite3_step(stmt) == SQLITE_ROW {
                 guard let id = UUID(uuidString: text(stmt, 0) ?? "") else { continue }
                 var c = Conversation(id: id,
@@ -127,6 +128,7 @@ final class VerbaDB {
                                      agentMode: sqlite3_column_int(stmt, 8) != 0,
                                      agentID: text(stmt, 9).flatMap(UUID.init(uuidString:)),
                                      workspacePath: text(stmt, 10),
+                                     workspaceMode: text(stmt, 12).flatMap(WorkspaceMode.init(rawValue:)),
                                      knowledgeEnabled: sqlite3_column_type(stmt, 11) == SQLITE_NULL ? nil : sqlite3_column_int(stmt, 11) != 0)
                 c.messages = loadMessages(conversationID: id)
                 conversations.append(c)
@@ -173,7 +175,7 @@ final class VerbaDB {
     /// 会话标量字段 upsert（不含消息）
     func upsertConversation(_ c: Conversation) {
         queue.sync {
-            guard let stmt = prepare("INSERT OR REPLACE INTO conversations(id, title, kind, model_config_id, created_at, updated_at, summary, summary_cutoff_message_id, agent_mode, agent_id, workspace_path, knowledge_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,?);") else { return }
+            guard let stmt = prepare("INSERT OR REPLACE INTO conversations(id, title, kind, model_config_id, created_at, updated_at, summary, summary_cutoff_message_id, agent_mode, agent_id, workspace_path, knowledge_enabled, workspace_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?);") else { return }
             defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, c.id.uuidString)
             bindText(stmt, 2, c.title)
@@ -187,6 +189,7 @@ final class VerbaDB {
             bindText(stmt, 10, c.agentID?.uuidString)
             bindText(stmt, 11, c.workspacePath)
             if let k = c.knowledgeEnabled { sqlite3_bind_int(stmt, 12, k ? 1 : 0) } else { sqlite3_bind_null(stmt, 12) }
+            bindText(stmt, 13, c.workspaceMode?.rawValue)
             sqlite3_step(stmt)
         }
     }

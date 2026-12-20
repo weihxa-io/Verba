@@ -25,6 +25,12 @@ final class ChatViewModel: ObservableObject {
     private static let maxSearchesPerTurn = 2
     private static let maxFetchesPerTurn = 2
 
+    /// 计划模式下禁止（不被暴露/不执行）的工具：一切改动或产出类
+    static let planForbiddenToolNames: Set<String> = [
+        "write_file", "edit_file", "delete_file", "save_file", "save_to_knowledge",
+        "generate_image", "compose_document", "run_workflow", "open", "run_skill_script"
+    ]
+
     /// 单次生成内的工具调用预算（跨轮次累计）
     private final class ToolBudget {
         var searchCount = 0
@@ -181,6 +187,16 @@ final class ChatViewModel: ObservableObject {
         } else if let root = workspaceRoot, !WorkspacePath.isGitRepo(root) {
             let gitToolNames: Set<String> = [GitStatusTool().name, GitDiffTool().name]
             baseDefs.removeAll { gitToolNames.contains($0.function.name) }
+        }
+        // 计划模式（仅对话）：移除一切「改动 / 产出」类工具，以及自定义/MCP/技能脚本（只做调研与规划）
+        if conversation.isPlanMode {
+            let customNames = Set(CustomToolStore.shared.toolDefinitions.map { $0.function.name })
+            let mcpNames = Set(MCPManager.shared.toolDefinitions.map { $0.function.name })
+            baseDefs.removeAll {
+                Self.planForbiddenToolNames.contains($0.function.name)
+                    || customNames.contains($0.function.name)
+                    || mcpNames.contains($0.function.name)
+            }
         }
         let useTools = model.supportsTools && (!baseDefs.isEmpty || agent != nil)
         let preRetrieval = searchEnabled && (alwaysSearch || !model.supportsTools)
@@ -380,11 +396,13 @@ final class ChatViewModel: ObservableObject {
                              generation: ConversationGeneration) async {
         let maxLoops = BuiltinToolRegistry.maxLoops
         let budget = ToolBudget()
+        // 计划模式（仅对话、且绑定工作区）：只调研规划，不写入
+        let planMode = store.conversation(id: conversationID)?.isPlanMode ?? false
         // 工作区上下文：按当前会话绑定的工作区根目录 + 全局开关构建
         let toolContext = ToolContext(
             workspaceRoot: WorkspaceStore.shared.rootURL(for: store.conversation(id: conversationID)),
             runID: generation.traceRunID,
-            allowWrite: WorkspaceStore.shared.allowWrite,
+            allowWrite: WorkspaceStore.shared.allowWrite && !planMode,
             allowShell: WorkspaceStore.shared.allowShell
         )
         let forcedSkill = forcedSkillID.flatMap { SkillStore.shared.skill(id: $0) }
@@ -400,7 +418,7 @@ final class ChatViewModel: ObservableObject {
 
             let currentAgent = agentState.agent
             let agentToolScope: Set<String>? = currentAgent?.toolIDs.map(Set.init)
-            let delegation = currentAgent?.delegation ?? false
+            let delegation = (currentAgent?.delegation ?? false) && !planMode
             let skillCatalog = includeToolInstruction
                 ? SkillStore.shared.catalogText(restrictTo: currentAgent?.skillIDs.map(Set.init))
                 : nil
@@ -422,7 +440,8 @@ final class ChatViewModel: ObservableObject {
                                        includeAgent: delegation,
                                        agentSystemPrompt: currentAgent?.systemPrompt,
                                        overrideModelPrompt: currentAgent?.overrideModelPrompt ?? false,
-                                       handoffCatalog: handoffCatalog)
+                                       handoffCatalog: handoffCatalog,
+                                       planMode: planMode)
             let payloadMs = Int(Date().timeIntervalSince(buildStart) * 1000)
             let payloadChars = payload.reduce(0) { $0 + $1.content.count }
 
@@ -653,7 +672,7 @@ final class ChatViewModel: ObservableObject {
                                                            toolContext: ctxs[i], detail: details[i],
                                                            baseURL: baseURL, apiKey: apiKey, model: model,
                                                            provider: provider, agentState: agentState,
-                                                           generation: generation)
+                                                           generation: generation, planMode: planMode)
                             return (i, r)
                         }
                     }
@@ -667,7 +686,7 @@ final class ChatViewModel: ObservableObject {
                                                toolContext: ctxs[i], detail: details[i],
                                                baseURL: baseURL, apiKey: apiKey, model: model,
                                                provider: provider, agentState: agentState,
-                                               generation: generation)
+                                               generation: generation, planMode: planMode)
             }
             // 写回工具结果：图片生成替换渐进内容（含统一表头与顺序），其余按原顺序追加
             for i in calls.indices {
@@ -716,8 +735,14 @@ final class ChatViewModel: ObservableObject {
                              model: ModelConfig,
                              provider: Provider,
                              agentState: AgentRunState,
-                             generation: ConversationGeneration) async -> String {
+                             generation: ConversationGeneration,
+                             planMode: Bool = false) async -> String {
         let traceRunID = generation.traceRunID
+
+        // 计划模式兜底：改动/产出类工具一律拒绝执行
+        if planMode, Self.planForbiddenToolNames.contains(call.name) {
+            return L("计划模式下不执行该操作；如需真正执行，请切换到工作模式。")
+        }
 
         // 工具审批策略（人在环）
         let policy = GuardrailStore.shared.policy(for: call.name)
@@ -896,8 +921,22 @@ final class ChatViewModel: ObservableObject {
                               includeAgent: Bool = false,
                               agentSystemPrompt: String? = nil,
                               overrideModelPrompt: Bool = false,
-                              handoffCatalog: String? = nil) -> [Message] {
+                              handoffCatalog: String? = nil,
+                              planMode: Bool = false) -> [Message] {
         var systemParts: [String] = [Self.currentTimeContext()]
+        // 计划模式：只调研与规划，不执行改动
+        if planMode {
+            systemParts.append(toolText("""
+            你当前处于「计划模式」：只做调研与方案规划，输出清晰、可执行的实施计划（步骤/涉及文件/风险）。
+            在计划模式下**不要修改文件、不要产出文件、不要执行任何会改动内容的操作**（可运行只读的检查/过滤命令，如查看、搜索、grep）。
+            请勿声称已完成改动。计划写完后，**在结尾明确提示用户**：当前为计划模式，如需真正执行请切换到工作模式。
+            """, """
+            You are in PLAN mode: only research and produce a clear, actionable implementation plan (steps / files / risks).
+            In plan mode, **do NOT modify files, do NOT create files, and do NOT perform any operation that changes content**
+            (read-only inspection/filter commands such as viewing, searching, grep are allowed). Do not claim you made changes.
+            After the plan, **tell the user at the end**: you are in plan mode — switch to Work mode to actually execute.
+            """))
+        }
         // 输出语言：按当前界面语言要求模型作答
         systemParts.append(L("请始终使用中文回答，除非用户明确要求其他语言。"))
         let modelPrompt = model.systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)

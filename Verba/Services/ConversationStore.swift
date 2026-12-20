@@ -54,10 +54,18 @@ final class ConversationStore: ObservableObject {
         persistConversation(at: index)
     }
 
-    /// 设置某会话绑定的工作区根目录（nil = 清除）
+    /// 设置某会话绑定的工作区根目录（nil = 清除；清除时工作区模式重置为「工作」）
     func setWorkspace(id: UUID, path: String?) {
         guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
         conversations[index].workspacePath = path
+        if path == nil { conversations[index].workspaceMode = nil }
+        persistConversation(at: index)
+    }
+
+    /// 设置某会话的工作区模式（仅绑定工作区时有意义）
+    func setWorkspaceMode(id: UUID, _ mode: WorkspaceMode) {
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[index].workspaceMode = mode
         persistConversation(at: index)
     }
 
