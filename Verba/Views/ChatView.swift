@@ -460,11 +460,25 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
         }
     }
 
-    private var workspaceModeBinding: Binding<WorkspaceMode> {
-        Binding(
-            get: { conversation?.effectiveWorkspaceMode ?? .work },
-            set: { mode in if let id = conversation?.id { store.setWorkspaceMode(id: id, mode) } }
-        )
+    /// 计划/工作 模式按钮（选中项实心主题色）
+    @ViewBuilder
+    private func workspaceModeButton(_ mode: WorkspaceMode, in conversation: Conversation) -> some View {
+        if conversation.effectiveWorkspaceMode == mode {
+            Button {
+                store.setWorkspaceMode(id: conversation.id, mode)
+            } label: {
+                Text(mode.displayName).font(AppTheme.Typography.small)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AppTheme.Colors.assistantAccent)
+        } else {
+            Button {
+                store.setWorkspaceMode(id: conversation.id, mode)
+            } label: {
+                Text(mode.displayName).font(AppTheme.Typography.small)
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     /// 快捷键：切换计划/工作模式（仅绑定工作区、且未在生成时生效）
@@ -734,14 +748,11 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
             HStack(spacing: 8) {
                 ModelSwitcher(conversation: conversation, listVM: listVM)
                 if conversation.workspacePath != nil {
-                    Picker("", selection: workspaceModeBinding) {
-                        Text(WorkspaceMode.plan.displayName).tag(WorkspaceMode.plan)
-                        Text(WorkspaceMode.work.displayName).tag(WorkspaceMode.work)
+                    HStack(spacing: 6) {
+                        workspaceModeButton(.plan, in: conversation)
+                        workspaceModeButton(.work, in: conversation)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .tint(AppTheme.Colors.assistantAccent)
+                    .controlSize(.small)
                     .disabled(isGenerating)
                     .opacity(isGenerating ? 0.5 : 1)
                     .help(L("计划：只给方案；工作：执行（需确认的仍会停下）"))
