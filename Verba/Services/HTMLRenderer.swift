@@ -27,6 +27,7 @@ enum HTMLRenderer {
     /// 渲染 HTML → A4 分页 PDF，写入 url
     static func pdf(from html: String, to url: URL) async throws {
         let webView = try await makeWebView(html: html)
+        await prepareForCapture(webView)
         let blocksCss = await measureBlocks(webView)
         let edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
         let data = try await createPDFData(webView)
@@ -36,26 +37,55 @@ enum HTMLRenderer {
     /// 渲染 HTML → 图片（PNG/JPG）：把整段内容渲成一张图（适合海报/封面）
     static func image(from html: String, to url: URL, ext: String) async throws {
         let webView = try await makeWebView(html: html)
+        await prepareForCapture(webView)
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
     }
 
-    /// 建离屏 WebView 并加载 + 等图片解码
+    /// 建离屏 WebView 并加载
     private static func makeWebView(html: String) async throws -> WKWebView {
         let viewport = a4CSS
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: viewport.width, height: viewport.height))
         let loader = Loader()
         try await loader.load(webView, html: html)
-        try? await Task.sleep(nanoseconds: 400_000_000)
-        await waitForImages(webView)
         return webView
     }
 
-    /// 等所有 <img> 解码完成（避免大图 base64 未就绪就被截图）
-    private static func waitForImages(_ webView: WKWebView) async {
-        _ = try? await webView.callAsyncJavaScript(
-            "await Promise.all(Array.from(document.images).map(function(im){ return im.decode ? im.decode().catch(function(){}) : Promise.resolve(); })); return true;",
-            arguments: [:], in: nil, contentWorld: .page)
+    /// 截图前准备：预解码图片（含 CSS 背景图）→ 把离屏 WebView 高度撑到整页内容高度 → 触发绘制。
+    /// 关键：WebKit 在 createPDF 时对“视口外”的 CSS 背景图常不绘制；撑高 frame 后即全部在视口内。
+    /// 注意：离屏 webview 中 `requestAnimationFrame`/部分 Promise 可能不触发，故一律不 await 页面侧 Promise。
+    private static func prepareForCapture(_ webView: WKWebView) async {
+        // 1) 预解码：<img> 与 CSS background-image 的 data URI（不 await，仅触发解码）
+        _ = try? await webView.evaluateJavaScript(
+            """
+            (function(){
+              var all = document.querySelectorAll('*');
+              for (var i=0;i<all.length;i++){
+                var bi = getComputedStyle(all[i]).backgroundImage || '';
+                var m = bi.match(/url\\((['"]?)(.*?)\\1\\)/);
+                if (m && m[2].indexOf('data:') === 0) { var im = new Image(); im.src = m[2]; }
+              }
+              return true;
+            })()
+            """)
+
+        // 2) 把 frame 宽度保持 A4 CSS 宽，高度撑到整页内容高度（让离屏内容进入“视口”）
+        if let size = await contentSize(webView) {
+            let h = max(size.height, a4CSS.height)
+            webView.frame = NSRect(x: 0, y: 0, width: a4CSS.width, height: h)
+        }
+        // 3) 滚一遍 + 等一会儿，强制布局/绘制
+        _ = try? await webView.evaluateJavaScript("window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
+        try? await Task.sleep(nanoseconds: 400_000_000)
+    }
+
+    /// 内容尺寸（CSS 像素）
+    private static func contentSize(_ webView: WKWebView) async -> (width: Double, height: Double)? {
+        let js = "(function(){ return [document.documentElement.scrollWidth, document.documentElement.scrollHeight]; })()"
+        guard let r = try? await webView.evaluateJavaScript(js) else { return nil }
+        if let a = r as? [Double], a.count == 2 { return (a[0], a[1]) }
+        if let a = r as? [NSNumber], a.count == 2 { return (a[0].doubleValue, a[1].doubleValue) }
+        return nil
     }
 
     private static func createPDFData(_ webView: WKWebView) async throws -> Data {
