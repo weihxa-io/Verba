@@ -26,8 +26,7 @@ enum HTMLRenderer {
 
     /// 渲染 HTML → A4 分页 PDF，写入 url
     static func pdf(from html: String, to url: URL) async throws {
-        let webView = try await makeWebView(html: html)
-        await prepareForCapture(webView)
+        let webView = try await renderWebView(html: html)
         let blocksCss = await measureBlocks(webView)
         let edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
         let data = try await createPDFData(webView)
@@ -36,26 +35,33 @@ enum HTMLRenderer {
 
     /// 渲染 HTML → 图片（PNG/JPG）：把整段内容渲成一张图（适合海报/封面）
     static func image(from html: String, to url: URL, ext: String) async throws {
-        let webView = try await makeWebView(html: html)
-        await prepareForCapture(webView)
+        let webView = try await renderWebView(html: html)
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
     }
 
-    /// 建离屏 WebView 并加载
-    private static func makeWebView(html: String) async throws -> WKWebView {
-        let viewport = a4CSS
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: viewport.width, height: viewport.height))
-        let loader = Loader()
-        try await loader.load(webView, html: html)
-        return webView
+    /// 建用于截图的离屏 WebView：
+    /// 先用“探针”视图量出内容高度，再**按最终尺寸创建**渲染视图（**绝不在加载后对 live 视图改 frame**——
+    /// 对未挂窗口的离屏 WKWebView 运行时改 frame 会触发 WebKit 内部异常/崩溃；
+    /// 且让整页内容都在视口内，WebKit 才会把离屏的 CSS 背景图也绘制出来）。
+    private static func renderWebView(html: String) async throws -> WKWebView {
+        let probe = WKWebView(frame: NSRect(x: 0, y: 0, width: a4CSS.width, height: a4CSS.height))
+        let probeLoader = Loader()
+        try await probeLoader.load(probe, html: html)
+        let measured = await contentHeight(probe) ?? a4CSS.height
+        let targetH = max(measured, a4CSS.height)
+
+        let render = WKWebView(frame: NSRect(x: 0, y: 0, width: a4CSS.width, height: targetH))
+        let renderLoader = Loader()
+        try await renderLoader.load(render, html: html)
+        await preloadImages(render)
+        _ = try? await render.evaluateJavaScript("window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        return render
     }
 
-    /// 截图前准备：预解码图片（含 CSS 背景图）→ 把离屏 WebView 高度撑到整页内容高度 → 触发绘制。
-    /// 关键：WebKit 在 createPDF 时对“视口外”的 CSS 背景图常不绘制；撑高 frame 后即全部在视口内。
-    /// 注意：离屏 webview 中 `requestAnimationFrame`/部分 Promise 可能不触发，故一律不 await 页面侧 Promise。
-    private static func prepareForCapture(_ webView: WKWebView) async {
-        // 1) 预解码：<img> 与 CSS background-image 的 data URI（不 await，仅触发解码）
+    /// 预解码图片（`<img>` 与 CSS `background-image` 的 data URI）；不 await 页面 Promise（离屏可能不触发）
+    private static func preloadImages(_ webView: WKWebView) async {
         _ = try? await webView.evaluateJavaScript(
             """
             (function(){
@@ -68,23 +74,14 @@ enum HTMLRenderer {
               return true;
             })()
             """)
-
-        // 2) 把 frame 宽度保持 A4 CSS 宽，高度撑到整页内容高度（让离屏内容进入“视口”）
-        if let size = await contentSize(webView) {
-            let h = max(size.height, a4CSS.height)
-            webView.frame = NSRect(x: 0, y: 0, width: a4CSS.width, height: h)
-        }
-        // 3) 滚一遍 + 等一会儿，强制布局/绘制
-        _ = try? await webView.evaluateJavaScript("window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
-        try? await Task.sleep(nanoseconds: 400_000_000)
     }
 
-    /// 内容尺寸（CSS 像素）
-    private static func contentSize(_ webView: WKWebView) async -> (width: Double, height: Double)? {
-        let js = "(function(){ return [document.documentElement.scrollWidth, document.documentElement.scrollHeight]; })()"
+    /// 内容高度（CSS 像素）
+    private static func contentHeight(_ webView: WKWebView) async -> CGFloat? {
+        let js = "(function(){ return document.documentElement.scrollHeight; })()"
         guard let r = try? await webView.evaluateJavaScript(js) else { return nil }
-        if let a = r as? [Double], a.count == 2 { return (a[0], a[1]) }
-        if let a = r as? [NSNumber], a.count == 2 { return (a[0].doubleValue, a[1].doubleValue) }
+        if let d = r as? Double { return CGFloat(d) }
+        if let n = r as? NSNumber { return CGFloat(n.doubleValue) }
         return nil
     }
 

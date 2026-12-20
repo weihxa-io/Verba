@@ -267,8 +267,9 @@ struct LLMService {
                     }
 
                     for index in toolAccumulators.keys.sorted() {
-                        let acc = toolAccumulators[index]!
-                        continuation.yield(.toolCall(ToolCall(id: acc.id, name: acc.name, arguments: acc.arguments)))
+                        if let acc = toolAccumulators[index] {
+                            continuation.yield(.toolCall(ToolCall(id: acc.id, name: acc.name, arguments: acc.arguments)))
+                        }
                     }
                     VerbaLog.chat.notice("流结束 finish=\(lastFinishReason ?? "无", privacy: .public) DONE=\(sawDone, privacy: .public) 有推理=\(sawReasoning, privacy: .public) 工具=\(toolAccumulators.count, privacy: .public)")
                     continuation.yield(.finished(reason: lastFinishReason))
