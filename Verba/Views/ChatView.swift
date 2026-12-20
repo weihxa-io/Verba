@@ -467,8 +467,9 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
         )
     }
 
-    /// 快捷键：切换计划/工作模式（仅绑定工作区时生效）
+    /// 快捷键：切换计划/工作模式（仅绑定工作区、且未在生成时生效）
     private func toggleWorkspaceMode() {
+        guard !isGenerating else { return }
         guard let c = conversation, c.workspacePath != nil else { return }
         store.setWorkspaceMode(id: c.id, c.effectiveWorkspaceMode == .plan ? .work : .plan)
     }
@@ -740,6 +741,9 @@ struct ChatDetail: View {    @ObservedObject var store: ConversationStore
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
+                    .tint(AppTheme.Colors.assistantAccent)
+                    .disabled(isGenerating)
+                    .opacity(isGenerating ? 0.5 : 1)
                     .help(L("计划：只给方案；工作：执行（需确认的仍会停下）"))
                 }
                 Spacer(minLength: 0)
