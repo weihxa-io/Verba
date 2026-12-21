@@ -16,9 +16,9 @@ tools: generate_image, compose_document, fetch_font
 - **满幅插画做背景 + 文字悬浮其上**：每页用插图**铺满整页**（`position:absolute; inset:0; object-fit:cover`），文字**叠加在图上**（`position:absolute` 定位于下方/中部）。**不要**用“上面一张图、下面一段文字”的上下堆叠。
 - **文字可读性**：文字区加一层**半透明渐变遮罩**（如 `linear-gradient(180deg, transparent 40%, rgba(0,0,0,.55))`），保证白字清晰。
 - **封面 / 封底 + 页码**：首屏为**封面**（大标题 + 主图），末屏为**封底**（结束语/“完”）；**每页右下/底部居中显示页码**。
-- **字体（儿童体/萌体）**：优先用 `fetch_font` 下载一款萌体（如 `family:"站酷快乐体"` / `"霞鹜文楷"` / `"得意黑"`），它会返回可直接粘贴的 `@font-face` 片段（含本地路径，渲染时会 base64 内联）。**务必给出稳妥的字体栈回退**，例如：
-  `font-family:"ZCOOL KuaiLe","LXGW WenKai",'STYuanti',"YouYuan","PingFang SC",sans-serif;`
-  若下载失败，直接用系统圆体栈即可，不要卡住。
+- **字体（儿童体/萌体）**：优先用 `fetch_font` 下载一款萌体（如 `family:"站酷快乐体"` / `"站酷小薇"` / `"志莽行书"`，或 `"思源黑体"` 作正文），它会返回可直接粘贴的 `@font-face` 片段（含本地路径，渲染时会 base64 内联）。**务必给出稳妥的字体栈回退**，例如：
+  `font-family:"ZCOOL KuaiLe","ZCOOL XiaoWei",'STYuanti',"YouYuan","PingFang SC",sans-serif;`
+  若下载失败（某些网络连不上 CDN），直接用系统圆体栈即可，不要卡住。
 - **纸张方向**：按用户要求选 **A4 横版**（`@page{size:A4 landscape}`）或竖版（默认绘本常用**横版**）；版面按所选方向设计。
 - **精美**：统一配色主题（如温暖的米黄/奶油底色 + 高饱和标题色）、标题/正文字号层级分明、恰到好处的圆角与阴影、充足留白。
 - **自包含**：样式写在 `<style>` 内；图片用 `{{img:文件名}}`；不要引用外部图片。字体可来自 `fetch_font`（内联）或 CDN（仅 HTML 联网时可用；PDF 会用回退字体）。
