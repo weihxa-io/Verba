@@ -107,7 +107,6 @@ enum HTMLRenderer {
             VerbaLog.tools.notice("PDF 渲染(内容流) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 块数=\(blocksCss.count, privacy: .public)")
         }
 
-        await Self.convertImagesToBackground(webView)
         let data = try await createPDFData(webView)
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
@@ -118,8 +117,8 @@ enum HTMLRenderer {
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: css.width, height: css.height))
         let loader = Loader()
         try await loader.load(webView, html: renderHTML)
+        await convertImagesToBackground(webView)
         await awaitImages(webView)
-        await Self.convertImagesToBackground(webView)
 
         let count = await pageCount(webView)
         VerbaLog.tools.notice("PDF 逐页渲染 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
@@ -191,7 +190,6 @@ enum HTMLRenderer {
         let measured = await measure(html: renderHTML, cssWidth: css.width)
         let webView = try await renderWebView(html: renderHTML, cssWidth: css.width,
                                               targetHeight: max(measured.height, css.height))
-        await Self.convertImagesToBackground(webView)
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
     }
@@ -252,24 +250,27 @@ enum HTMLRenderer {
         let render = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: targetHeight))
         let loader = Loader()
         try await loader.load(render, html: html)
+        await convertImagesToBackground(render)
         await awaitImages(render)
         await evalVoid(render, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
         try? await Task.sleep(nanoseconds: 500_000_000)
         return render
     }
 
-    /// 截图前等待图片就绪：等 `<img>` 解码 + 预解码 CSS 背景图 data URI（含字体就绪）。
-    /// 带超时兜底——离屏 webview 里个别 Promise 可能不触发，超时即继续（不阻塞出图）。
+    /// 截图前等待图片就绪（**await 解码**，带超时）：等 `<img>` 解码 + 等各元素 **CSS 背景图 data URI**
+    /// （含刚由 `<img>` 转换来的背景）解码。离屏里个别 Promise 可能不触发 → 超时即继续。
     private static func awaitImages(_ webView: WKWebView) async {
         let js = """
         try { await document.fonts.ready; } catch (e) {}
-        await Promise.all(Array.from(document.images).map(function(im){ return im.decode ? im.decode().catch(function(){}) : Promise.resolve(); }));
+        var urls = [];
         var all = document.querySelectorAll('*');
         for (var i=0;i<all.length;i++){
           var bi = getComputedStyle(all[i]).backgroundImage || '';
           var m = bi.match(/url\\((['"]?)(.*?)\\1\\)/);
-          if (m && m[2].indexOf('data:') === 0) { var im = new Image(); im.src = m[2]; }
+          if (m && m[2].indexOf('data:') === 0) urls.push(m[2]);
         }
+        await Promise.all(urls.map(function(u){ return new Promise(function(res){ var im=new Image(); im.onload=im.onerror=function(){res();}; im.src=u; }); }));
+        await Promise.all(Array.from(document.images).map(function(im){ return im.decode ? im.decode().catch(function(){}) : Promise.resolve(); }));
         return true;
         """
         await withTimeout(seconds: 5) {
