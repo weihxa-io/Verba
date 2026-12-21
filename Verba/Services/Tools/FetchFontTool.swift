@@ -99,6 +99,12 @@ struct FetchFontTool: BuiltinTool {
             return toolText("仅支持 https 字体地址。", "Only https font URLs are supported.")
         }
 
+        // 本地已有则直接复用（不联网、不弹确认）
+        let slug = Self.slug(cssFamily)
+        if let cached = FontStore.existingFile(slug: slug) {
+            return Self.readyMessage(family: cssFamily, path: cached.path, cached: true)
+        }
+
         await report(String(format: toolText("正在下载字体：%@…", "Downloading font: %@…"), cssFamily))
         var lastError = ""
         for url in candidates {
@@ -106,24 +112,12 @@ struct FetchFontTool: BuiltinTool {
                 let data = try await Self.download(url)
                 let dir = try FontStore.ensureDirectory()
                 let ext = Self.fontExtension(url: url, data: data)
-                let fileName = "\(Self.slug(cssFamily)).\(ext)"
+                let fileName = "\(slug).\(ext)"
                 let fileURL = dir.appendingPathComponent(fileName)
                 try data.write(to: fileURL, options: [.atomic])
 
                 await report(nil)
-                return toolText("""
-                字体已就绪：\(cssFamily)
-                本地文件：\(fileURL.path)
-                在 <style> 中使用（渲染 HTML/PDF 时会 base64 内联，离线可用）：
-                @font-face{ font-family:"\(cssFamily)"; src:url("\(fileURL.path)"); font-display:swap; }
-                把 "\(cssFamily)" 放在字体栈首位，末尾保留系统字体回退（如 "PingFang SC","STYuanti",sans-serif）。
-                """, """
-                Font ready: \(cssFamily)
-                Local file: \(fileURL.path)
-                Use in <style> (inlined as base64 when rendered to HTML/PDF; works offline):
-                @font-face{ font-family:"\(cssFamily)"; src:url("\(fileURL.path)"); font-display:swap; }
-                Put "\(cssFamily)" first in the font stack and keep a system fallback (e.g. "PingFang SC","STYuanti",sans-serif).
-                """)
+                return Self.readyMessage(family: cssFamily, path: fileURL.path, cached: false)
             } catch {
                 lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 continue
@@ -133,6 +127,19 @@ struct FetchFontTool: BuiltinTool {
         await report(nil)
         return String(format: toolText("字体下载失败（已尝试多个镜像：%@）。请改用系统字体回退（如 \"PingFang SC\"、\"STYuanti\"、\"YouYuan\"），继续完成排版，不要卡住。",
                                        "Font download failed (tried multiple mirrors: %@). Use a system font fallback (e.g. \"PingFang SC\", \"STYuanti\", \"YouYuan\") and continue; do not block."), lastError)
+    }
+
+    private static func readyMessage(family: String, path: String, cached: Bool) -> String {
+        let head = cached
+            ? toolText("字体已就绪（本地已有，无需下载）：\(family)", "Font ready (already local, no download needed): \(family)")
+            : toolText("字体已就绪：\(family)", "Font ready: \(family)")
+        return """
+        \(head)
+        本地文件：\(path)
+        在 <style> 中使用（渲染 HTML/PDF 时会 base64 内联，离线可用）：
+        @font-face{ font-family:"\(family)"; src:url("\(path)"); font-display:swap; }
+        把 "\(family)" 放在字体栈首位，末尾保留系统字体回退（如 "PingFang SC","STYuanti",sans-serif）。
+        """
     }
 
     // MARK: - 下载 / 镜像
