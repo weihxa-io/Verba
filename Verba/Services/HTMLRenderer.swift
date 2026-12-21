@@ -77,7 +77,7 @@ enum HTMLRenderer {
         // 分页式且含 .page 页块 → 逐页渲染再合并（无任何对齐/切片计算，最稳）
         let lower = html.lowercased()
         if Self.isPaginated(html) && (lower.contains("class=\"page") || lower.contains("class='page")) {
-            try await Self.pdfByPages(html: html, paper: paper, to: url)
+            try await Self.pdfBySnapshots(html: html, paper: paper, to: url)
             return
         }
 
@@ -110,29 +110,70 @@ enum HTMLRenderer {
         let data = try await createPDFData(webView)
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
-    /// 逐页渲染：一次只显示一个 `.page`，逐页 createPDF，再用 CoreGraphics 合并成多页 PDF。
-    private static func pdfByPages(html: String, paper: NSSize, to url: URL) async throws {
+    /// 逐页**截图**渲染：一次只显示一个 `.page`，用 `takeSnapshot`（会绘制 `<img>`）逐页取图，
+    /// 直接把每页位图绘入多页 PDF。彻底绕开 createPDF 不绘制 `<img>` 的问题。
+    private static func pdfBySnapshots(html: String, paper: NSSize, to url: URL) async throws {
         let css = Self.cssSize(forPt: paper)
         let renderHTML = Self.injectPageRenderStyles(html)
+
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: css.width, height: css.height))
+        // 挂到离屏窗口：takeSnapshot 需要视图在窗口层级中才能真正渲染
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: css.width, height: css.height),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.setFrameOrigin(NSPoint(x: -40000, y: -40000))
+        window.contentView = webView
+        window.orderBack(nil)
+
         let loader = Loader()
         try await loader.load(webView, html: renderHTML)
-        await convertImagesToBackground(webView)
         await awaitImages(webView)
 
         let count = await pageCount(webView)
-        VerbaLog.tools.notice("PDF 逐页渲染 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
+        VerbaLog.tools.notice("PDF 逐页截图 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
 
-        var datas: [Data] = []
+        let out = NSMutableData()
+        guard let consumer = CGDataConsumer(data: out as CFMutableData) else { throw RenderError.failed(L("无法创建 PDF")) }
+        var mediaBox = CGRect(x: 0, y: 0, width: paper.width, height: paper.height)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else { throw RenderError.failed(L("无法创建 PDF")) }
+
         for k in 0..<max(count, 1) {
             await evalVoid(webView, """
             var ps = document.querySelectorAll('.page');
             for (var i=0;i<ps.length;i++){ ps[i].classList.toggle('verba-page-active', i === \(k)); }
             """)
-            try? await Task.sleep(nanoseconds: 120_000_000)
-            datas.append(try await createPDFData(webView))
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            if let cg = try? await snapshot(webView, pixelWidth: paper.width * 2) {
+                ctx.beginPDFPage(nil)
+                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: paper.width, height: paper.height))
+                ctx.endPDFPage()
+            } else {
+                ctx.beginPDFPage(nil)
+                ctx.endPDFPage()
+            }
         }
-        try Self.mergePDFs(datas, paper: paper, to: url)
+        ctx.closePDF()
+        window.orderOut(nil); window.close()
+        try out.write(to: url)
+    }
+
+    /// 对当前视图截图（会绘制 `<img>`），返回 CGImage；pixelWidth 控制清晰度（约 2x 纸宽）。
+    private static func snapshot(_ webView: WKWebView, pixelWidth: CGFloat) async throws -> CGImage {
+        let config = WKSnapshotConfiguration()
+        config.rect = CGRect(origin: .zero, size: webView.bounds.size)
+        config.snapshotWidth = NSNumber(value: Double(pixelWidth))
+        let image: NSImage = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<NSImage, Error>) in
+            webView.takeSnapshot(with: config) { image, error in
+                if let error { cont.resume(throwing: error) }
+                else if let image { cont.resume(returning: image) }
+                else { cont.resume(throwing: RenderError.failed("takeSnapshot 返回空")) }
+            }
+        }
+        var rect = CGRect(origin: .zero, size: image.size)
+        guard let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) else {
+            throw RenderError.failed("无法获取截图位图")
+        }
+        return cg
     }
 
     private static func pageCount(_ webView: WKWebView) async -> Int {
@@ -153,33 +194,6 @@ enum HTMLRenderer {
         .page.verba-page-active{display:block!important}
         """
         return Self.injectStyle(html, css: css)
-    }
-
-    /// 把多个单页 PDF 合并为一个多页 PDF（每页缩放对齐到目标纸张）
-    nonisolated static func mergePDFs(_ pages: [Data], paper: NSSize, to url: URL) throws {
-        let out = NSMutableData()
-        guard let consumer = CGDataConsumer(data: out as CFMutableData) else {
-            throw RenderError.failed(L("无法创建 PDF"))
-        }
-        var mediaBox = CGRect(x: 0, y: 0, width: paper.width, height: paper.height)
-        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            throw RenderError.failed(L("无法创建 PDF"))
-        }
-        for data in pages {
-            guard let provider = CGDataProvider(data: data as CFData),
-                  let doc = CGPDFDocument(provider), let page = doc.page(at: 1) else { continue }
-            let box = page.getBoxRect(.mediaBox)
-            let sx = paper.width / max(box.width, 1)
-            let sy = paper.height / max(box.height, 1)
-            ctx.beginPDFPage(nil)
-            ctx.saveGState()
-            ctx.scaleBy(x: sx, y: sy)
-            ctx.drawPDFPage(page)
-            ctx.restoreGState()
-            ctx.endPDFPage()
-        }
-        ctx.closePDF()
-        try out.write(to: url)
     }
 
     /// 渲染 HTML → 图片（PNG/JPG）：把整段内容渲成一张图（适合海报/封面）
