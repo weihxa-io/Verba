@@ -73,6 +73,14 @@ enum HTMLRenderer {
     /// 渲染 HTML → 分页 PDF（纸张/方向由文档自身的 @page 或内容宽度决定），写入 url
     static func pdf(from html: String, to url: URL) async throws {
         let paper = await resolvePaper(html: html)
+
+        // 分页式且含 .page 页块 → 逐页渲染再合并（无任何对齐/切片计算，最稳）
+        let lower = html.lowercased()
+        if Self.isPaginated(html) && (lower.contains("class=\"page") || lower.contains("class='page")) {
+            try await Self.pdfByPages(html: html, paper: paper, to: url)
+            return
+        }
+
         let css = Self.cssSize(forPt: paper)
         let paginated = Self.isPaginated(html)
         let renderHTML = paginated ? Self.injectRenderNormalizer(html) : html
@@ -83,7 +91,6 @@ enum HTMLRenderer {
         let blocksCss: [[Double]]
         let edgesCss: [Double]
         if paginated {
-            // 已分页式：按固定纸张高度等距切片（各 .page 已被归一化为精确纸张尺寸、从 0 平铺）
             let ph = Double(css.height)
             var intervals: [[Double]] = []
             var y = 0.0
@@ -93,7 +100,7 @@ enum HTMLRenderer {
             }
             blocksCss = intervals
             edgesCss = []
-            VerbaLog.tools.notice("PDF 渲染(分页式) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 每页=\(Int(ph), privacy: .public)px 页数=\(intervals.count, privacy: .public)")
+            VerbaLog.tools.notice("PDF 渲染(分页式切片) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 页数=\(intervals.count, privacy: .public)")
         } else {
             blocksCss = await measureBlocks(webView)
             edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
@@ -102,6 +109,77 @@ enum HTMLRenderer {
 
         let data = try await createPDFData(webView)
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
+    }
+
+    /// 逐页渲染：一次只显示一个 `.page`，逐页 createPDF，再用 CoreGraphics 合并成多页 PDF。
+    private static func pdfByPages(html: String, paper: NSSize, to url: URL) async throws {
+        let css = Self.cssSize(forPt: paper)
+        let renderHTML = Self.injectPageRenderStyles(html)
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: css.width, height: css.height))
+        let loader = Loader()
+        try await loader.load(webView, html: renderHTML)
+        await awaitImages(webView)
+
+        let count = await pageCount(webView)
+        VerbaLog.tools.notice("PDF 逐页渲染 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
+
+        var datas: [Data] = []
+        for k in 0..<max(count, 1) {
+            await evalVoid(webView, """
+            var ps = document.querySelectorAll('.page');
+            for (var i=0;i<ps.length;i++){ ps[i].classList.toggle('verba-page-active', i === \(k)); }
+            """)
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            datas.append(try await createPDFData(webView))
+        }
+        try Self.mergePDFs(datas, paper: paper, to: url)
+    }
+
+    private static func pageCount(_ webView: WKWebView) async -> Int {
+        guard let r = try? await webView.evaluateJavaScript("(function(){return document.querySelectorAll('.page').length;})()") else { return 0 }
+        if let n = r as? NSNumber { return n.intValue }
+        if let d = r as? Double { return Int(d) }
+        if let i = r as? Int { return i }
+        return 0
+    }
+
+    /// 渲染专用：只显示 `.verba-page-active` 的那一页
+    private static func injectPageRenderStyles(_ html: String) -> String {
+        let css = """
+        html,body{margin:0!important;padding:0!important;gap:0!important;display:block!important;\
+        align-items:initial!important;background:#fff!important}\
+        .book{margin:0!important;padding:0!important;gap:0!important;display:block!important}\
+        .page{margin:0!important;border-radius:0!important;box-shadow:none!important;display:none!important}\
+        .page.verba-page-active{display:block!important}
+        """
+        return Self.injectStyle(html, css: css)
+    }
+
+    /// 把多个单页 PDF 合并为一个多页 PDF（每页缩放对齐到目标纸张）
+    nonisolated static func mergePDFs(_ pages: [Data], paper: NSSize, to url: URL) throws {
+        let out = NSMutableData()
+        guard let consumer = CGDataConsumer(data: out as CFMutableData) else {
+            throw RenderError.failed(L("无法创建 PDF"))
+        }
+        var mediaBox = CGRect(x: 0, y: 0, width: paper.width, height: paper.height)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+            throw RenderError.failed(L("无法创建 PDF"))
+        }
+        for data in pages {
+            guard let provider = CGDataProvider(data: data as CFData),
+                  let doc = CGPDFDocument(provider), let page = doc.page(at: 1) else { continue }
+            let box = page.getBoxRect(.mediaBox)
+            let sx = paper.width / max(box.width, 1)
+            let sy = paper.height / max(box.height, 1)
+            ctx.beginPDFPage(nil)
+            ctx.saveGState()
+            ctx.scaleBy(x: sx, y: sy)
+            ctx.drawPDFPage(page)
+            ctx.restoreGState()
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        try out.write(to: url)
     }
 
     /// 渲染 HTML → 图片（PNG/JPG）：把整段内容渲成一张图（适合海报/封面）
