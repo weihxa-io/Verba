@@ -86,7 +86,7 @@ enum HTMLRenderer {
         let renderHTML = paginated ? Self.injectRenderNormalizer(html) : html
         let measured = await measure(html: renderHTML, cssWidth: css.width)
         let targetH = max(measured.height, css.height)
-        let webView = try await renderWebView(html: renderHTML, cssWidth: css.width, targetHeight: targetH)
+        let (webView, window) = try await makeSnapshotWebView(html: renderHTML, cssWidth: css.width, height: targetH)
 
         let blocksCss: [[Double]]
         let edgesCss: [Double]
@@ -107,7 +107,8 @@ enum HTMLRenderer {
             VerbaLog.tools.notice("PDF 渲染(内容流) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 块数=\(blocksCss.count, privacy: .public)")
         }
 
-        let data = try await createPDFData(webView)
+        let data = try await tallPDFData(webView, cssWidth: css.width, targetHeight: targetH)
+        window.orderOut(nil); window.close()
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
     /// 逐页**截图**渲染：一次只显示一个 `.page`，用 `takeSnapshot`（会绘制 `<img>`）逐页取图，
@@ -115,19 +116,7 @@ enum HTMLRenderer {
     private static func pdfBySnapshots(html: String, paper: NSSize, to url: URL) async throws {
         let css = Self.cssSize(forPt: paper)
         let renderHTML = Self.injectPageRenderStyles(html)
-
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: css.width, height: css.height))
-        // 挂到离屏窗口：takeSnapshot 需要视图在窗口层级中才能真正渲染
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: css.width, height: css.height),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.setFrameOrigin(NSPoint(x: -40000, y: -40000))
-        window.contentView = webView
-        window.orderBack(nil)
-
-        let loader = Loader()
-        try await loader.load(webView, html: renderHTML)
-        await awaitImages(webView)
+        let (webView, window) = try await makeSnapshotWebView(html: renderHTML, cssWidth: css.width, height: css.height)
 
         let count = await pageCount(webView)
         VerbaLog.tools.notice("PDF 逐页截图 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
@@ -202,9 +191,10 @@ enum HTMLRenderer {
         let css = Self.cssSize(forPt: paper)
         let renderHTML = Self.isPaginated(html) ? Self.injectRenderNormalizer(html) : html
         let measured = await measure(html: renderHTML, cssWidth: css.width)
-        let webView = try await renderWebView(html: renderHTML, cssWidth: css.width,
-                                              targetHeight: max(measured.height, css.height))
-        let data = try await createPDFData(webView)
+        let (webView, window) = try await makeSnapshotWebView(html: renderHTML, cssWidth: css.width,
+                                                             height: max(measured.height, css.height))
+        let data = try await tallPDFData(webView, cssWidth: css.width, targetHeight: max(measured.height, css.height))
+        window.orderOut(nil); window.close()
         try Self.rasterize(data, ext: ext, to: url)
     }
 
@@ -258,17 +248,36 @@ enum HTMLRenderer {
         return (Double(cssWidth), Double(a4CSS.height))
     }
 
-    /// 建用于截图的离屏 WebView：**创建时就设定最终尺寸**（加载后绝不改 frame——会触发 WebKit 崩溃），
-    /// 并预解码图片、滚一遍，确保离屏内容（含 CSS 背景图）都被绘制。
-    private static func renderWebView(html: String, cssWidth: CGFloat, targetHeight: CGFloat) async throws -> WKWebView {
-        let render = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: targetHeight))
+    /// 建用于**截图**的离屏 WebView：**创建时就设定最终尺寸**（加载后绝不改 frame——会触发 WebKit 崩溃），
+    /// 挂到离屏窗口（`takeSnapshot` 需要视图在窗口层级中才能真正渲染），并等待图片就绪。
+    private static func makeSnapshotWebView(html: String, cssWidth: CGFloat, height: CGFloat) async throws -> (WKWebView, NSWindow) {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: height))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: cssWidth, height: height),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.setFrameOrigin(NSPoint(x: -40000, y: -40000))
+        window.contentView = webView
+        window.orderBack(nil)
         let loader = Loader()
-        try await loader.load(render, html: html)
-        await convertImagesToBackground(render)
-        await awaitImages(render)
-        await evalVoid(render, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
-        try? await Task.sleep(nanoseconds: 500_000_000)
-        return render
+        try await loader.load(webView, html: html)
+        await awaitImages(webView)
+        await evalVoid(webView, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
+        return (webView, window)
+    }
+
+    /// 把当前视图**截图**成一张“长单页 PDF”（页尺寸 = CSS 视口），供 `paginate` 切片。
+    /// 用 `takeSnapshot`（会绘制 `<img>`）替代 `createPDF`（不绘制 `<img>`）。
+    private static func tallPDFData(_ webView: WKWebView, cssWidth: CGFloat, targetHeight: CGFloat) async throws -> Data {
+        let cg = try await snapshot(webView, pixelWidth: cssWidth * 2)
+        let out = NSMutableData()
+        guard let consumer = CGDataConsumer(data: out as CFMutableData) else { throw RenderError.failed(L("无法创建 PDF")) }
+        var mediaBox = CGRect(x: 0, y: 0, width: cssWidth, height: targetHeight)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else { throw RenderError.failed(L("无法创建 PDF")) }
+        ctx.beginPDFPage(nil)
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cssWidth, height: targetHeight))
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return out as Data
     }
 
     /// 截图前等待图片就绪（**await 解码**，带超时）：等 `<img>` 解码 + 等各元素 **CSS 背景图 data URI**
@@ -302,45 +311,10 @@ enum HTMLRenderer {
         }
     }
 
-    /// 渲染专用：把“有尺寸的 `<img>`”改写为 CSS 背景图。
-    /// 原因：离屏 `WKWebView.createPDF` **不绘制 `<img>`**（即便等了 decode），但**会绘制 CSS 背景图**。
-    private static func convertImagesToBackground(_ webView: WKWebView) async {
-        await evalVoid(webView, """
-        var imgs = document.images;
-        for (var i=0;i<imgs.length;i++){
-          var im = imgs[i];
-          var src = im.getAttribute('src') || '';
-          if (!src) continue;
-          var cs = getComputedStyle(im);
-          var w = parseFloat(cs.width), h = parseFloat(cs.height);
-          if (!(w > 20 && h > 20)) continue;
-          var fit = (cs.objectFit || 'cover');
-          var pos = (cs.objectPosition || 'center');
-          im.removeAttribute('src');
-          im.removeAttribute('srcset');
-          im.style.backgroundImage = 'url("' + src + '")';
-          im.style.backgroundSize = (fit === 'contain' ? 'contain' : (fit === 'fill' ? '100% 100%' : 'cover'));
-          im.style.backgroundPosition = pos;
-          im.style.backgroundRepeat = 'no-repeat';
-        }
-        """)
-    }
-
     /// 执行“无返回值”脚本：包成返回 `true` 的 IIFE。
     /// 注意：`await webView.evaluateJavaScript(_:)` 的 async 变体返回 **非可选 `Any`**，脚本若返回 `undefined` 会内部 `result!` 崩溃。
     private static func evalVoid(_ webView: WKWebView, _ js: String) async {
         _ = try? await webView.evaluateJavaScript("(function(){ \(js) return true; })()")
-    }
-
-    private static func createPDFData(_ webView: WKWebView) async throws -> Data {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
-            webView.createPDF(configuration: WKPDFConfiguration()) { result in
-                switch result {
-                case .success(let d): cont.resume(returning: d)
-                case .failure(let e): cont.resume(throwing: e)
-                }
-            }
-        }
     }
 
     /// 量出"页面级区块"（顶层块）边界：从 body 起，遇到"多于一个子块"就返回这些子块。
