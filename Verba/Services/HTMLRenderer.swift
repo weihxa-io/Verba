@@ -107,10 +107,10 @@ enum HTMLRenderer {
             VerbaLog.tools.notice("PDF 渲染(内容流) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 块数=\(blocksCss.count, privacy: .public)")
         }
 
+        await Self.convertImagesToBackground(webView)
         let data = try await createPDFData(webView)
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
-
     /// 逐页渲染：一次只显示一个 `.page`，逐页 createPDF，再用 CoreGraphics 合并成多页 PDF。
     private static func pdfByPages(html: String, paper: NSSize, to url: URL) async throws {
         let css = Self.cssSize(forPt: paper)
@@ -119,6 +119,7 @@ enum HTMLRenderer {
         let loader = Loader()
         try await loader.load(webView, html: renderHTML)
         await awaitImages(webView)
+        await Self.convertImagesToBackground(webView)
 
         let count = await pageCount(webView)
         VerbaLog.tools.notice("PDF 逐页渲染 页数=\(count, privacy: .public) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt")
@@ -190,6 +191,7 @@ enum HTMLRenderer {
         let measured = await measure(html: renderHTML, cssWidth: css.width)
         let webView = try await renderWebView(html: renderHTML, cssWidth: css.width,
                                               targetHeight: max(measured.height, css.height))
+        await Self.convertImagesToBackground(webView)
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
     }
@@ -283,6 +285,30 @@ enum HTMLRenderer {
             await group.next()
             group.cancelAll()
         }
+    }
+
+    /// 渲染专用：把“有尺寸的 `<img>`”改写为 CSS 背景图。
+    /// 原因：离屏 `WKWebView.createPDF` **不绘制 `<img>`**（即便等了 decode），但**会绘制 CSS 背景图**。
+    private static func convertImagesToBackground(_ webView: WKWebView) async {
+        await evalVoid(webView, """
+        var imgs = document.images;
+        for (var i=0;i<imgs.length;i++){
+          var im = imgs[i];
+          var src = im.getAttribute('src') || '';
+          if (!src) continue;
+          var cs = getComputedStyle(im);
+          var w = parseFloat(cs.width), h = parseFloat(cs.height);
+          if (!(w > 20 && h > 20)) continue;
+          var fit = (cs.objectFit || 'cover');
+          var pos = (cs.objectPosition || 'center');
+          im.removeAttribute('src');
+          im.removeAttribute('srcset');
+          im.style.backgroundImage = 'url("' + src + '")';
+          im.style.backgroundSize = (fit === 'contain' ? 'contain' : (fit === 'fill' ? '100% 100%' : 'cover'));
+          im.style.backgroundPosition = pos;
+          im.style.backgroundRepeat = 'no-repeat';
+        }
+        """)
     }
 
     /// 执行“无返回值”脚本：包成返回 `true` 的 IIFE。
