@@ -121,9 +121,28 @@ struct ComposeDocumentTool: BuiltinTool {
 
     // MARK: - 图片内联
 
-    /// 注入打印保真样式（背景/颜色不被优化掉；不影响设计）
+    /// 注入打印保真样式（背景/颜色不被优化掉；不影响设计）。
+    /// 对**分页式排版**（含 .page / page-break / break-after:page）额外注入打印中和样式：
+    /// 打印时去掉 body 的 gap/padding/居中，使各页精确铺满纸张、不切图（屏幕显示不受影响）。
     static func injectPrintStyles(_ html: String) -> String {
-        let style = "<style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style>"
+        var css = "*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}"
+        let lower = html.lowercased()
+        let paginated = lower.contains("class=\"page")
+            || lower.contains("class='page")
+            || lower.contains("page-break")
+            || lower.contains("break-after:page")
+            || lower.contains("break-after: page")
+            || lower.contains("break-inside")
+        if paginated {
+            css += """
+            @media print{html,body{margin:0!important;padding:0!important;background:#fff!important;\
+            display:block!important;gap:0!important;align-items:initial!important}\
+            .page{margin:0!important;border-radius:0!important;box-shadow:none!important;\
+            break-inside:avoid;page-break-inside:avoid}}
+            """
+            if !lower.contains("@page") { css += "@page{margin:0}" }
+        }
+        let style = "<style>\(css)</style>"
         if html.range(of: "</head>", options: .caseInsensitive) != nil {
             return html.replacingOccurrences(of: "</head>", with: style + "</head>",
                                              options: .caseInsensitive)

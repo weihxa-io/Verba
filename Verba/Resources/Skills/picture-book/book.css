@@ -24,6 +24,9 @@ body{
   height:var(--pageH);
   overflow:hidden;
   page-break-after:always;
+  break-after:page;
+  break-inside:avoid;
+  page-break-inside:avoid;
   background:#000;
 }
 
@@ -81,3 +84,14 @@ body{
   text-shadow:0 4px 22px rgba(0,0,0,.75);
 }
 .page.end > .caption{ bottom:auto; top:50%; transform:translateY(-50%); }
+
+/* 纸张：A4 横版；竖版请改为 A4 portrait 并把 --pageW/--pageH 互换 */
+@page{ size:A4 landscape; margin:0; }
+
+/* 打印时：去掉 body 的 gap/padding/居中，使各页精确铺满纸张、不切图（屏幕显示不受影响） */
+@media print{
+  html,body{ margin:0!important; padding:0!important; background:#fff!important;
+             display:block!important; gap:0!important; align-items:initial!important; }
+  .page{ margin:0!important; border-radius:0!important; box-shadow:none!important;
+         break-inside:avoid; page-break-inside:avoid; }
+}

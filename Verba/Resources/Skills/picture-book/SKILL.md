@@ -24,7 +24,10 @@ tools: generate_image, compose_document, fetch_font
 - **自包含**：样式写在 `<style>` 内；图片用 `{{img:文件名}}`；不要引用外部图片。字体可来自 `fetch_font`（内联）或 CDN（仅 HTML 联网时可用；PDF 会用回退字体）。
 
 ## 用 CSS 控制分页（可选）
-- 每页做成一个 `.page` 区块；**PDF 会按 A4 高度在区块边界智能分页**（不切断图/文）。可参考技能资源 `book.css` 作为**基线**，按需覆盖。
+- 每页做成一个 `.page` 区块，**用精确纸张尺寸**（`width`/`height` 用 `mm`，如横版 `297mm × 210mm`；**不要用 `aspect-ratio`**），并加 `page-break-after:always` / `break-after:page`；本工具渲染 PDF 会**在区块边界智能分页**（不切断图/文）。
+- 加 `@page{ size:A4 landscape; margin:0 }`（竖版改 `A4 portrait`）。
+- **浏览器打印为 PDF 也不能切图**：屏幕上的 `body` gap/padding 会**在打印时被自动中和**（也可自行加 `@media print{ body{display:block;gap:0;padding:0} .page{margin:0} }`）。
+- 可参考技能资源 `book.css` 作为**基线**（已含上述 `@page`/打印中和），按需覆盖。
 
 ## 注意
 - 页数别太长：用户说“4 页左右”就做 封面 + 4 正文 + 封底。
