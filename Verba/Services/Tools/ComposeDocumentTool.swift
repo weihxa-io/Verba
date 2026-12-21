@@ -195,6 +195,10 @@ struct ComposeDocumentTool: BuiltinTool {
         case "bmp": return "image/bmp"
         case "tiff": return "image/tiff"
         case "heic": return "image/heic"
+        case "woff2": return "font/woff2"
+        case "woff": return "font/woff"
+        case "ttf": return "font/ttf"
+        case "otf": return "font/otf"
         default: return "image/png"
         }
     }

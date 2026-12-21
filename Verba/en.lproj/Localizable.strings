@@ -1467,3 +1467,15 @@
 "按下快捷键…" = "Press shortcut…";
 "清除快捷键" = "Clear shortcut";
 "恢复默认" = "Reset to default";
+"字体" = "Fonts";
+"已下载 %d 个字体" = "%d font(s) downloaded";
+"清空已下载字体" = "Clear downloaded fonts";
+"清空已下载的字体？" = "Clear downloaded fonts?";
+"对话中模型需要萌体/儿童体等时，会按需从公网下载并保存到本地；渲染 HTML/PDF 时内联，离线可用。下载失败会自动回退到系统字体。" = "When the model needs a cute/kids font in a chat, it downloads it on demand from the internet and saves it locally; it's inlined when rendering HTML/PDF and works offline. If the download fails, it falls back to system fonts.";
+"下载字体" = "Download font";
+"从链接导入…（SKILL.md / Git 仓库）" = "Import from URL… (SKILL.md / Git repo)";
+"从链接导入技能" = "Import skill from URL";
+"填入一个 SKILL.md 的直链，或一个 Git 仓库地址（会浅克隆并查找其中的 SKILL.md）。" = "Enter a direct SKILL.md URL, or a Git repository URL (it will be shallow-cloned and its SKILL.md found).";
+"正在导入…" = "Importing…";
+"链接无效（需为 http(s) 的 SKILL.md 或 Git 仓库地址）" = "Invalid URL (needs an http(s) SKILL.md or Git repo URL)";
+"导入失败：%@" = "Import failed: %@";

@@ -414,13 +414,28 @@ final class GraphRunner: ObservableObject {
     private func runAgent(_ node: GraphNode, graph: WorkflowGraph, baseURL: String, key: String, model: String,
                           prompt: String) async throws -> String {
         let webSearchOn = UserDefaults.standard.object(forKey: "search.enabled") as? Bool ?? false
-        let tools = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
+        var tools = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
+        // 节点限定的工具（只收窄，不能授予）
+        if let ids = node.toolIDs, !ids.isEmpty {
+            let allowed = Set(ids)
+            tools = tools.filter { allowed.contains($0.function.name) }
+        }
+        // 技能：开放技能读取工具（受总开关约束）；节点可用 skillIDs 收窄
+        let skillRestrict = node.skillIDs.map(Set.init)
+        if SkillStore.shared.isEnabled {
+            tools.append(LoadSkillTool().definition)
+            tools.append(ReadSkillResourceTool().definition)
+            if SkillStore.shared.allowScripts { tools.append(RunSkillScriptTool().definition) }
+        }
         let ctx = ToolContext(workspaceRoot: nil, runID: runID,
                               allowWrite: WorkspaceStore.shared.allowWrite, allowShell: WorkspaceStore.shared.allowShell)
 
         var messages: [Message] = []
-        var system = ""
-        if !system.isEmpty { messages.append(Message(role: .system, content: system)) }
+        var sysParts: [String] = []
+        if let catalog = SkillStore.shared.catalogText(restrictTo: skillRestrict) { sysParts.append(catalog) }
+        if !sysParts.isEmpty {
+            messages.append(Message(role: .system, content: sysParts.joined(separator: "\n\n")))
+        }
         messages.append(Message(role: .user, content: prompt))
 
         var acc = ""

@@ -9,6 +9,9 @@ struct SkillManagerView: View {
     @State private var search = ""
     @State private var editorMode: EditorMode?
     @State private var showingGenerate = false
+    @State private var showingImportURL = false
+    @State private var importURLText = ""
+    @State private var isImporting = false
     @State private var errorMessage: String?
 
     private struct EditorMode: Identifiable {
@@ -32,6 +35,7 @@ struct SkillManagerView: View {
                 editorMode = EditorMode(existing: nil, draft: draft)
             }
         }
+        .sheet(isPresented: $showingImportURL) { importURLSheet }
         .alert(L("操作失败"), isPresented: errorBinding) {
             Button(L("好"), role: .cancel) {}
         } message: {
@@ -72,6 +76,7 @@ struct SkillManagerView: View {
             Menu {
                 Button(L("从 SKILL.md 导入…")) { importMarkdown() }
                 Button(L("从文件夹导入…")) { importFolder() }
+                Button(L("从链接导入…（SKILL.md / Git 仓库）")) { showingImportURL = true }
             } label: {
                 Label(L("导入"), systemImage: "square.and.arrow.down")
             }
@@ -201,6 +206,55 @@ struct SkillManagerView: View {
             editorMode = EditorMode(existing: skill, draft: SkillDraft(skill: skill))
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private var importURLSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("从链接导入技能")).font(.headline)
+            Text(L("填入一个 SKILL.md 的直链，或一个 Git 仓库地址（会浅克隆并查找其中的 SKILL.md）。"))
+                .font(AppTheme.Typography.small)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+            TextField("https://…", text: $importURLText)
+                .textFieldStyle(.roundedBorder)
+            if isImporting {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(L("正在导入…")).font(AppTheme.Typography.small)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+            }
+            HStack {
+                Spacer()
+                Button(L("取消")) { showingImportURL = false }
+                    .keyboardShortcut(.cancelAction)
+                Button(L("导入")) { startImportURL() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(importURLText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isImporting)
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+    }
+
+    private func startImportURL() {
+        let raw = importURLText
+        isImporting = true
+        Task {
+            do {
+                let skill = try await SkillWriter.importFromURL(raw)
+                await MainActor.run {
+                    isImporting = false
+                    showingImportURL = false
+                    importURLText = ""
+                    editorMode = EditorMode(existing: skill, draft: SkillDraft(skill: skill))
+                }
+            } catch {
+                await MainActor.run {
+                    isImporting = false
+                    errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            }
         }
     }
 

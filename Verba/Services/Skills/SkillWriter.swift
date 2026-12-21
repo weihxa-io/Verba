@@ -8,6 +8,8 @@ enum SkillWriterError: LocalizedError {
     case noSkillFile
     case noName
     case writeFailed(String)
+    case badURL
+    case downloadFailed(String)
 
     var errorDescription: String? {
         switch self {
@@ -16,6 +18,8 @@ enum SkillWriterError: LocalizedError {
         case .noSkillFile: return L("未找到 SKILL.md")
         case .noName: return L("无法解析技能名称")
         case .writeFailed(let detail): return String(format: L("写入失败：%@"), detail)
+        case .badURL: return L("链接无效（需为 http(s) 的 SKILL.md 或 Git 仓库地址）")
+        case .downloadFailed(let detail): return String(format: L("导入失败：%@"), detail)
         }
     }
 }
@@ -138,6 +142,63 @@ enum SkillWriter {
             throw SkillWriterError.writeFailed("导入后无法载入")
         }
         return skill
+    }
+
+    /// 从链接导入：`*.md` 直接下载为技能；否则视为 Git 仓库，浅克隆后取其 SKILL.md 所在目录。
+    @discardableResult
+    static func importFromURL(_ raw: String) async throws -> Skill {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: s), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http" else {
+            throw SkillWriterError.badURL
+        }
+        if url.pathExtension.lowercased() == "md" {
+            let (data, resp) = try await URLSession.shared.data(from: url)
+            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw SkillWriterError.downloadFailed("HTTP \(http.statusCode)")
+            }
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("verba-skill-\(UUID().uuidString).md")
+            try data.write(to: tmp)
+            defer { try? FileManager.default.removeItem(at: tmp) }
+            return try importSkillMarkdown(from: tmp)
+        }
+        // Git 仓库：浅克隆到临时目录，找含 SKILL.md 的目录
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("verba-skill-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        try runGitClone(url: url, into: tmp)
+        guard let skillDir = findSkillDirectory(in: tmp) else { throw SkillWriterError.noSkillFile }
+        return try importFolder(from: skillDir)
+    }
+
+    private static func runGitClone(url: URL, into dir: URL) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        process.arguments = ["clone", "--depth", "1", url.absoluteString, dir.appendingPathComponent("repo").path]
+        let errPipe = Pipe()
+        process.standardError = errPipe
+        process.standardOutput = Pipe()
+        do { try process.run() } catch {
+            throw SkillWriterError.downloadFailed("git 不可用（\(error.localizedDescription)）")
+        }
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw SkillWriterError.downloadFailed(err.isEmpty ? "git clone 失败" : String(err.prefix(200)))
+        }
+    }
+
+    private static func findSkillDirectory(in root: URL) -> URL? {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: root.appendingPathComponent("SKILL.md").path) { return root }
+        guard let entries = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return nil }
+        for e in entries where fm.fileExists(atPath: e.appendingPathComponent("SKILL.md").path) { return e }
+        for e in entries {
+            if let subs = try? fm.contentsOfDirectory(at: e, includingPropertiesForKeys: [.isDirectoryKey]) {
+                for s in subs where fm.fileExists(atPath: s.appendingPathComponent("SKILL.md").path) { return s }
+            }
+        }
+        return nil
     }
 
     /// 导出技能目录到指定父目录

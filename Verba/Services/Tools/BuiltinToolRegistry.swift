@@ -25,7 +25,8 @@ enum BuiltinToolRegistry {
         OpenTool(),
         RunWorkflowTool(),
         GenerateImageTool(),
-        ComposeDocumentTool()
+        ComposeDocumentTool(),
+        FetchFontTool()
     ]
 
     /// 工具调用最大轮数默认值

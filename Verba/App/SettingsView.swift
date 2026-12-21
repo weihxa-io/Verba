@@ -31,6 +31,8 @@ struct SettingsView: View {
     @State private var maxConcurrent: Int = GraphRunController.shared.maxConcurrent
     @State private var followRunning: Bool = (UserDefaults.standard.object(forKey: "workflow.followRunning") as? Bool) ?? true
     @State private var notificationsEnabled: Bool = NotificationService.shared.isEnabled
+    @State private var fontCount: Int = FontStore.count()
+    @State private var confirmClearFonts = false
 
     @MainActor
     init() {
@@ -46,12 +48,18 @@ struct SettingsView: View {
             workspaceSection
             workflowSection
             notificationSection
+            fontsSection
             providerSection
             modelSection
         }
         .formStyle(.grouped)
         .frame(width: 480)
         .padding()
+        .onAppear { fontCount = FontStore.count() }
+        .confirmationDialog(L("清空已下载的字体？"), isPresented: $confirmClearFonts, titleVisibility: .visible) {
+            Button(L("清空"), role: .destructive) { FontStore.clear(); fontCount = 0 }
+            Button(L("取消"), role: .cancel) {}
+        }
         .sheet(isPresented: $showingAddProvider) {
             ProviderEditorSheet(existing: nil) { name, baseURL, apiKey in
                 models.addProvider(name: name, baseURL: baseURL, apiKey: apiKey)
@@ -387,6 +395,20 @@ struct SettingsView: View {
             Text(L("前台只用应用内提示；最小化或切到后台时才发系统通知。"))
                 .font(AppTheme.Typography.small)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+    }
+
+    private var fontsSection: some View {
+        Section(L("字体")) {
+            HStack {
+                Text(String(format: L("已下载 %d 个字体"), fontCount))
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                Spacer()
+                Button(L("清空已下载字体")) { confirmClearFonts = true }
+                    .disabled(fontCount == 0)
+            }
+            note(L("对话中模型需要萌体/儿童体等时，会按需从公网下载并保存到本地；渲染 HTML/PDF 时内联，离线可用。下载失败会自动回退到系统字体。"))
         }
     }
 

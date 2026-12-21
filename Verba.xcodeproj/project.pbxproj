@@ -37,6 +37,7 @@
 		ED0DE65830B997B8006A44DB /* ImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64830B997B8006A44DB /* ImageService.swift */; };
 		ED0DE65930B997B8006A44DB /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE64930B997B8006A44DB /* ImageStore.swift */; };
 		E1A0000330B997BB006A44DB /* ImageExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0000430B997BB006A44DB /* ImageExporter.swift */; };
+		E1A0000F30B997BB006A44DB /* FontStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0001030B997BB006A44DB /* FontStore.swift */; };
 		E1A0000930B997BB006A44DB /* HTMLRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0000A30B997BB006A44DB /* HTMLRenderer.swift */; };
 		ED0DE76630B997BB006A44DB /* LogExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE76730B997BB006A44DB /* LogExporter.swift */; };
 		ED0DE66030B997B8006A44DB /* SearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE66230B997B8006A44DB /* SearchService.swift */; };
@@ -117,6 +118,7 @@
 		ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */; };
 		ED0DE90030B997BB006A44DB /* GenerateImageTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE90130B997BB006A44DB /* GenerateImageTool.swift */; };
 		E1A0000130B997BB006A44DB /* ComposeDocumentTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0000230B997BB006A44DB /* ComposeDocumentTool.swift */; };
+		E1A0001130B997BB006A44DB /* FetchFontTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A0001230B997BB006A44DB /* FetchFontTool.swift */; };
 		ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */; };
 		ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CC30B997BB006A44DB /* CustomTool.swift */; };
 		ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */; };
@@ -213,6 +215,7 @@
 		ED0DE64830B997B8006A44DB /* ImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageService.swift; sourceTree = "<group>"; };
 		ED0DE64930B997B8006A44DB /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
 		E1A0000430B997BB006A44DB /* ImageExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageExporter.swift; sourceTree = "<group>"; };
+		E1A0001030B997BB006A44DB /* FontStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontStore.swift; sourceTree = "<group>"; };
 		E1A0000A30B997BB006A44DB /* HTMLRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLRenderer.swift; sourceTree = "<group>"; };
 		ED0DE76730B997BB006A44DB /* LogExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExporter.swift; sourceTree = "<group>"; };
 		ED0DE66230B997B8006A44DB /* SearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchService.swift; sourceTree = "<group>"; };
@@ -304,6 +307,7 @@
 		ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKnowledgeTool.swift; sourceTree = "<group>"; };
 		ED0DE90130B997BB006A44DB /* GenerateImageTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerateImageTool.swift; sourceTree = "<group>"; };
 		E1A0000230B997BB006A44DB /* ComposeDocumentTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposeDocumentTool.swift; sourceTree = "<group>"; };
+		E1A0001230B997BB006A44DB /* FetchFontTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchFontTool.swift; sourceTree = "<group>"; };
 		ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunWorkflowTool.swift; sourceTree = "<group>"; };
 		ED0DE7CC30B997BB006A44DB /* CustomTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTool.swift; sourceTree = "<group>"; };
 		ED0DE7CE30B997BB006A44DB /* CustomToolStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomToolStore.swift; sourceTree = "<group>"; };
@@ -515,6 +519,7 @@
 				ED0DE64830B997B8006A44DB /* ImageService.swift */,
 				ED0DE64930B997B8006A44DB /* ImageStore.swift */,
 				E1A0000430B997BB006A44DB /* ImageExporter.swift */,
+				E1A0001030B997BB006A44DB /* FontStore.swift */,
 				E1A0000A30B997BB006A44DB /* HTMLRenderer.swift */,
 				ED0DE76730B997BB006A44DB /* LogExporter.swift */,
 				ED0DE76B30B997BB006A44DB /* UpdateChecker.swift */,
@@ -606,6 +611,7 @@
 				ED0DE7C830B997BB006A44DB /* SearchKnowledgeTool.swift */,
 				ED0DE90130B997BB006A44DB /* GenerateImageTool.swift */,
 				E1A0000230B997BB006A44DB /* ComposeDocumentTool.swift */,
+				E1A0001230B997BB006A44DB /* FetchFontTool.swift */,
 				ED0DE7CA30B997BB006A44DB /* RunWorkflowTool.swift */,
 			);
 			path = Tools;
@@ -897,6 +903,7 @@
 				ED0DE65830B997B8006A44DB /* ImageService.swift in Sources */,
 				ED0DE65930B997B8006A44DB /* ImageStore.swift in Sources */,
 				E1A0000330B997BB006A44DB /* ImageExporter.swift in Sources */,
+				E1A0000F30B997BB006A44DB /* FontStore.swift in Sources */,
 				E1A0000930B997BB006A44DB /* HTMLRenderer.swift in Sources */,
 				ED0DE76630B997BB006A44DB /* LogExporter.swift in Sources */,
 				ED0DE76A30B997BB006A44DB /* UpdateChecker.swift in Sources */,
@@ -969,6 +976,7 @@
 				ED0DE7C730B997BB006A44DB /* SearchKnowledgeTool.swift in Sources */,
 				ED0DE90030B997BB006A44DB /* GenerateImageTool.swift in Sources */,
 				E1A0000130B997BB006A44DB /* ComposeDocumentTool.swift in Sources */,
+				E1A0001130B997BB006A44DB /* FetchFontTool.swift in Sources */,
 				ED0DE7C930B997BB006A44DB /* RunWorkflowTool.swift in Sources */,
 				ED0DE7CB30B997BB006A44DB /* CustomTool.swift in Sources */,
 				ED0DE7CD30B997BB006A44DB /* CustomToolStore.swift in Sources */,
