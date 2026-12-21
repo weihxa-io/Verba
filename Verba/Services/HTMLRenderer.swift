@@ -21,39 +21,104 @@ enum HTMLRenderer {
 
     /// A4（竖版，72dpi 点）
     nonisolated static let a4 = NSSize(width: 595.28, height: 841.89)
+    /// A4 横版（点）
+    nonisolated static var a4Landscape: NSSize { NSSize(width: 841.89, height: 595.28) }
     /// A4 的 CSS 像素尺寸（96dpi）：210mm×297mm
     nonisolated static var a4CSS: NSSize { NSSize(width: 794, height: 1123) }
 
-    /// 渲染 HTML → A4 分页 PDF，写入 url
+    /// 点 → CSS 像素（96/72）。本项目管线里 createPDF 输出 1 CSS px = 1 pt，故 pt 需 ×96/72 得 CSS px。
+    nonisolated static func cssSize(forPt pt: NSSize) -> NSSize {
+        NSSize(width: pt.width * 96.0 / 72.0, height: pt.height * 96.0 / 72.0)
+    }
+
+    nonisolated private static func mmPt(_ w: Double, _ h: Double) -> NSSize {
+        NSSize(width: w * 72.0 / 25.4, height: h * 72.0 / 25.4)
+    }
+
+    /// 解析纸张名称（返回点）：A4/A3/A5/Letter/Legal/Tabloid，或 "宽x高"(mm)；含 landscape/横向 则横置。
+    nonisolated static func paperSize(named raw: String) -> NSSize? {
+        var s = raw.lowercased().trimmingCharacters(in: .whitespaces)
+        let landscape = s.contains("landscape") || s.contains("横向") || s.contains("横版")
+        for token in ["landscape", "portrait", "横向", "纵向", "横版", "竖版"] {
+            s = s.replacingOccurrences(of: token, with: "")
+        }
+        s = s.trimmingCharacters(in: .whitespaces)
+        var base: NSSize?
+        switch s.replacingOccurrences(of: " ", with: "") {
+        case "a3": base = mmPt(297, 420)
+        case "a4", "": base = a4
+        case "a5": base = mmPt(148, 210)
+        case "letter": base = NSSize(width: 612, height: 792)
+        case "legal": base = NSSize(width: 612, height: 1008)
+        case "tabloid": base = NSSize(width: 792, height: 1224)
+        default:
+            let norm = s.replacingOccurrences(of: "mm", with: "").replacingOccurrences(of: " ", with: "x")
+            let parts = norm.split(separator: "x").compactMap { Double($0) }
+            if parts.count == 2, parts[0] > 0, parts[1] > 0 { base = mmPt(parts[0], parts[1]) }
+        }
+        guard var size = base else { return nil }
+        if landscape { size = NSSize(width: size.height, height: size.width) }
+        return size
+    }
+
+    /// 从 HTML 的 @page 规则解析纸张（如 `@page{size:A4 landscape}`）
+    nonisolated static func paperFromHTML(_ html: String) -> NSSize? {
+        guard let re = try? NSRegularExpression(pattern: "@page[^\\{]*\\{[^}]*?size\\s*:\\s*([^;}]+)",
+                                                options: [.caseInsensitive, .dotMatchesLineSeparators]) else { return nil }
+        let ns = html as NSString
+        guard let m = re.firstMatch(in: html, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        return paperSize(named: ns.substring(with: m.range(at: 1)))
+    }
+
+    /// 渲染 HTML → 分页 PDF（纸张/方向由文档自身的 @page 或内容宽度决定），写入 url
     static func pdf(from html: String, to url: URL) async throws {
-        let webView = try await renderWebView(html: html)
+        let paper = await resolvePaper(html: html)
+        let css = Self.cssSize(forPt: paper)
+        let measured = await measure(html: html, cssWidth: css.width)
+        let targetH = max(measured.height, css.height)
+        let webView = try await renderWebView(html: html, cssWidth: css.width, targetHeight: targetH)
         let blocksCss = await measureBlocks(webView)
         let edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
         let data = try await createPDFData(webView)
-        try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: a4, to: url)
+        try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
 
     /// 渲染 HTML → 图片（PNG/JPG）：把整段内容渲成一张图（适合海报/封面）
     static func image(from html: String, to url: URL, ext: String) async throws {
-        let webView = try await renderWebView(html: html)
+        let paper = await resolvePaper(html: html)
+        let css = Self.cssSize(forPt: paper)
+        let measured = await measure(html: html, cssWidth: css.width)
+        let webView = try await renderWebView(html: html, cssWidth: css.width,
+                                              targetHeight: max(measured.height, css.height))
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
     }
 
-    /// 建用于截图的离屏 WebView：
-    /// 先用“探针”视图量出内容高度，再**按最终尺寸创建**渲染视图（**绝不在加载后对 live 视图改 frame**——
-    /// 对未挂窗口的离屏 WKWebView 运行时改 frame 会触发 WebKit 内部异常/崩溃；
-    /// 且让整页内容都在视口内，WebKit 才会把离屏的 CSS 背景图也绘制出来）。
-    private static func renderWebView(html: String) async throws -> WKWebView {
-        let probe = WKWebView(frame: NSRect(x: 0, y: 0, width: a4CSS.width, height: a4CSS.height))
-        let probeLoader = Loader()
-        try await probeLoader.load(probe, html: html)
-        let measured = await contentHeight(probe) ?? a4CSS.height
-        let targetH = max(measured, a4CSS.height)
+    /// 确定纸张：优先文档 @page；否则用内容宽度推断（>950px 视为横版）；都无则 A4 竖版。
+    private static func resolvePaper(html: String) async -> NSSize {
+        if let declared = Self.paperFromHTML(html) { return declared }
+        let s = await measure(html: html, cssWidth: a4CSS.width)
+        return s.width > 950 ? a4Landscape : a4
+    }
 
-        let render = WKWebView(frame: NSRect(x: 0, y: 0, width: a4CSS.width, height: targetH))
-        let renderLoader = Loader()
-        try await renderLoader.load(render, html: html)
+    /// 在指定 CSS 宽度下量内容尺寸（CSS 像素）
+    private static func measure(html: String, cssWidth: CGFloat) async -> (width: Double, height: Double) {
+        let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: a4CSS.height))
+        let loader = Loader()
+        do { try await loader.load(wv, html: html) } catch { return (Double(cssWidth), Double(a4CSS.height)) }
+        let js = "(function(){return [document.documentElement.scrollWidth, document.documentElement.scrollHeight];})()"
+        guard let r = try? await wv.evaluateJavaScript(js) else { return (Double(cssWidth), Double(a4CSS.height)) }
+        if let a = r as? [NSNumber], a.count == 2 { return (a[0].doubleValue, a[1].doubleValue) }
+        if let a = r as? [Double], a.count == 2 { return (a[0], a[1]) }
+        return (Double(cssWidth), Double(a4CSS.height))
+    }
+
+    /// 建用于截图的离屏 WebView：**创建时就设定最终尺寸**（加载后绝不改 frame——会触发 WebKit 崩溃），
+    /// 并预解码图片、滚一遍，确保离屏内容（含 CSS 背景图）都被绘制。
+    private static func renderWebView(html: String, cssWidth: CGFloat, targetHeight: CGFloat) async throws -> WKWebView {
+        let render = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: targetHeight))
+        let loader = Loader()
+        try await loader.load(render, html: html)
         await preloadImages(render)
         await evalVoid(render, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
         try? await Task.sleep(nanoseconds: 500_000_000)
@@ -80,15 +145,6 @@ enum HTMLRenderer {
               return true;
             })()
             """)
-    }
-
-    /// 内容高度（CSS 像素）
-    private static func contentHeight(_ webView: WKWebView) async -> CGFloat? {
-        let js = "(function(){ return document.documentElement.scrollHeight; })()"
-        guard let r = try? await webView.evaluateJavaScript(js) else { return nil }
-        if let d = r as? Double { return CGFloat(d) }
-        if let n = r as? NSNumber { return CGFloat(n.doubleValue) }
-        return nil
     }
 
     private static func createPDFData(_ webView: WKWebView) async throws -> Data {
