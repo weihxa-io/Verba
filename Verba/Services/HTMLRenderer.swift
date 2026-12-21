@@ -172,32 +172,45 @@ enum HTMLRenderer {
         let render = WKWebView(frame: NSRect(x: 0, y: 0, width: cssWidth, height: targetHeight))
         let loader = Loader()
         try await loader.load(render, html: html)
-        await preloadImages(render)
+        await awaitImages(render)
         await evalVoid(render, "window.scrollTo(0, document.documentElement.scrollHeight); window.scrollTo(0, 0);")
         try? await Task.sleep(nanoseconds: 500_000_000)
         return render
+    }
+
+    /// 截图前等待图片就绪：等 `<img>` 解码 + 预解码 CSS 背景图 data URI（含字体就绪）。
+    /// 带超时兜底——离屏 webview 里个别 Promise 可能不触发，超时即继续（不阻塞出图）。
+    private static func awaitImages(_ webView: WKWebView) async {
+        let js = """
+        try { await document.fonts.ready; } catch (e) {}
+        await Promise.all(Array.from(document.images).map(function(im){ return im.decode ? im.decode().catch(function(){}) : Promise.resolve(); }));
+        var all = document.querySelectorAll('*');
+        for (var i=0;i<all.length;i++){
+          var bi = getComputedStyle(all[i]).backgroundImage || '';
+          var m = bi.match(/url\\((['"]?)(.*?)\\1\\)/);
+          if (m && m[2].indexOf('data:') === 0) { var im = new Image(); im.src = m[2]; }
+        }
+        return true;
+        """
+        await withTimeout(seconds: 5) {
+            _ = try? await webView.callAsyncJavaScript(js, arguments: [:], in: nil, contentWorld: .page)
+        }
+    }
+
+    /// 限时执行；超时即放弃（放弃后继续，不阻塞）
+    private static func withTimeout(seconds: Double, _ op: @escaping () async -> Void) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await op() }
+            group.addTask { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+            await group.next()
+            group.cancelAll()
+        }
     }
 
     /// 执行“无返回值”脚本：包成返回 `true` 的 IIFE。
     /// 注意：`await webView.evaluateJavaScript(_:)` 的 async 变体返回 **非可选 `Any`**，脚本若返回 `undefined` 会内部 `result!` 崩溃。
     private static func evalVoid(_ webView: WKWebView, _ js: String) async {
         _ = try? await webView.evaluateJavaScript("(function(){ \(js) return true; })()")
-    }
-
-    /// 预解码图片（`<img>` 与 CSS `background-image` 的 data URI）；不 await 页面 Promise（离屏可能不触发）
-    private static func preloadImages(_ webView: WKWebView) async {
-        _ = try? await webView.evaluateJavaScript(
-            """
-            (function(){
-              var all = document.querySelectorAll('*');
-              for (var i=0;i<all.length;i++){
-                var bi = getComputedStyle(all[i]).backgroundImage || '';
-                var m = bi.match(/url\\((['"]?)(.*?)\\1\\)/);
-                if (m && m[2].indexOf('data:') === 0) { var im = new Image(); im.src = m[2]; }
-              }
-              return true;
-            })()
-            """)
     }
 
     private static func createPDFData(_ webView: WKWebView) async throws -> Data {

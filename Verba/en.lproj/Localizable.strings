@@ -1479,3 +1479,5 @@
 "正在导入…" = "Importing…";
 "链接无效（需为 http(s) 的 SKILL.md 或 Git 仓库地址）" = "Invalid URL (needs an http(s) SKILL.md or Git repo URL)";
 "导入失败：%@" = "Import failed: %@";
+"即将从网络下载字体「%@」。" = "About to download the font \"%@\" from the internet.";
+"已取消下载字体。" = "Font download canceled.";

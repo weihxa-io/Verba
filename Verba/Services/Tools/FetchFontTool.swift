@@ -9,8 +9,8 @@ struct FetchFontTool: BuiltinTool {
     let defaultsKey = "tools.fetch_font"
     let enabledByDefault = true
 
-    /// 逐次确认（下载行为有网络副作用）
-    var defaultPolicy: ToolPolicy { .ask }
+    /// 默认不预审（改为在“确实需要下载时”由工具自行请求确认；已缓存则不打扰）
+    var defaultPolicy: ToolPolicy { .auto }
 
     /// 常见 OFL 字体（fontsource 包内路径）。`id` 用于拼 `/files/<id>-chinese-simplified-400-normal.woff2`。
     private static let knownFonts: [(keys: [String], id: String, family: String)] = [
@@ -103,6 +103,19 @@ struct FetchFontTool: BuiltinTool {
         let slug = Self.slug(cssFamily)
         if let cached = FontStore.existingFile(slug: slug) {
             return Self.readyMessage(family: cssFamily, path: cached.path, cached: true)
+        }
+
+        // 需要下载时才请求确认（已缓存则上面已返回；尊重「本会话/始终允许」；
+        // 若用户把本工具策略设为「询问」，框架已先弹过一次，这里不再重复）
+        let needConfirm: Bool = await MainActor.run {
+            GuardrailStore.shared.policy(for: name) != .ask && !ToolConfirmation.shared.isApproved(name)
+        }
+        if needConfirm {
+            let ok = await ToolConfirmation.shared.request(
+                title: L("下载字体"),
+                message: String(format: L("即将从网络下载字体「%@」。"), cssFamily),
+                confirmTitle: L("下载"), toolName: name)
+            if !ok { return L("已取消下载字体。") }
         }
 
         await report(String(format: toolText("正在下载字体：%@…", "Downloading font: %@…"), cssFamily))
