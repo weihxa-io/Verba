@@ -74,11 +74,32 @@ enum HTMLRenderer {
     static func pdf(from html: String, to url: URL) async throws {
         let paper = await resolvePaper(html: html)
         let css = Self.cssSize(forPt: paper)
-        let measured = await measure(html: html, cssWidth: css.width)
+        let paginated = Self.isPaginated(html)
+        let renderHTML = paginated ? Self.injectRenderNormalizer(html) : html
+        let measured = await measure(html: renderHTML, cssWidth: css.width)
         let targetH = max(measured.height, css.height)
-        let webView = try await renderWebView(html: html, cssWidth: css.width, targetHeight: targetH)
-        let blocksCss = await measureBlocks(webView)
-        let edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
+        let webView = try await renderWebView(html: renderHTML, cssWidth: css.width, targetHeight: targetH)
+
+        let blocksCss: [[Double]]
+        let edgesCss: [Double]
+        if paginated {
+            // 已分页式：按固定纸张高度等距切片（各 .page 已被归一化为精确纸张尺寸、从 0 平铺）
+            let ph = Double(css.height)
+            var intervals: [[Double]] = []
+            var y = 0.0
+            while y < targetH - 1 {
+                intervals.append([y, min(y + ph, Double(targetH))])
+                y += ph
+            }
+            blocksCss = intervals
+            edgesCss = []
+            VerbaLog.tools.notice("PDF 渲染(分页式) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 每页=\(Int(ph), privacy: .public)px 页数=\(intervals.count, privacy: .public)")
+        } else {
+            blocksCss = await measureBlocks(webView)
+            edgesCss = blocksCss.isEmpty ? await measureEdges(webView) : []
+            VerbaLog.tools.notice("PDF 渲染(内容流) 纸张=\(Int(paper.width), privacy: .public)x\(Int(paper.height), privacy: .public)pt 块数=\(blocksCss.count, privacy: .public)")
+        }
+
         let data = try await createPDFData(webView)
         try Self.paginate(data, blocksCss: blocksCss, edgesCss: edgesCss, paper: paper, to: url)
     }
@@ -87,11 +108,43 @@ enum HTMLRenderer {
     static func image(from html: String, to url: URL, ext: String) async throws {
         let paper = await resolvePaper(html: html)
         let css = Self.cssSize(forPt: paper)
-        let measured = await measure(html: html, cssWidth: css.width)
-        let webView = try await renderWebView(html: html, cssWidth: css.width,
+        let renderHTML = Self.isPaginated(html) ? Self.injectRenderNormalizer(html) : html
+        let measured = await measure(html: renderHTML, cssWidth: css.width)
+        let webView = try await renderWebView(html: renderHTML, cssWidth: css.width,
                                               targetHeight: max(measured.height, css.height))
         let data = try await createPDFData(webView)
         try Self.rasterize(data, ext: ext, to: url)
+    }
+
+    /// 是否为“已分页式”排版（每个 .page 恰好一页）
+    private static func isPaginated(_ html: String) -> Bool {
+        let l = html.lowercased()
+        if l.contains("break-after:page") || l.contains("break-after: page")
+            || l.contains("page-break-after") { return true }
+        return l.contains("@page") && (l.contains("class=\"page") || l.contains("class='page"))
+    }
+
+    /// 渲染专用归一化（只进离屏渲染，不改用户保存的 HTML）：去掉 body 间距/居中、页块外边距，
+    /// 让各 .page 从顶部严格平铺，从而可按固定页高精确切片。
+    private static func injectRenderNormalizer(_ html: String) -> String {
+        let css = """
+        html,body{margin:0!important;padding:0!important;gap:0!important;display:block!important;\
+        align-items:initial!important;background:#fff!important}\
+        .book{margin:0!important;padding:0!important;gap:0!important;display:block!important}\
+        .page{margin:0!important;border-radius:0!important;box-shadow:none!important}
+        """
+        return Self.injectStyle(html, css: css)
+    }
+
+    private static func injectStyle(_ html: String, css: String) -> String {
+        let style = "<style>\(css)</style>"
+        if html.range(of: "</head>", options: .caseInsensitive) != nil {
+            return html.replacingOccurrences(of: "</head>", with: style + "</head>", options: .caseInsensitive)
+        }
+        if html.range(of: "<body", options: .caseInsensitive) != nil {
+            return html.replacingOccurrences(of: "<body", with: style + "<body", options: .caseInsensitive)
+        }
+        return style + html
     }
 
     /// 确定纸张：优先文档 @page；否则用内容宽度推断（>950px 视为横版）；都无则 A4 竖版。
