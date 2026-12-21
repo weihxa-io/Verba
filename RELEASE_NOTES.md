@@ -1,42 +1,31 @@
-# Verba v0.7.0
+# Verba v0.7.1
 
-A native macOS LLM chat client that works with any OpenAI-compatible API. This release adds **image generation**, a **model-driven document renderer**, and a **Plan / Work mode** for workspace chats, plus workflow run-view fixes.
+A native macOS LLM chat client that works with any OpenAI-compatible API. This release adds an **on-demand font downloader**, a **built-in skill library with link import**, and makes the **document renderer actually render images in PDF/PNG** with proper **paper size & orientation**.
 
 ## Highlights
 
-### Image generation (multimodal)
-- **Model config**: mark chat models as **multimodal**; add image models with a configurable default size; set a global **default image model**.
-- **Built-in tool `generate_image`**: the chat model refines the prompt and generates images on demand (exposed only when a default image model is set). Supports `count` (1–8), `prompts[]`, `aspect` (`1:1 / 3:2 / 2:3 / 4:3 / 3:4 / 16:9 / 9:16`), `size`, and `save`.
-- **Concurrent generation**: multiple images per call run in parallel (configurable cap, default 3); multiple `generate_image` calls in one turn also run concurrently.
-- **Inline & viewer**: images show as a grid in the chat; click to open a **separate viewer window** (carousel / zoom). **Save** via the viewer button, right-click, or `save=true`.
-- **Context**: images are sent to the model only as a `[图片]` placeholder (never re-uploaded); a plain-text filename list lets the model reuse them without regenerating.
-- The old separate "image conversation" type was removed — everything happens in the normal chat.
+### Document renderer: images now render (and paper is respected)
+- **Fixed: images were missing in exported PDF** (and in PNG posters). Rendering now uses **`WKWebView.takeSnapshot`** (which paints `<img>`) instead of `createPDF` (which does **not** paint `<img>`), so illustrations, photos and background art all show up.
+- **Paper size & orientation from the document**: reads `@page { size: … }` — now supports **A4 / A3 / A5 / Letter / Legal / Tabloid** and **landscape/portrait** (and `WxH` in mm), instead of forcing A4.
+- **Paginated books** (a `.page` per sheet) are rendered **one page at a time** and merged, so each illustration lands exactly on its page (no off-page art, no lost pages).
+- **Print-friendly**: `@media print` neutralization so printing to PDF from the browser keeps the same page breaks.
+- Output remains a **self-contained HTML / PDF / PNG / JPG** (format chosen by the filename extension); layout is entirely model-driven.
 
-### Document renderer `compose_document`
-- The **model writes the HTML**; the tool inlines referenced images as base64 and outputs a **self-contained HTML / PDF / PNG / JPG** (format chosen by `filename` extension).
-- **PDF is rendered via WebKit** and paginated at **A4** using content-aware page breaks (images/text are not cut); a single-page fast path keeps posters intact.
-- No built-in templates — layout is entirely model-driven.
+### Fonts — built-in tool `fetch_font`
+- The model can request a **specific font** (cute/kids body, handwriting, etc.) and the built-in **`fetch_font`** tool downloads it, stores it locally, and inlines it into rendered documents.
+- **CDN mirrors with fallback** (fastly / gcore / jsdmirror / jsdelivr) and an expanded built-in name→path map.
+- **Cache-first**: checks the local font cache before going online; only asks for confirmation when a download is actually needed (and respects "remember"/policy without double prompts). Falls back to system fonts on failure.
+- Settings gained a **Fonts** section to view/clear downloaded fonts.
 
-### Workspace: Plan / Work mode
-- For chats with a **workspace bound**, a **Plan / Work** selector appears.
-- **Plan**: research only — no file writes, no outputs, no state-changing operations (read-only inspection/filter commands allowed); the model ends by telling you to switch to Work mode.
-- **Work**: executes normally, still stopping for confirmations.
-- Toggle with **⌘⇧P** (customizable in Settings → Workspace).
-
-### Workflows
-- Built-in **"Picture Book / Batch Illustrations"** template now produces **illustrated output** (per-page text + illustrations + model-written HTML).
-- Run view: clicking Run **auto-opens the run view**, with **live node coloring** and **follow-the-running-node** centering.
-- Fixed the run-history row **stuck showing "loading"** after a run finished (row identity).
-- Tool settings (max tool-call rounds, concurrency cap, per-tool toggles) are now editable and refresh immediately.
-
-### Other
-- i18n fix: `search_text` result header uses positional format specifiers (fixes a crash with English ordering).
-- Docs, README and homepage screenshots updated.
+### Skills — built-in library + import
+- **Built-in skills**: **Picture Book / Illustrated Book** (full-bleed art + overlaid text + page numbers + cover/back cover + cute font + A4 landscape/portrait, with `book.css`), plus **Translation**, **Summarize & Notes**, and **Data Analysis** (each with Chinese + English `SKILL.md`).
+- **Import from a link**: import a skill from a raw `SKILL.md` URL or a **Git repository** (shallow clone, extracts `SKILL.md`).
+- **Workflow agent nodes now truly honor `skillIDs` / `toolIDs`**, and the skill's bundled files are available to the node.
 
 ## Downloads
 
-- Apple silicon (M series): `Verba-<version>-arm64.dmg`
-- Intel: `Verba-<version>-intel.dmg`
+- Apple silicon (M series): `Verba-0.7.1-arm64.dmg`
+- Intel: `Verba-0.7.1-intel.dmg`
 
 Both packages are ad-hoc signed and not notarized. If macOS blocks the first launch, **right-click the app → Open**, or run:
 
