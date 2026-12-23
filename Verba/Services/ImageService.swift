@@ -79,7 +79,16 @@ struct ImageService {
             let b64_json: String?
             let url: String?
         }
+        /// 服务商返回的用量（可能缺失；自建/按张计费的接口一般没有）
+        struct Usage: Decodable {
+            let prompt_tokens: Int?
+            let completion_tokens: Int?
+            let input_tokens: Int?
+            let output_tokens: Int?
+            let total_tokens: Int?
+        }
         let data: [Item]
+        let usage: Usage?
     }
 
     /// 生成图片，返回 PNG 数据（不落盘）
@@ -121,6 +130,25 @@ struct ImageService {
         }
         guard let item = decoded.data.first else {
             throw ImageError.emptyData
+        }
+
+        // 用量：服务端返回 usage 才记录（拿不到就忽略）
+        if let u = decoded.usage {
+            let rawP = u.prompt_tokens ?? u.input_tokens ?? 0
+            let c = u.completion_tokens ?? u.output_tokens ?? 0
+            // 只有 total 时按 total 记
+            let p = (rawP > 0 || c > 0) ? rawP : (u.total_tokens ?? 0)
+            if p > 0 || c > 0 {
+                await MainActor.run {
+                    UsageStore.shared.record(providerID: provider.id,
+                                             providerName: provider.name,
+                                             modelConfigID: model.id,
+                                             modelName: model.displayName,
+                                             promptTokens: p,
+                                             completionTokens: c,
+                                             estimated: false)
+                }
+            }
         }
 
         // 优先 b64_json，其次 url

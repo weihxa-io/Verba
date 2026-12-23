@@ -82,10 +82,33 @@ struct SkillEditorSheet: View {
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                 }
-                field("限定工具（可选，逗号分隔；只收窄不授予）") {
-                    TextField(L("如 web_search, read_file；留空则不限制"), text: $draft.tools)
-                        .textFieldStyle(.roundedBorder)
-                        .disabled(!editable)
+                field("限定工具（可选；只收窄，不能授予）") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if BuiltinToolRegistry.all.isEmpty {
+                            Text(L("（无可用工具）"))
+                                .font(AppTheme.Typography.small)
+                                .foregroundStyle(AppTheme.Colors.secondaryText)
+                        } else {
+                            ForEach(BuiltinToolRegistry.all, id: \.name) { tool in
+                                Toggle(isOn: toolBinding(tool.name)) {
+                                    HStack(spacing: 6) {
+                                        Text(tool.displayName)
+                                        Text(tool.name)
+                                            .font(AppTheme.Typography.small)
+                                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                                    }
+                                }
+                                .toggleStyle(.checkbox)
+                                .font(AppTheme.Typography.body)
+                                .disabled(!editable)
+                            }
+                        }
+                        Text(draft.tools.isEmpty
+                             ? L("未选择任何工具 = 不限制")
+                             : String(format: L("已选 %d 个工具"), parseTools(draft.tools)?.count ?? 0))
+                            .font(AppTheme.Typography.small)
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
                 }
                 field("指令正文（Markdown）") {
                     TextEditor(text: $draft.instructions)
@@ -212,6 +235,20 @@ struct SkillEditorSheet: View {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         return items.isEmpty ? nil : items
+    }
+
+    /// 勾选列表 ⇄ 逗号串（draft.tools 保持英文工具名，与 SKILL.md frontmatter 兼容）
+    private func toolBinding(_ name: String) -> Binding<Bool> {
+        Binding(
+            get: { parseTools(draft.tools)?.contains(name) ?? false },
+            set: { on in
+                var set = Set(parseTools(draft.tools) ?? [])
+                if on { set.insert(name) } else { set.remove(name) }
+                draft.tools = BuiltinToolRegistry.all
+                    .filter { set.contains($0.name) }
+                    .map(\.name)
+                    .joined(separator: ", ")
+            })
     }
 
     private func duplicate(_ skill: Skill) {

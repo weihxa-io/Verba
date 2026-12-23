@@ -224,14 +224,26 @@ final class GraphRunner: ObservableObject {
         // 逐项执行：优先跑「子流程体」（多步）；否则退回对本节点动作逐项执行
         if node.iterates, !node.config.itemsExpression.isEmpty,
            [WorkflowNodeType.llm, .agent, .tool, .knowledge, .transform].contains(node.type) {
-            let items = render(node.config.itemsExpression, vars: vars)
-                .split(whereSeparator: { $0 == "\n" || $0 == "," })
-                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            // 拆分：**有换行只按换行**（提示词可能含英文逗号，按逗号会拆错页）；无换行才按逗号
+            let rendered = render(node.config.itemsExpression, vars: vars)
+            let items: [String]
+            if rendered.contains("\n") {
+                items = rendered.split(whereSeparator: { $0 == "\n" })
+                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            } else {
+                items = rendered.split(whereSeparator: { $0 == "," })
+                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            }
             let itemVar = node.config.itemVar.isEmpty ? "item" : node.config.itemVar
             let limit = BuiltinToolRegistry.parallelLimit
 
             func runItem(_ index: Int, _ item: String) async throws -> String {
                 try Task.checkCancellation()
+                let t0 = Date()
+                VerbaLog.tools.notice("迭代 #\(index + 1, privacy: .public)/\(items.count, privacy: .public) 开始")
+                defer {
+                    VerbaLog.tools.notice("迭代 #\(index + 1, privacy: .public)/\(items.count, privacy: .public) 完成 耗时=\(String(format: "%.2f", Date().timeIntervalSince(t0)), privacy: .public)s")
+                }
                 var v = vars
                 v[itemVar] = item
                 v["index"] = String(index + 1)
@@ -250,8 +262,10 @@ final class GraphRunner: ObservableObject {
             }
 
             var outs = [String](repeating: "", count: items.count)
+            let batchStart = Date()
             if node.config.parallelIteration, items.count > 1, limit > 1 {
                 // 并发迭代（分块限流，保持结果顺序）
+                VerbaLog.tools.notice("迭代 并发开始 项数=\(items.count, privacy: .public) 并发上限=\(limit, privacy: .public)")
                 for start in stride(from: 0, to: items.count, by: limit) {
                     let chunk = Array(start..<min(start + limit, items.count))
                     try await withThrowingTaskGroup(of: (Int, String).self) { group in
@@ -265,7 +279,11 @@ final class GraphRunner: ObservableObject {
             } else {
                 for (i, item) in items.enumerated() { outs[i] = try await runItem(i, item) }
             }
-            return outs.joined(separator: "\n\n")
+            VerbaLog.tools.notice("迭代 批量完成 项数=\(items.count, privacy: .public) 总耗时=\(String(format: "%.2f", Date().timeIntervalSince(batchStart)), privacy: .public)s")
+            // 拼接：每项加序号前缀（顺序=列表顺序，供下游显式对应页序）
+            return outs.enumerated()
+                .map { "\u{3010}第\($0.offset + 1)项\u{3011}\($0.element)" }
+                .joined(separator: "\n\n")
         }
         return try await coreAction(node, graph: graph, vars: vars, inputs: inputs, predecessors: predecessors)
     }
@@ -291,16 +309,18 @@ final class GraphRunner: ObservableObject {
             if !ok { throw CancellationError() }
             return ""
         case .llm:
-            let (baseURL, key, model) = try resolveModel(node, graph: graph)
+            let (baseURL, key, model, config, provider) = try resolveModel(node, graph: graph)
             let raw = node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt
             let prompt = render(raw, vars: vars)
             let messages: [Message] = [Message(role: .user, content: prompt.isEmpty ? firstInput(inputs) : prompt)]
-            return try await streamComplete(baseURL: baseURL, key: key, model: model, messages: messages, tools: nil, nodeID: node.id)
+            return try await streamComplete(baseURL: baseURL, key: key, model: model, messages: messages, tools: nil,
+                                            nodeID: node.id, config: config, provider: provider)
         case .agent:
-            let (baseURL, key, model) = try resolveModel(node, graph: graph)
+            let (baseURL, key, model, config, provider) = try resolveModel(node, graph: graph)
             let raw = node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt
             let prompt = render(raw, vars: vars)
             return try await runAgent(node, graph: graph, baseURL: baseURL, key: key, model: model,
+                                      config: config, provider: provider,
                                       prompt: prompt.isEmpty ? firstInput(inputs) : prompt)
         case .ifElse:
             branchDecision[node.id] = evalCondition(node.config.condition, vars: vars) ? "true" : "false"
@@ -412,7 +432,7 @@ final class GraphRunner: ObservableObject {
     private func workspaceURL(_ node: GraphNode, graph: WorkflowGraph?) -> URL? { nil }
 
     private func runAgent(_ node: GraphNode, graph: WorkflowGraph, baseURL: String, key: String, model: String,
-                          prompt: String) async throws -> String {
+                          config: ModelConfig, provider: Provider, prompt: String) async throws -> String {
         let webSearchOn = UserDefaults.standard.object(forKey: "search.enabled") as? Bool ?? false
         var tools = BuiltinToolRegistry.activeDefinitions(webSearchEnabled: webSearchOn)
         // 节点限定的工具（只收窄，不能授予）
@@ -443,6 +463,9 @@ final class GraphRunner: ObservableObject {
             try Task.checkCancellation()
             var content = ""
             var calls: [ToolCall] = []
+            var roundP = 0
+            var roundC = 0
+            var hasUsage = false
             for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                          messages: messages, temperature: 0.7, maxTokens: nil,
                                                          topP: nil, tools: tools.isEmpty ? nil : tools) {
@@ -450,9 +473,12 @@ final class GraphRunner: ObservableObject {
                 switch event {
                 case .content(let t): content += t; appendReport(node.id, t)
                 case .toolCall(let c): calls.append(c)
+                case .usage(let p, let c, _): roundP = p; roundC = c; hasUsage = true
                 default: break
                 }
             }
+            recordLLMUsage(messages: messages, generated: content, config: config, provider: provider,
+                           promptTokens: hasUsage ? roundP : nil, completionTokens: hasUsage ? roundC : nil)
             if calls.isEmpty { acc = content; break }
             messages.append(Message(role: .assistant, content: content, toolCalls: calls))
             for c in calls {
@@ -470,23 +496,55 @@ final class GraphRunner: ObservableObject {
     }
 
     private func streamComplete(baseURL: String, key: String, model: String, messages: [Message],
-                                tools: [ToolDefinition]?, nodeID: String) async throws -> String {
+                                tools: [ToolDefinition]?, nodeID: String,
+                                config: ModelConfig, provider: Provider) async throws -> String {
         var chunks: [String] = []
+        var p = 0
+        var c = 0
+        var hasUsage = false
         for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                      messages: messages, temperature: 0.7, maxTokens: nil,
                                                      topP: nil, tools: tools) {
             try Task.checkCancellation()
             switch event {
             case .content(let t): chunks.append(t); appendReport(nodeID, t)
+            case .usage(let pt, let ct, _): p = pt; c = ct; hasUsage = true
             default: break
             }
         }
-        return chunks.joined()
+        let generated = chunks.joined()
+        recordLLMUsage(messages: messages, generated: generated, config: config, provider: provider,
+                       promptTokens: hasUsage ? p : nil, completionTokens: hasUsage ? c : nil)
+        return generated
+    }
+
+    /// 记录一次工作流 LLM 轮次用量：服务端返回 usage 记真实值；缺失则用估算值
+    private func recordLLMUsage(messages: [Message], generated: String,
+                                config: ModelConfig, provider: Provider,
+                                promptTokens: Int?, completionTokens: Int?) {
+        if let promptTokens, let completionTokens, promptTokens > 0 || completionTokens > 0 {
+            UsageStore.shared.record(providerID: provider.id,
+                                     providerName: provider.name,
+                                     modelConfigID: config.id,
+                                     modelName: config.displayName,
+                                     promptTokens: promptTokens,
+                                     completionTokens: completionTokens,
+                                     estimated: false)
+        } else {
+            UsageStore.shared.record(providerID: provider.id,
+                                     providerName: provider.name,
+                                     modelConfigID: config.id,
+                                     modelName: config.displayName,
+                                     promptTokens: TokenEstimator.estimate(messages),
+                                     completionTokens: TokenEstimator.estimate(generated),
+                                     estimated: true)
+        }
     }
 
     // MARK: - 模型 / 变量
 
-    private func resolveModel(_ node: GraphNode, graph: WorkflowGraph) throws -> (String, String, String) {
+    private func resolveModel(_ node: GraphNode, graph: WorkflowGraph) throws -> (baseURL: String, key: String, model: String,
+                                                                                 config: ModelConfig, provider: Provider) {
         let modelID = node.config.modelConfigID ?? graph.modelConfigID
             ?? ModelsStore.shared.models.first(where: { $0.kind == .chat })?.id
         guard let modelID, let model = ModelsStore.shared.model(for: modelID),
@@ -495,7 +553,7 @@ final class GraphRunner: ObservableObject {
         }
         let key = ModelsStore.shared.getKey(for: provider) ?? ""
         guard !key.isEmpty else { throw WorkflowError.noKey }
-        return (ModelsStore.chatEndpoint(for: provider), key, model.modelID)
+        return (ModelsStore.chatEndpoint(for: provider), key, model.modelID, model, provider)
     }
 
     private static let varRegex = try? NSRegularExpression(pattern: "\\{\\{\\s*([A-Za-z0-9_.\\-]+)\\s*\\}\\}")

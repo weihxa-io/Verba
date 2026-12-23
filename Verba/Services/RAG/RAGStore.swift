@@ -85,13 +85,31 @@ final class RAGStore: ObservableObject {
 
     var isAvailable: Bool { isEnabled && embeddingContext != nil && !chunks.isEmpty }
 
-    private var embeddingContext: (baseURL: String, apiKey: String, model: String)? {
+    private var embeddingContext: (baseURL: String, apiKey: String, model: String,
+                                   providerID: UUID, modelConfigID: UUID,
+                                   providerName: String, modelName: String)? {
         guard let id = embeddingModelID,
               let model = ModelsStore.shared.model(for: id),
               let provider = ModelsStore.shared.provider(for: model.providerID) else { return nil }
         let key = ModelsStore.shared.getKey(for: provider) ?? ""
         guard !key.isEmpty else { return nil }
-        return (ModelsStore.embeddingsEndpoint(for: provider), key, model.modelID)
+        return (ModelsStore.embeddingsEndpoint(for: provider), key, model.modelID,
+                provider.id, model.id, provider.name, model.displayName)
+    }
+
+    /// 记录嵌入调用用量（服务端返回 usage 才记；缺失则忽略）
+    private func recordEmbeddingUsage(_ result: EmbeddingService.EmbeddingResult,
+                                      ctx: (baseURL: String, apiKey: String, model: String,
+                                            providerID: UUID, modelConfigID: UUID,
+                                            providerName: String, modelName: String)) {
+        guard let tokens = result.promptTokens, tokens > 0 else { return }
+        UsageStore.shared.record(providerID: ctx.providerID,
+                                 providerName: ctx.providerName,
+                                 modelConfigID: ctx.modelConfigID,
+                                 modelName: ctx.modelName,
+                                 promptTokens: tokens,
+                                 completionTokens: 0,
+                                 estimated: false)
     }
 
     // MARK: - 树形展示数据
@@ -295,8 +313,9 @@ final class RAGStore: ObservableObject {
         guard !trimmed.isEmpty else { return RetrieveResult(context: nil, hits: []) }
         let minT = threshold ?? Float(minScore)
         do {
-            let vector = try await EmbeddingService.embed([trimmed], baseURL: context.baseURL, apiKey: context.apiKey, model: context.model).first
-            guard let queryVector = vector, !queryVector.isEmpty else { return RetrieveResult(context: nil, hits: []) }
+            let result = try await EmbeddingService.embed([trimmed], baseURL: context.baseURL, apiKey: context.apiKey, model: context.model)
+            recordEmbeddingUsage(result, ctx: context)
+            guard let queryVector = result.vectors.first, !queryVector.isEmpty else { return RetrieveResult(context: nil, hits: []) }
             let hits = await search(queryVector: queryVector, topK: topK, threshold: minT)
             guard !hits.isEmpty else { return RetrieveResult(context: nil, hits: []) }
 
@@ -377,7 +396,9 @@ final class RAGStore: ObservableObject {
         let pieces = Self.chunkMarkdown(trimmed)
         guard !pieces.isEmpty else { return false }
         do {
-            let vectors = try await EmbeddingService.embed(pieces, baseURL: ctx.baseURL, apiKey: ctx.apiKey, model: ctx.model)
+            let result = try await EmbeddingService.embed(pieces, baseURL: ctx.baseURL, apiKey: ctx.apiKey, model: ctx.model)
+            recordEmbeddingUsage(result, ctx: ctx)
+            let vectors = result.vectors
             removeFileChunks(source)
             files.removeAll { $0.source == source }
             var stored: [(text: String, vector: [Float])] = []
@@ -571,7 +592,9 @@ final class RAGStore: ObservableObject {
         files.removeAll { $0.source == source }
         guard !embedInputs.isEmpty else { return false }
         do {
-            let vectors = try await EmbeddingService.embed(embedInputs, baseURL: ctx.baseURL, apiKey: ctx.apiKey, model: ctx.model)
+            let result = try await EmbeddingService.embed(embedInputs, baseURL: ctx.baseURL, apiKey: ctx.apiKey, model: ctx.model)
+            recordEmbeddingUsage(result, ctx: ctx)
+            let vectors = result.vectors
             var stored: [(text: String, vector: [Float])] = []
             for (index, piece) in embedInputs.enumerated() {
                 let vector = index < vectors.count ? vectors[index] : []

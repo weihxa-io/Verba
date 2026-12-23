@@ -224,6 +224,10 @@
 "何时使用（描述）" = "When to use (description)";
 "指令正文（Markdown）" = "Instructions (Markdown)";
 "限定工具（可选，逗号分隔；只收窄不授予）" = "Restrict tools (optional, comma-separated; narrow only)";
+"限定工具（可选；只收窄，不能授予）" = "Restrict tools (optional; narrow only, cannot grant)";
+"（无可用工具）" = "(No tools available)";
+"未选择任何工具 = 不限制" = "No tools selected = unrestricted";
+"已选 %d 个工具" = "%d tools selected";
 "资源文件" = "Resource files";
 "添加文件…" = "Add File…";
 "删除技能？" = "Delete skill?";

@@ -301,43 +301,67 @@ final class GraphStore: ObservableObject {
                           """))),
                 GraphNode(id: "gen", type: .tool, title: L("逐页生成插图"), position: p(0, 510), outputVar: "images",
                           config: StepConfig(toolName: "generate_image",
-                                             toolArguments: "{\"prompt\": \"{{item}}\"}",
+                                             toolArguments: "{\"prompt\": \"{{item}}\", \"count\": 1}",
                                              itemsExpression: "{{scenes}}", itemVar: "item",
                                              parallelIteration: true),
                           iterates: true),
-                GraphNode(id: "compose", type: .llm, title: L("编写绘本 HTML"), position: p(0, 680), outputVar: "html",
+                GraphNode(id: "font", type: .tool, title: L("下载儿童体字体"), position: p(0, 680), outputVar: "font",
+                          config: StepConfig(toolName: "fetch_font",
+                                             toolArguments: "{\"family\": \"站酷快乐体\"}")),
+                GraphNode(id: "compose", type: .llm, title: L("编写绘本 HTML"), position: p(0, 850), outputVar: "html",
                           config: StepConfig(prompt: toolText("""
-                          请用「每页文字 + 对应插图」编写一份**精装儿童绘本**的自包含 HTML：含**封面页**，之后**每页为一张大图配该页文字**（图文并茂、统一配色与字体、A4 版面、留白得当）。
-                          图片用 `<img src="{{img:文件名}}">` 引用（文件名见下方插图清单）；只输出完整 HTML，不要解释或代码围栏。
-                          
+                          请用「每页文字 + 对应插图」编写一份**精装儿童绘本**的自包含 HTML（**只输出完整 HTML，不要任何解释或代码围栏**）：
+                          - 版式：A4 横版，`<style>` 里写 `@page{size:A4 landscape;margin:0}`；每页一个 `<div class="page">`，尺寸 297mm×210mm、`page-break-after:always`、`position:relative`、`overflow:hidden`。
+                          - 插图：每页一张**满幅铺满整页**的大图（`position:absolute; inset:0; width:100%; height:100%; object-fit:cover`），图片用 `<img src="{{img:文件名}}">` 引用（文件名见下方插图清单，**清单顺序即页序**：第 1 项=封面后第 1 页，依此类推）。
+                          - 文字：**悬浮在图片之上**——页面底部叠一层渐变半透明遮罩（如 `linear-gradient(transparent, rgba(0,0,0,.55))`），文字用白色/米白、合适字号与行高，确保可读。
+                          - 每页**右下角显示页码**；开头是**封面页**（书名+主图），最后是**封底页**（「完」+ 装饰）。
+                          - 字体：若下方「字体」步骤返回了 `@font-face` 片段，**原样**放进 `<style>`，全站 `font-family` 优先用它；不可用则回退系统字体（"PingFang SC"、"STYuanti"、"YouYuan"）。
+                          - 统一柔和配色与留白，适合儿童阅读。
+
                           【每页文字】
                           {{story_pages}}
-                          
+
                           【插图（含文件名清单）】
                           {{images}}
+
+                          【字体（可能含 @font-face 片段；失败时忽略）】
+                          {{font}}
                           """, """
                           Using the per-page text and the matching illustrations, write a **beautiful children's picture book** as
-                          self-contained HTML: a **cover page**, then **each page = a large illustration with that page's text**
-                          (well-composed, consistent palette/typography, A4 layout, good whitespace).
-                          Reference images as `<img src="{{img:filename}}">` (filenames in the illustration list below).
-                          Output the full HTML only — no explanation, no code fences.
+                          self-contained HTML (**output the full HTML only — no explanation, no code fences**):
+                          - Layout: A4 landscape — put `@page{size:A4 landscape;margin:0}` in `<style>`; one `<div class="page">` per
+                            page, 297mm×210mm, `page-break-after:always`, `position:relative`, `overflow:hidden`.
+                          - Art: one **full-bleed** illustration per page (`position:absolute; inset:0; width:100%; height:100%;
+                            object-fit:cover`), referenced as `<img src="{{img:filename}}">` (filenames in the list below;
+                            **list order = page order**: item 1 = first page after the cover, and so on).
+                          - Text: **overlaid on the image** — add a bottom gradient scrim
+                            (e.g. `linear-gradient(transparent, rgba(0,0,0,.55))`) and white/cream text with a readable size/leading.
+                          - **Page number at the bottom-right of every page**; start with a **cover page** (title + hero art) and end
+                            with a **back cover** ("The End" + decoration).
+                          - Font: if the Font step below returned an `@font-face` snippet, paste it **as-is** into `<style>` and make it
+                            the primary `font-family`; if unavailable fall back to system fonts ("PingFang SC", "STYuanti", "YouYuan").
+                          - Consistent soft palette and whitespace, kid-friendly.
 
                           [Per-page text]
                           {{story_pages}}
 
                           [Illustrations (with filename list)]
                           {{images}}
+
+                          [Font (may contain an @font-face snippet; ignore on failure)]
+                          {{font}}
                           """))),
-                GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 850),
+                GraphNode(id: "save", type: .tool, title: L("保存文件"), position: p(0, 1020),
                           config: StepConfig(toolName: "compose_document",
                                              toolArguments: "{\"html\": \"{{html}}\", \"filename\": \"绘本.html\"}")),
-                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 1020))
+                GraphNode(id: "end", type: .end, title: L("结束"), position: p(0, 1190))
             ],
             edges: [
                 GraphEdge(id: "e1", source: "start", target: "pages"),
                 GraphEdge(id: "e2", source: "pages", target: "scenes"),
                 GraphEdge(id: "e3", source: "scenes", target: "gen"),
-                GraphEdge(id: "e4", source: "gen", target: "compose"),
+                GraphEdge(id: "e4", source: "gen", target: "font"),
+                GraphEdge(id: "e4b", source: "font", target: "compose"),
                 GraphEdge(id: "e5", source: "compose", target: "save"),
                 GraphEdge(id: "e6", source: "save", target: "end")
             ])

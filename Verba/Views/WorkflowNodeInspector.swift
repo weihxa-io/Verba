@@ -122,7 +122,9 @@ struct WorkflowNodeInspector: View {
                 Text(L("工具")).font(AppTheme.Typography.small)
                 Picker("", selection: $node.config.toolName) {
                     Text(L("选择工具")).tag("")
-                    ForEach(allToolNames, id: \.self) { Text($0).tag($0) }
+                    ForEach(allToolNames, id: \.self) { name in
+                        toolRow(name).tag(name)
+                    }
                 }.labelsHidden()
                 .onChange(of: node.config.toolName) { _ in autofillTool(auto: true) }
             }
@@ -456,5 +458,20 @@ struct WorkflowNodeInspector: View {
         BuiltinToolRegistry.all.map { $0.name }
             + CustomToolStore.shared.toolDefinitions.map { $0.function.name }
             + MCPManager.shared.toolDefinitions.map { $0.function.name }
+    }
+
+    /// 工具行：内置工具显示本地化名称 + 英文原名小字；自定义/MCP 本就是用户命名，直接显示
+    @ViewBuilder
+    private func toolRow(_ name: String) -> some View {
+        if let tool = BuiltinToolRegistry.tool(named: name) {
+            HStack(spacing: 6) {
+                Text(tool.displayName)
+                Text(tool.name)
+                    .font(AppTheme.Typography.small)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            }
+        } else {
+            Text(name)
+        }
     }
 }

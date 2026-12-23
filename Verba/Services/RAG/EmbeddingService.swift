@@ -33,12 +33,24 @@ enum EmbeddingService {
             let embedding: [Float]
             let index: Int
         }
+        /// 服务商返回的用量（可能缺失）
+        struct Usage: Decodable {
+            let prompt_tokens: Int?
+            let total_tokens: Int?
+        }
         let data: [Item]
+        let usage: Usage?
     }
 
-    /// 批量嵌入；返回与输入等长、按 index 排序的向量数组
-    static func embed(_ texts: [String], baseURL: String, apiKey: String, model: String) async throws -> [[Float]] {
-        guard !texts.isEmpty else { return [] }
+    /// 嵌入结果：向量 + 服务端用量（可能为 nil）
+    struct EmbeddingResult {
+        let vectors: [[Float]]
+        let promptTokens: Int?
+    }
+
+    /// 批量嵌入；返回与输入等长、按 index 排序的向量数组（附服务端 usage，缺失则为 nil）
+    static func embed(_ texts: [String], baseURL: String, apiKey: String, model: String) async throws -> EmbeddingResult {
+        guard !texts.isEmpty else { return EmbeddingResult(vectors: [], promptTokens: nil) }
         guard let url = URL(string: baseURL) else { throw EmbeddingError.http(0, "地址无效") }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -53,6 +65,8 @@ enum EmbeddingService {
         }
         guard let decoded = try? JSONDecoder().decode(Response.self, from: data) else { throw EmbeddingError.decoding }
         guard !decoded.data.isEmpty else { throw EmbeddingError.empty }
-        return decoded.data.sorted { $0.index < $1.index }.map { $0.embedding }
+        let vectors = decoded.data.sorted { $0.index < $1.index }.map { $0.embedding }
+        let tokens = decoded.usage?.prompt_tokens ?? decoded.usage?.total_tokens
+        return EmbeddingResult(vectors: vectors, promptTokens: tokens)
     }
 }

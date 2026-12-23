@@ -75,7 +75,7 @@ struct ComposeDocumentTool: BuiltinTool {
         let ext = (filename as NSString).pathExtension.lowercased()
 
         // 组装 HTML：优先用模型写的 html；否则用 pages/images 兜底
-        let rawHTML = ToolArguments.string(arguments, "html")
+        let rawHTML = ToolArguments.string(arguments, "html").map(Self.extractHTML)
         var baseHTML: String
         if let rawHTML, rawHTML.contains("<") {
             baseHTML = rawHTML
@@ -152,6 +152,32 @@ struct ComposeDocumentTool: BuiltinTool {
                                              options: .caseInsensitive)
         }
         return style + html
+    }
+
+    /// 防御性清洗 `html` 参数：模型有时会带说明文字/Markdown 代码围栏。
+    /// 优先取 ```html … ``` 围栏内容；否则从 `<!DOCTYPE`/`<html` 截到 `</html>`；都没有才原样返回。
+    static func extractHTML(_ raw: String) -> String {
+        // ① Markdown 围栏（```html / ```HTML / ```），取最长的一块
+        if let re = try? NSRegularExpression(pattern: "```[a-zA-Z]*\\s*\\n(.*?)\\n?```",
+                                             options: [.dotMatchesLineSeparators]) {
+            let ns = raw as NSString
+            let matches = re.matches(in: raw, range: NSRange(location: 0, length: ns.length))
+            if let best = matches.map({ ns.substring(with: $0.range(at: 1)) }).max(by: { $0.count < $1.count }),
+               best.contains("<") {
+                return best.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        // ② 无围栏但有前言/后记：从 <!DOCTYPE 或 <html 截到 </html>
+        let lower = raw.lowercased()
+        if let startRange = lower.range(of: "<!doctype") ?? lower.range(of: "<html") {
+            let start = lower.distance(from: lower.startIndex, to: startRange.lowerBound)
+            var slice = String(raw[raw.index(raw.startIndex, offsetBy: start)...])
+            if let endRange = slice.lowercased().range(of: "</html>") {
+                slice = String(slice[..<endRange.upperBound])
+            }
+            return slice.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return raw
     }
 
     /// 把 HTML 中的图片引用解析为本地文件并替换成 base64 data URI。返回（新 HTML，未找到的引用）

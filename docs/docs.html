@@ -202,7 +202,7 @@ python3 scripts/customtools-test-server.py 9000     # 自定义端口</code></pr
       <p class="note"><span class="lang-zh">回环 <code>127.0.0.1</code> 不受 ATS 限制；真实远端接口请使用 https。编辑器内「测试请求」即可即时验证。</span><span class="lang-en">Loopback <code>127.0.0.1</code> is exempt from ATS; use https for real remote APIs. Use "Test request" in the editor for instant verification.</span></p>
 
       <h2 id="s14"><span class="lang-zh">14. 用量统计</span><span class="lang-en">14. Usage</span></h2>
-      <p><span class="lang-zh">工具栏图表图标打开：按天、按总计/服务商/模型查看 token 用量（无真实 usage 时用估算）。</span><span class="lang-en">Open via the chart toolbar icon: daily token usage by total/provider/model (estimated when no real usage).</span></p>
+      <p><span class="lang-zh">工具栏图表图标打开：按天、按总计/服务商/模型查看 token 用量（无真实 usage 时用估算）。<b>对话、工作流的模型调用、文生图、向量嵌入（知识库检索/索引）均会计入</b>——服务商返回 usage 时记真实值；缺失时对话/工作流按估算，文生图与向量嵌入不记录（按张计费/自建接口通常不返回）。</span><span class="lang-en">Open via the chart toolbar icon: daily token usage by total/provider/model (estimated when no real usage). <b>Chat, workflow model calls, image generation and embeddings (knowledge-base retrieval/indexing) are all counted</b> — real values when the server returns usage; chat/workflow fall back to estimates when missing, while image and embedding calls are simply not recorded (per-image/self-hosted endpoints usually return no usage).</span></p>
       <div class="shot-wrap"><button class="shot" type="button" data-full="assets/screenshot-usage.png"><img src="assets/screenshot-usage.png" alt="Usage" /></button></div>
 
       <h2 id="s15"><span class="lang-zh">15. 语言、更新与日志</span><span class="lang-en">15. Language, updates &amp; logs</span></h2>
