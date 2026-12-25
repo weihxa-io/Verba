@@ -36,15 +36,15 @@
     </p>
     <div class="actions">
       <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">
-        <span class="lang-zh">下载 arm64 · Apple 芯片</span><span class="lang-en">Download arm64 · Apple silicon</span>
+        <span class="lang-zh">下载 macOS 版</span><span class="lang-en">Download for macOS</span>
       </a>
-      <a class="btn primary" href="https://github.com/weihxa-io/Verba/releases/latest">
-        <span class="lang-zh">下载 Intel</span><span class="lang-en">Download Intel</span>
+      <a class="btn primary" href="https://github.com/weihxa-io/verba-desktop/releases/latest">
+        <span class="lang-zh">下载 Windows 版</span><span class="lang-en">Download for Windows</span>
       </a>
     </div>
     <p class="req">
-      <span class="lang-zh"><strong>最新版本 v0.7.2</strong> · macOS 13.7+ · 分架构安装包（arm64 / intel） · <a href="https://github.com/weihxa-io/Verba">查看源码</a></span>
-      <span class="lang-en"><strong>Latest v0.7.2</strong> · macOS 13.7+ · per-arch packages (arm64 / intel) · <a href="https://github.com/weihxa-io/Verba">Source</a></span>
+      <span class="lang-zh"><strong>最新版本 v0.7.3</strong> · macOS 13.7+ · 分架构安装包（arm64 / intel） · <a href="https://github.com/weihxa-io/verba-desktop/releases/latest">Windows 版（10/11，x64）</a> · <a href="https://github.com/weihxa-io/Verba">查看源码</a></span>
+      <span class="lang-en"><strong>Latest v0.7.3</strong> · macOS 13.7+ · per-arch packages (arm64 / intel) · <a href="https://github.com/weihxa-io/verba-desktop/releases/latest">Windows (10/11, x64)</a> · <a href="https://github.com/weihxa-io/Verba">Source</a></span>
     </p>
     <p class="hint">
       <span class="lang-zh">不确定芯片？点左上角  →「关于本机」：M1/M2/M3/M4 选 <b>arm64</b>，Intel 选 <b>intel</b>。</span>
@@ -91,11 +91,17 @@
     </section>
 
     <section id="download">
-      <h2><span class="lang-zh">下载与安装（最新 v0.7.2）</span><span class="lang-en">Download &amp; Install (latest v0.7.2)</span></h2>
+      <h2><span class="lang-zh">下载与安装（最新 v0.7.3）</span><span class="lang-en">Download &amp; Install (latest v0.7.3)</span></h2>
+      <h3><span class="lang-zh">macOS</span><span class="lang-en">macOS</span></h3>
       <ol class="steps">
         <li><span class="lang-zh">从 <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> 按芯片下载：Apple 芯片选 <code>Verba-x.y.z-arm64.dmg</code>，Intel 选 <code>Verba-x.y.z-intel.dmg</code>。</span><span class="lang-en">Download from <a href="https://github.com/weihxa-io/Verba/releases/latest">Releases</a> by chip: Apple silicon → <code>Verba-x.y.z-arm64.dmg</code>, Intel → <code>Verba-x.y.z-intel.dmg</code>.</span></li>
         <li><span class="lang-zh">打开 DMG，将「知言」拖入「应用程序」。</span><span class="lang-en">Open the DMG and drag "知言 (Verba)" into Applications.</span></li>
         <li><span class="lang-zh">首次打开若被系统拦截（未公证），请 <strong>右键点击「知言」→ 打开</strong>，或在终端执行 <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>。</span><span class="lang-en">If blocked on first launch (not notarized), <strong>right-click "知言" → Open</strong>, or run <code>xattr -dr com.apple.quarantine /Applications/知言.app</code>.</span></li>
+      </ol>
+      <h3><span class="lang-zh">Windows（10/11，x64）</span><span class="lang-en">Windows (10/11, x64)</span></h3>
+      <ol class="steps">
+        <li><span class="lang-zh">从 <a href="https://github.com/weihxa-io/verba-desktop/releases/latest">verba-desktop Releases</a> 下载 <code>Verba-x.y.z_x64-setup.exe</code> 并运行安装器（Windows 版由 verba-desktop 项目发布）。</span><span class="lang-en">Download <code>Verba-x.y.z_x64-setup.exe</code> from <a href="https://github.com/weihxa-io/verba-desktop/releases/latest">verba-desktop Releases</a> and run the installer (the Windows build ships from the verba-desktop project).</span></li>
+        <li><span class="lang-zh">首次运行若被 SmartScreen 拦截（未签名），点击「更多信息」→「仍要运行」。</span><span class="lang-en">If SmartScreen blocks it (unsigned), click "More info" → "Run anyway".</span></li>
       </ol>
     </section>
 

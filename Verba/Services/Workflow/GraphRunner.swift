@@ -136,6 +136,14 @@ final class GraphRunner: ObservableObject {
         for (k, v) in inputs { vars[k] = v; vars["input.\(k)"] = v }
         if let first = graph.inputs.first { vars["input"] = inputs[first.key] ?? inputs["input"] ?? "" }
 
+        // 运行期固化时间上下文（run 内不变）：供 {{date}} 等模板变量使用
+        let runStart = Date()
+        vars["date"] = Self.timeText("yyyy-MM-dd", from: runStart)
+        vars["weekday"] = Self.timeText("EEEE", from: runStart)
+        vars["time"] = Self.timeText("HH:mm", from: runStart)
+        vars["datetime"] = Self.timeText("yyyy-MM-dd EEEE HH:mm", from: runStart)
+        vars["now"] = Self.timeText("yyyy-MM-dd EEEE HH:mm:ss", from: runStart)
+
         var remaining = graph.nodes.count
         var guardCounter = 0
         var deadEdges = Set<String>()
@@ -311,14 +319,16 @@ final class GraphRunner: ObservableObject {
         case .llm:
             let (baseURL, key, model, config, provider) = try resolveModel(node, graph: graph)
             let raw = node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt
-            let prompt = render(raw, vars: vars)
+            // 首条 user 消息末尾附加时间标记（节点开始时刻固化；单发请求无缓存顾虑）
+            let prompt = render(raw, vars: vars) + "\n\n" + Self.timeMarker()
             let messages: [Message] = [Message(role: .user, content: prompt.isEmpty ? firstInput(inputs) : prompt)]
             return try await streamComplete(baseURL: baseURL, key: key, model: model, messages: messages, tools: nil,
                                             nodeID: node.id, config: config, provider: provider)
         case .agent:
             let (baseURL, key, model, config, provider) = try resolveModel(node, graph: graph)
             let raw = node.config.prompt.isEmpty ? (vars["__prev"] ?? firstInput(inputs)) : node.config.prompt
-            let prompt = render(raw, vars: vars)
+            // 首条 user 消息末尾附加时间标记（**节点开始时刻固化**；多轮循环内字节不变 → 轮间前缀命中不受影响）
+            let prompt = render(raw, vars: vars) + "\n\n" + Self.timeMarker()
             return try await runAgent(node, graph: graph, baseURL: baseURL, key: key, model: model,
                                       config: config, provider: provider,
                                       prompt: prompt.isEmpty ? firstInput(inputs) : prompt)
@@ -465,6 +475,7 @@ final class GraphRunner: ObservableObject {
             var calls: [ToolCall] = []
             var roundP = 0
             var roundC = 0
+            var roundHit: Int?
             var hasUsage = false
             for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                          messages: messages, temperature: 0.7, maxTokens: nil,
@@ -473,12 +484,13 @@ final class GraphRunner: ObservableObject {
                 switch event {
                 case .content(let t): content += t; appendReport(node.id, t)
                 case .toolCall(let c): calls.append(c)
-                case .usage(let p, let c, _): roundP = p; roundC = c; hasUsage = true
+                case .usage(let p, let c, _, let hit): roundP = p; roundC = c; roundHit = hit; hasUsage = true
                 default: break
                 }
             }
             recordLLMUsage(messages: messages, generated: content, config: config, provider: provider,
-                           promptTokens: hasUsage ? roundP : nil, completionTokens: hasUsage ? roundC : nil)
+                           promptTokens: hasUsage ? roundP : nil, completionTokens: hasUsage ? roundC : nil,
+                           cacheHitTokens: hasUsage ? roundHit : nil)
             if calls.isEmpty { acc = content; break }
             messages.append(Message(role: .assistant, content: content, toolCalls: calls))
             for c in calls {
@@ -501,6 +513,7 @@ final class GraphRunner: ObservableObject {
         var chunks: [String] = []
         var p = 0
         var c = 0
+        var hit: Int?
         var hasUsage = false
         for try await event in LLMService.streamChat(baseURL: baseURL, apiKey: key, model: model,
                                                      messages: messages, temperature: 0.7, maxTokens: nil,
@@ -508,20 +521,25 @@ final class GraphRunner: ObservableObject {
             try Task.checkCancellation()
             switch event {
             case .content(let t): chunks.append(t); appendReport(nodeID, t)
-            case .usage(let pt, let ct, _): p = pt; c = ct; hasUsage = true
+            case .usage(let pt, let ct, _, let ch): p = pt; c = ct; hit = ch; hasUsage = true
             default: break
             }
         }
         let generated = chunks.joined()
         recordLLMUsage(messages: messages, generated: generated, config: config, provider: provider,
-                       promptTokens: hasUsage ? p : nil, completionTokens: hasUsage ? c : nil)
+                       promptTokens: hasUsage ? p : nil, completionTokens: hasUsage ? c : nil,
+                       cacheHitTokens: hasUsage ? hit : nil)
         return generated
     }
 
-    /// 记录一次工作流 LLM 轮次用量：服务端返回 usage 记真实值；缺失则用估算值
+    /// 记录一次工作流 LLM 轮次用量：服务端返回 usage 记真实值；缺失则用估算值（顺带打印缓存命中）
     private func recordLLMUsage(messages: [Message], generated: String,
                                 config: ModelConfig, provider: Provider,
-                                promptTokens: Int?, completionTokens: Int?) {
+                                promptTokens: Int?, completionTokens: Int?,
+                                cacheHitTokens: Int? = nil) {
+        if let cacheHitTokens {
+            VerbaLog.tools.notice("模型调用 缓存命中=\(cacheHitTokens, privacy: .public) 未命中=\(max(promptTokens ?? 0, 0) - cacheHitTokens, privacy: .public) 模型=\(config.modelID, privacy: .public)")
+        }
         if let promptTokens, let completionTokens, promptTokens > 0 || completionTokens > 0 {
             UsageStore.shared.record(providerID: provider.id,
                                      providerName: provider.name,
@@ -542,6 +560,20 @@ final class GraphRunner: ObservableObject {
     }
 
     // MARK: - 模型 / 变量
+
+    /// 按格式生成时间文本（本地化星期；界面语言切换会一次性重建缓存，可接受）
+    private static func timeText(_ format: String, from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = AppLanguage.shared.resolvedLocale
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = format
+        return formatter.string(from: date)
+    }
+
+    /// 节点级时间标记（执行开始时刻固化）
+    private static func timeMarker(_ date: Date = Date()) -> String {
+        String(format: L("[当前时间：%@]"), timeText("yyyy-MM-dd EEEE HH:mm", from: date))
+    }
 
     private func resolveModel(_ node: GraphNode, graph: WorkflowGraph) throws -> (baseURL: String, key: String, model: String,
                                                                                  config: ModelConfig, provider: Provider) {

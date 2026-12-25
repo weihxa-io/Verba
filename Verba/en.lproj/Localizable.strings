@@ -370,6 +370,8 @@
 /* ── Output language ── */
 "请始终使用中文回答，除非用户明确要求其他语言。" = "Always respond in English unless the user explicitly asks for another language.";
 "当前时间：%@（%@，%@）。回答涉及日期或时间的问题时，请直接使用该时间，不要声称无法获取当前时间。" = "Current time: %@ (%@, %@). When answering date/time questions, use this time directly; do not claim you cannot access the current time.";
+"[发送时间：%@]" = "[Sent at: %@]";
+"[当前时间：%@]" = "[Current time: %@]";
 
 /* ── Round 2: remaining UI strings ── */
 "(空)" = "(empty)";

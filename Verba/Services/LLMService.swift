@@ -28,7 +28,7 @@ struct LLMService {
         /// 推理模型返回的思考内容（reasoning_content / reasoning）
         case reasoning(String)
         case toolCall(ToolCall)
-        case usage(promptTokens: Int, completionTokens: Int, reasoningTokens: Int?)
+        case usage(promptTokens: Int, completionTokens: Int, reasoningTokens: Int?, cacheHitTokens: Int?)
         /// 流结束：携带服务端的 finish_reason（如 stop / length / tool_calls）
         case finished(reason: String?)
     }
@@ -146,7 +146,13 @@ struct LLMService {
         }
         struct Usage: Decodable {
             struct CompletionDetails: Decodable { let reasoning_tokens: Int? }
+            /// OpenAI 风格：prompt_tokens_details.cached_tokens
+            struct PromptDetails: Decodable { let cached_tokens: Int? }
+            /// DeepSeek 风格：命中/未命中分开返回
+            let prompt_cache_hit_tokens: Int?
+            let prompt_cache_miss_tokens: Int?
             let prompt_tokens: Int?
+            let prompt_tokens_details: PromptDetails?
             let completion_tokens: Int?
             let total_tokens: Int?
             let completion_tokens_details: CompletionDetails?
@@ -240,9 +246,13 @@ struct LLMService {
                         // usage 可能随空 choices 的末块到达，需在 delta 判空之前处理
                         if let usage = chunk.usage,
                            usage.prompt_tokens != nil || usage.completion_tokens != nil {
+                            // 缓存命中：DeepSeek 专用字段优先，其次 OpenAI 的 prompt_tokens_details.cached_tokens
+                            let cacheHit = usage.prompt_cache_hit_tokens
+                                ?? usage.prompt_tokens_details?.cached_tokens
                             continuation.yield(.usage(promptTokens: usage.prompt_tokens ?? 0,
                                                       completionTokens: usage.completion_tokens ?? 0,
-                                                      reasoningTokens: usage.completion_tokens_details?.reasoning_tokens))
+                                                      reasoningTokens: usage.completion_tokens_details?.reasoning_tokens,
+                                                      cacheHitTokens: cacheHit))
                         }
                         if let choice = chunk.choices.first {
                             if let reason = choice.finish_reason { lastFinishReason = reason }

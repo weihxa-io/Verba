@@ -1,34 +1,33 @@
-# Verba v0.7.2
+# Verba v0.7.3
 
-A native macOS LLM chat client that works with any OpenAI-compatible API. This release fixes the **Picture Book workflow** (clean HTML output, overlay typography, built-in font step), hardens **workflow iteration**, and **completes usage statistics** for image generation, embeddings and workflow model calls.
+A native macOS LLM chat client that works with any OpenAI-compatible API. This release makes the app **prompt-cache friendly** (big input-cost savings on DeepSeek/OpenAI-style automatic prefix caching), adds **time awareness to workflows**, and the **Windows build is now available**.
 
 ## Highlights
 
-### Picture Book workflow fixes
-- **No more preamble / code fences in the document**: `compose_document` now defensively extracts the real HTML — takes the largest ` ```html ` fenced block if present, otherwise trims everything before `<!DOCTYPE`/`<html` and after `</html>`. Applies to chat and workflows alike.
-- **Skill-grade typography in the template**: the "write picture-book HTML" node prompt now matches the built-in Picture Book skill — A4 landscape `@page`, full-bleed illustrations, **text overlaid on a bottom gradient scrim**, page numbers, cover/back cover, consistent palette.
-- **Built-in font step**: a new **`fetch_font`** node ("下载儿童体字体", ZCOOL KuaiLe) runs before HTML composition; the returned `@font-face` snippet is pasted into `<style>` (falls back to system fonts if unavailable/declined).
+### Prefix-cache friendly design (lower input costs)
+- The **system prompt no longer contains any timestamp** — it is byte-stable across every request, which is the precondition for automatic prefix caching (DeepSeek, OpenAI, Qwen, GLM, etc.).
+- Time context moved to a **per-message marker**: every user message carries a deterministic `[发送时间：yyyy-MM-dd 星期E HH:mm]` derived from its own `createdAt` (injected at payload build time, not stored). History replay is byte-identical, so each turn only misses on the newest message — the system prompt and the entire prior history stay cache hits (roughly 1/10 input price on DeepSeek).
+- The model still answers "what time is it / what's today" precisely, from the newest message's marker.
 
-### Workflow iteration hardening
-- **Splitting fixed**: scene lists are split **by newlines when present** (commas only as fallback) — prompts containing ASCII commas no longer create phantom pages / wrong page counts.
-- **Explicit page ordering**: per-item results are joined with a **`【第N项】` prefix**, and the compose prompt states that list order = page order (zh/en).
-- **Concurrency made visible**: per-item logs (`迭代 #i/N 开始/完成 耗时`) and batch totals (`并发开始 项数/并发上限`, `批量完成 总耗时`) so parallel execution is verifiable in the app log; the generate step now passes `count: 1` explicitly.
+### Workflow time awareness
+- **Template variables** injected per run (fixed for the whole run): `{{date}}`, `{{weekday}}`, `{{time}}`, `{{datetime}}`, `{{now}}` — usable in node prompts and tool arguments (e.g. filename `日报-{{date}}.md`); iteration sub-flows inherit them.
+- **Automatic time markers**: `.llm` and `.agent` nodes append `[当前时间：…]` to their first user message (fixed at node start), so every node knows the current time even without template changes. Multi-round agent loops keep byte-stable messages, preserving cache hits.
 
-### UI polish
-- **Skill editor "restrict tools" is now a checkbox list** (localized display names + English id as secondary text; stored as the same comma-separated English names — SKILL.md frontmatter and imported skills stay compatible). The agent editor already used this pattern.
-- **Workflow tool picker shows localized names** for built-in tools (with the English id as small secondary text); custom/MCP tools keep their own names.
+### Cache observability
+- Parses DeepSeek `prompt_cache_hit_tokens` / OpenAI `prompt_tokens_details.cached_tokens` and logs per round: `缓存命中=X 未命中=Y`. Watch the hit count jump to ≈ system + entire prior history from the second turn onward.
 
-### Usage statistics completed
-- **Image generation**: the images API response `usage` is parsed (prompt/completion/input/output/total) and recorded under the image model — **only when the server returns usage** (per-image billed / self-hosted endpoints are simply not recorded).
-- **Embeddings**: `/v1/embeddings` usage is captured and recorded for knowledge-base retrieval and indexing, attributed to the embedding model.
-- **Workflow model calls**: `.llm` nodes and `.agent` rounds now record usage — real values when the stream includes `usage`, otherwise estimated (marked as estimated in the UI).
+### Windows build available
+- The Windows version (Tauri-based **verba-desktop**) is now published at
+  [github.com/weihxa-io/verba-desktop/releases](https://github.com/weihxa-io/verba-desktop/releases) —
+  `Verba_x.y.z_x64-setup.exe`, **Windows 10/11 (x64)**. The homepage download section now lists it alongside the macOS DMGs.
 
 ## Downloads
 
-- Apple silicon (M series): `Verba-0.7.2-arm64.dmg`
-- Intel: `Verba-0.7.2-intel.dmg`
+- Apple silicon (M series): `Verba-0.7.3-arm64.dmg`
+- Intel: `Verba-0.7.3-intel.dmg`
+- Windows 10/11 (x64): from the [verba-desktop releases](https://github.com/weihxa-io/verba-desktop/releases)
 
-Both packages are ad-hoc signed and not notarized. If macOS blocks the first launch, **right-click the app → Open**, or run:
+Both macOS packages are ad-hoc signed and not notarized. If macOS blocks the first launch, **right-click the app → Open**, or run:
 
 ```
 xattr -dr com.apple.quarantine /Applications/知言.app
@@ -36,4 +35,5 @@ xattr -dr com.apple.quarantine /Applications/知言.app
 
 ## Requirements
 
-macOS 13.7 or later (Intel and Apple silicon).
+- macOS 13.7 or later (Intel and Apple silicon)
+- Windows 10/11 (x64) — via the verba-desktop project

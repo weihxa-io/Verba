@@ -568,10 +568,13 @@ final class ChatViewModel: ObservableObject {
                         }
                     case .toolCall(let call):
                         calls.append(call)
-                    case .usage(let prompt, let completion, let reasoningTokens):
+                    case .usage(let prompt, let completion, let reasoningTokens, let cacheHit):
                         roundPromptTokens = prompt
                         roundCompletionTokens = completion
                         if let reasoningTokens { roundReasoningTokens = reasoningTokens }
+                        if let cacheHit {
+                            VerbaLog.chat.notice("缓存命中=\(cacheHit, privacy: .public) 未命中=\(max(prompt - cacheHit, 0), privacy: .public) 模型=\(model.modelID, privacy: .public)")
+                        }
                         hasRealUsage = true
                     case .finished(let reason):
                         finishReason = reason
@@ -864,27 +867,15 @@ final class ChatViewModel: ObservableObject {
         return agent.modelConfigID
     }
 
-    /// 生成运行时日期时间上下文；对全模型生效，避免模型声称无法获取当前时间
-    private static func currentTimeContext() -> String {
-        let now = Date()
-        let timeZone = TimeZone.current
-
-        let dateFormatter = DateFormatter()
-        dateFormatter.locale = AppLanguage.shared.resolvedLocale
-        dateFormatter.timeZone = timeZone
-        dateFormatter.dateFormat = "yyyy-MM-dd EEEE HH:mm"
-        let stamp = dateFormatter.string(from: now)
-
-        let offset = timeZone.secondsFromGMT(for: now)
-        let sign = offset >= 0 ? "+" : "-"
-        let hours = abs(offset) / 3600
-        let minutes = abs(offset) % 3600 / 60
-        let offsetText = minutes == 0
-            ? "UTC\(sign)\(hours)"
-            : String(format: "UTC%@%02d:%02d", sign, hours, minutes)
-
-        let template = L("当前时间：%@（%@，%@）。回答涉及日期或时间的问题时，请直接使用该时间，不要声称无法获取当前时间。")
-        return String(format: template, stamp, timeZone.identifier, offsetText)
+    /// 消息级时间标记：**按消息自身 createdAt 确定性生成**（不入库、构建 payload 时现算）。
+    /// 设计目的：模型知道"现在几点"，同时保证历史重放逐字节一致——
+    /// 前缀缓存的分叉点只会出现在新消息上，system+全部旧历史始终命中（DeepSeek/OpenAI 等自动前缀缓存）。
+    private static func timeMarker(for date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = AppLanguage.shared.resolvedLocale
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd EEEE HH:mm"
+        return String(format: L("[发送时间：%@]"), formatter.string(from: date))
     }
 
     /// 可交接智能体列表（排除当前智能体）；不可用则返回 nil
@@ -923,7 +914,8 @@ final class ChatViewModel: ObservableObject {
                               overrideModelPrompt: Bool = false,
                               handoffCatalog: String? = nil,
                               planMode: Bool = false) -> [Message] {
-        var systemParts: [String] = [Self.currentTimeContext()]
+        // 系统 prompt 保持**逐字节稳定**（不放任何时间戳）——前缀缓存的前提
+        var systemParts: [String] = []
         // 计划模式：只调研与规划，不执行改动
         if planMode {
             systemParts.append(toolText("""
@@ -975,7 +967,15 @@ final class ChatViewModel: ObservableObject {
         let perMessageCap = max(2000, historyBudget / 2)
 
         let capped = history.map { Self.capped($0, limit: perMessageCap) }
-        let (kept, dropped) = Self.trim(capped, budget: historyBudget)
+        // 每条 user 消息按自身 createdAt 确定性附加时间标记（不入库）：
+        // 历史重放字节一致 → 前缀缓存只在新消息处分叉；模型由最新 marker 得知"现在几点"
+        let marked = capped.map { message -> Message in
+            guard message.role == .user else { return message }
+            var copy = message
+            copy.content = copy.content + "\n\n" + Self.timeMarker(for: copy.createdAt)
+            return copy
+        }
+        let (kept, dropped) = Self.trim(marked, budget: historyBudget)
         if (summary?.isEmpty ?? true), dropped {
             systemParts.append(L("[较早对话已省略]"))
         }
